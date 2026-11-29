@@ -8,12 +8,8 @@ import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
 /**
  * The Editing Table – Editorial Hero Section v2.
- * Wall-texture background with center-framed video and scattered editorial photos.
- * Matches the "WHERE OPPORTUNITY TAKES ROOT" reference composition:
- * - Light grey plaster wall texture as full background
- * - Video in a center frame (not full-screen background)
- * - 6 photos scattered around the video at different sizes/depths
- * - "You Shoot. WE EDIT." as large editorial typography behind the collage
+ * Embossed plaster wall-texture background with centered editorial typography,
+ * center-framed video, and asymmetric scroll-driven editorial photo collage.
  */
 
 const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
@@ -25,15 +21,24 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
 }
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
 .et-hero{
-  margin:0;min-height:200svh;position:relative;
+  margin:0;min-height:190svh;position:relative;
   color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
+  background-color:#dfe6dc;
 }
 
-/* Wall texture background covering entire scroll track */
+/* Raised plaster wall texture background covering entire scroll track */
 .hero-wall-bg{
-  position:absolute;top:0;left:0;right:0;bottom:0;
+  position:absolute;inset:0;
   background-size:cover;background-position:center;background-repeat:no-repeat;
   z-index:0;
+}
+/* Subtle light-green atmospheric tint preserving full embossed plaster relief */
+.hero-wall-tint{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 70% at 50% 35%,rgba(232,240,228,0.28) 0%,rgba(204,220,198,0.34) 100%);
+  mix-blend-mode:multiply;
+  pointer-events:none;
+  z-index:1;
 }
 
 .hero{
@@ -41,35 +46,39 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
   top:0;
   overflow:hidden;
   height:100svh;
-  min-height:600px;
+  min-height:620px;
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:calc(64px + clamp(10px,2.5vh,30px)) max(clamp(16px,4vw,40px),env(safe-area-inset-right,0px)) clamp(20px,3vh,40px) max(clamp(16px,4vw,40px),env(safe-area-inset-left,0px));
+  padding:calc(64px + clamp(10px,2vh,22px)) 0 clamp(16px,2.5vh,32px) 0;
   text-align:center;
+  z-index:2;
 }
 
 /* Container holding the full editorial composition */
 .hero-composition{
   position:relative;
   width:100%;
-  max-width:1400px;
+  max-width:1280px;
   height:100%;
   display:flex;
   align-items:center;
   justify-content:center;
+  margin:0 auto;
 }
 
-/* Large editorial typography behind everything */
+/* Editorial typography — cleanly centered above the central video, never clipped */
 .hero-editorial-text{
   position:absolute;
-  top:50%;left:50%;
-  transform:translate(-50%,-50%);
-  z-index:2;
+  top:clamp(74px,11vh,112px);
+  left:0;
+  right:0;
+  margin:0 auto;
+  z-index:12;
   text-align:center;
   pointer-events:none;
   width:100%;
-  max-width:1100px;
+  max-width:1080px;
   padding:0 var(--pad);
 }
 
@@ -80,28 +89,28 @@ h1.fallback-h1{
   align-items:baseline;
   justify-content:center;
   flex-wrap:wrap;
-  gap:0 clamp(0.12em,1.4vw,0.28em);
+  gap:0 clamp(0.14em,1.4vw,0.28em);
   font-weight:400;
-  line-height:1.08;
+  line-height:1.06;
   text-align:center;
 }
 
 .script{
   font-family:'Alex Brush',cursive;
-  font-size:clamp(2.6rem,7.5vw,6.2rem);
+  font-size:clamp(2.5rem,6.4vw,5.4rem);
   font-weight:400;
   display:inline-block;
   transform:rotate(-3deg);
   transform-origin:85% 65%;
   margin-right:-0.05em;
   line-height:0.92;
-  color:#526B55;
+  color:#4b644e;
   text-shadow:0 .03em .1em rgba(38,61,45,.15);
 }
 
 .bold{
   font-family:'Playfair Display','Cormorant Garamond',Georgia,serif;
-  font-size:clamp(2rem,6vw,5rem);
+  font-size:clamp(2rem,5.2vw,4.4rem);
   font-weight:800;
   letter-spacing:.025em;
   text-transform:uppercase;
@@ -122,10 +131,10 @@ h1.fallback-h1{
 }
 
 .brand h2{
-  margin:clamp(4px,0.6vw,8px) 0 0;
+  margin:clamp(4px,0.5vw,8px) 0 0;
   font-family:'Cormorant Garamond',Georgia,serif;
   font-weight:600;
-  font-size:clamp(1.4rem,3.4vw,2.4rem);
+  font-size:clamp(1.25rem,2.6vw,2.05rem);
   letter-spacing:.07em;
   line-height:1.2;
   color:#263D2D;
@@ -133,24 +142,25 @@ h1.fallback-h1{
 }
 
 /* Intro animations */
-.script{animation:pop .9s .3s cubic-bezier(.34,1.56,.64,1) backwards}
-.bold{animation:slam .7s .6s cubic-bezier(.2,1.6,.4,1) backwards}
-.brand h2{animation:rise .7s .9s cubic-bezier(.34,1.56,.64,1) backwards}
+.script{animation:pop .9s .2s cubic-bezier(.34,1.56,.64,1) backwards}
+.bold{animation:slam .7s .45s cubic-bezier(.2,1.6,.4,1) backwards}
+.brand h2{animation:rise .7s .7s cubic-bezier(.34,1.56,.64,1) backwards}
 
 @keyframes pop{from{scale:.4;rotate:-8deg;opacity:0}}
 @keyframes slam{from{scale:1.7;translate:0 -.25em;opacity:0}}
 @keyframes rise{from{translate:0 20px;scale:.94;opacity:0}}
 
-/* Center video frame */
+/* Center video frame — centered in lower-middle stage below heading */
 .hero-center-video{
-  position:relative;
+  position:absolute;
+  top:57%;left:50%;
+  transform:translate(-50%,-50%);
   z-index:5;
-  width:clamp(320px,52vw,780px);
+  width:clamp(320px,43vw,600px);
   aspect-ratio:16/9;
   border-radius:4px;
   overflow:hidden;
-  box-shadow:0 25px 60px -12px rgba(12,18,14,0.35),0 10px 24px rgba(12,18,14,0.18);
-  flex-shrink:0;
+  box-shadow:0 22px 52px -12px rgba(12,18,14,0.36),0 8px 20px rgba(12,18,14,0.18);
 }
 
 /* Multi-Slide Carousel Styles (kept for CMS slides if published) */
@@ -163,7 +173,7 @@ h1.fallback-h1{
   text-align: center;
   padding: 0 clamp(8px, 2vw, 24px);
   position: relative;
-  z-index: 10;
+  z-index: 15;
   max-width: 980px;
 }
 
@@ -287,28 +297,43 @@ h1.fallback-h1{
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width:1023px){
+  .hero-editorial-text{
+    top:clamp(76px,12vh,120px);
+  }
+  .hero-center-video{
+    top:56%;
+    width:clamp(280px,54vw,460px);
+  }
+}
+
 @media (max-width:640px){
   .et-hero{
-    min-height:180svh;
+    min-height:170svh;
   }
   .hero{
-    padding-top:calc(64px + clamp(10px,2vh,20px));
+    padding-top:calc(64px + clamp(8px,2vh,16px));
     padding-bottom:clamp(16px,3vh,28px);
     height:100svh;
-    min-height:560px;
+    min-height:580px;
   }
-  .script{font-size:clamp(1.85rem,8.2vw,3.2rem);transform:rotate(-2deg);margin-right:-0.02em}
-  .bold{font-size:clamp(1.45rem,6.6vw,2.5rem)}
-  .brand h2{font-size:clamp(1.15rem,4.8vw,1.75rem);letter-spacing:.05em}
+  .hero-editorial-text{
+    top:clamp(74px,11vh,98px);
+    padding:0 16px;
+  }
+  .script{font-size:clamp(2rem,9.2vw,3.1rem);transform:rotate(-2deg);margin-right:-0.02em}
+  .bold{font-size:clamp(1.65rem,7.5vw,2.6rem)}
+  .brand h2{font-size:clamp(1.15rem,4.6vw,1.6rem);letter-spacing:.05em}
   .slide-title{font-size:clamp(1.6rem,6.5vw,2.4rem)}
   .hero-center-video{
-    width:clamp(260px,80vw,360px);
+    top:57%;
+    width:clamp(215px,62vw,290px);
   }
 }
 
 @media (max-width:360px){
-  .script{font-size:clamp(1.6rem,7.5vw,2rem)}
-  .bold{font-size:clamp(1.25rem,5.8vw,1.65rem)}
+  .script{font-size:clamp(1.75rem,8vw,2.2rem)}
+  .bold{font-size:clamp(1.4rem,6.4vw,1.8rem)}
   .brand h2{font-size:clamp(1.05rem,4.2vw,1.35rem)}
   .slide-title{font-size:clamp(1.4rem,6vw,1.8rem)}
 }
@@ -359,7 +384,7 @@ export default function HeroSection() {
 
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
   const textScale = useTransform(motionProgress, [0, 0.5, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.02, 0.96]);
-  const textOpacity = useTransform(motionProgress, [0, 0.6, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.85, 0.5]);
+  const textOpacity = useTransform(motionProgress, [0, 0.65, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.92, 0.45]);
 
   // Fetch published hero slides from Neon PostgreSQL
   const fetchHeroSlides = useCallback(async () => {
@@ -413,33 +438,34 @@ export default function HeroSection() {
     >
       <style>{CSS}</style>
 
-      {/* Wall Texture Background — covers the entire scroll track */}
+      {/* Raised Plaster Wall Texture Background — covers the entire scroll track */}
       <div
         className="hero-wall-bg"
         style={{ backgroundImage: `url(${heroWallTexture})` }}
         aria-hidden="true"
       />
+      <div className="hero-wall-tint" aria-hidden="true" />
 
       <main className="hero">
-        <div className="hero-composition">
-          {/* Editorial Typography — behind photos and video (z-index 2) */}
-          {!activeSlide && (
-            <motion.div
-              className="hero-editorial-text"
-              style={{ scale: textScale, opacity: textOpacity }}
-            >
-              <div className="title">
-                <h1 className="fallback-h1">
-                  <span className="script">You Shoot.</span>
-                  <span className="bold">WE EDIT.</span>
-                </h1>
-              </div>
-              <div className="brand">
-                <h2>The Editing Table</h2>
-              </div>
-            </motion.div>
-          )}
+        {/* Editorial Typography — centered above collage, completely unobstructed */}
+        {!activeSlide && (
+          <motion.div
+            className="hero-editorial-text"
+            style={{ scale: textScale, opacity: textOpacity }}
+          >
+            <div className="title">
+              <h1 className="fallback-h1">
+                <span className="script">You Shoot.</span>
+                <span className="bold">WE EDIT.</span>
+              </h1>
+            </div>
+            <div className="brand">
+              <h2>The Editing Table</h2>
+            </div>
+          </motion.div>
+        )}
 
+        <div className="hero-composition">
           {/* CMS Slide Carousel (when slides are published) */}
           {activeSlide && (
             <div
@@ -448,7 +474,6 @@ export default function HeroSection() {
               onMouseLeave={() => setIsPaused(false)}
               onTouchStart={() => setIsPaused(true)}
               onTouchEnd={() => setIsPaused(false)}
-              style={{ zIndex: 20 }}
             >
               {activeSlide.eyebrow && (
                 <div className="slide-eyebrow animate-slide-fade" key={`eyebrow-${activeSlide._id || currentSlideIndex}`}>
@@ -499,9 +524,9 @@ export default function HeroSection() {
             </div>
           )}
 
-          {/* Center-Framed Video (z-index 5 — in front of text, below some photos) */}
+          {/* Center-Framed Video — centered in lower-middle stage */}
           <div className="hero-center-video">
-            <HeroSectionVideo overlayOpacity={0.15} />
+            <HeroSectionVideo overlayOpacity={0.08} />
           </div>
 
           {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import heroVideoPoster from "../../assets/hero-collage/hero-01-couple-meadow.webp";
 
 /**
  * HeroSectionVideo.jsx
  *
  * Center-framed video player for the Hero Section editorial composition.
- * Plays Video 1 (IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
- * Renders as a contained element (not full-screen background) to fit inside
- * the .hero-center-video frame.
+ * Plays Video 1 (hero-video-1.mp4 / IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
+ * Renders immediately with a crisp poster image so there is never a black or blurred initial frame.
  */
 
 const LOCAL_HERO_VIDEOS = [
   {
     id: "hero-video-1",
     name: "Hero Video 1",
-    primarySrc: "/hero-section-video/IMG_2952.MOV",
-    fallbackSrc: "/hero-section-video/hero-video-1.mp4",
+    primarySrc: "/hero-section-video/hero-video-1.mp4",
+    fallbackSrc: "/hero-section-video/IMG_2952.MOV",
     type: "video/mp4"
   },
   {
@@ -27,7 +27,7 @@ const LOCAL_HERO_VIDEOS = [
 ];
 
 export default function HeroSectionVideo({
-  overlayOpacity = 0.15,
+  overlayOpacity = 0.08,
   className = ""
 }) {
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
@@ -103,7 +103,8 @@ export default function HeroSectionVideo({
         width: "100%",
         height: "100%",
         overflow: "hidden",
-        borderRadius: "inherit"
+        borderRadius: "inherit",
+        backgroundColor: "#263D2D"
       }}
       aria-hidden="true"
     >
@@ -124,25 +125,24 @@ export default function HeroSectionVideo({
               opacity: isActive ? 1 : 0,
               zIndex: isActive ? 1 : 0,
               pointerEvents: "none",
-              transition: "opacity 0.7s ease-in-out"
+              transition: "opacity 0.6s ease-in-out"
             }}
             src={item.primarySrc}
+            poster={index === 0 ? heroVideoPoster : undefined}
             autoPlay={index === 0}
             muted
-
             playsInline
             preload={index === 0 ? "auto" : "metadata"}
             onEnded={() => handleVideoEnded(index)}
             onError={() => handleVideoError(index)}
           >
             <source src={item.primarySrc} type={item.type} />
-            <source src={item.primarySrc} type="video/quicktime" />
             <source src={item.fallbackSrc} type="video/mp4" />
           </video>
         );
       })}
 
-      {/* Subtle overlay — much lighter since text is now outside the video */}
+      {/* Very subtle overlay */}
       <div
         style={{
           position: "absolute",
