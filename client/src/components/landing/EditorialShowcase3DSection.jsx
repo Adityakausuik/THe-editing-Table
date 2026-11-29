@@ -387,7 +387,7 @@ function ScrollCard3D({
         alt={photo.alt}
         width={photo.width}
         height={photo.height}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         draggable={false}
         className="w-full h-full object-cover object-top"
