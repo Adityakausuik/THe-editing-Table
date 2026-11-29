@@ -4,35 +4,37 @@ import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "fr
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
 import HeroFloatingGallery from "./HeroFloatingGallery.jsx";
+import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
 /**
- * The Editing Table – Dynamic Multi-Slide Editorial Hero Section.
- * Features:
- * 1. Background Video Layer: High-performance Neon PostgreSQL BYTEA chunk-streamed
- *    or YouTube video player with live opacity & focal positioning.
- * 2. Multi-Slide Carousel: Rotates every 5 seconds across published Hero Slides
- *    with interactive navigation, pause-on-hover, and silky transitions.
- * 3. Graceful Fallback: Editorial minimal branding ("You Shoot. WE EDIT.") when 0 slides exist.
+ * The Editing Table – Editorial Hero Section v2.
+ * Wall-texture background with center-framed video and scattered editorial photos.
+ * Matches the "WHERE OPPORTUNITY TAKES ROOT" reference composition:
+ * - Light grey plaster wall texture as full background
+ * - Video in a center frame (not full-screen background)
+ * - 6 photos scattered around the video at different sizes/depths
+ * - "You Shoot. WE EDIT." as large editorial typography behind the collage
  */
 
 const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
 .et-hero{
-  --bg:#eef2ea; --bg2:#dfe8d5; --moss:#6d8f4f; --deep:#4d6e38; --ink:#33422d; --muted:#5f6f58;
-  --raw:#a9aea6; --glass:rgba(255,255,255,.45); --edge:rgba(255,255,255,.9); --shadow:rgba(60,85,50,.25);
-  --cut:#e8833a; --cutink:#2a1708; --pad:clamp(12px,3vw,32px);
+  --ink:#263D2D; --muted:#5f6f58; --moss:#526B55;
+  --pad:clamp(12px,3vw,32px);
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
   position:relative;
 }
-@media (prefers-color-scheme:dark){.et-hero:not([data-theme="light"]){
-  --bg:#131912; --bg2:#1b2519; --moss:#9dc07a; --deep:#b8d998; --ink:#e4ecdc; --muted:#a3b39a;
-  --raw:#5b6157; --glass:rgba(255,255,255,.06); --edge:rgba(255,255,255,.22); --shadow:rgba(0,0,0,.55); --cut:#f2a065;}}
-.et-hero[data-theme="dark"]{
-  --bg:#131912; --bg2:#1b2519; --moss:#9dc07a; --deep:#b8d998; --ink:#e4ecdc; --muted:#a3b39a;
-  --raw:#5b6157; --glass:rgba(255,255,255,.06); --edge:rgba(255,255,255,.22); --shadow:rgba(0,0,0,.55); --cut:#f2a065;}
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
-.et-hero{margin:0;min-height:225svh;position:relative;background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
-  background-image:radial-gradient(ellipse 70% 55% at 85% -10%,rgba(255,255,255,.5),transparent 60%),
-  radial-gradient(ellipse 60% 50% at 8% 110%,var(--bg2),transparent 65%)}
+.et-hero{
+  margin:0;min-height:200svh;position:relative;
+  color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
+}
+
+/* Wall texture background covering entire scroll track */
+.hero-wall-bg{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  z-index:0;
+}
 
 .hero{
   position:sticky;
@@ -43,31 +45,32 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:calc(64px + clamp(20px,4.5vh,52px)) max(clamp(16px,4vw,40px),env(safe-area-inset-right,0px)) clamp(28px,5vh,60px) max(clamp(16px,4vw,40px),env(safe-area-inset-left,0px));
+  padding:calc(64px + clamp(10px,2.5vh,30px)) max(clamp(16px,4vw,40px),env(safe-area-inset-right,0px)) clamp(20px,3vh,40px) max(clamp(16px,4vw,40px),env(safe-area-inset-left,0px));
   text-align:center;
 }
 
-.stage{
+/* Container holding the full editorial composition */
+.hero-composition{
   position:relative;
-  width:min(960px,100%);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:clamp(8px,1.6vw,16px);
-  z-index:10;
-  text-align:center;
-}
-
-.hero::before{
-  content:'';position:absolute;width:min(60vw,600px);aspect-ratio:1;left:50%;top:38%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--moss) 35%,transparent),transparent 68%);filter:blur(30px);pointer-events:none
-}
-
-.title{
   width:100%;
+  max-width:1400px;
+  height:100%;
   display:flex;
-  justify-content:center;
   align-items:center;
+  justify-content:center;
+}
+
+/* Large editorial typography behind everything */
+.hero-editorial-text{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  z-index:2;
+  text-align:center;
+  pointer-events:none;
+  width:100%;
+  max-width:1100px;
+  padding:0 var(--pad);
 }
 
 h1.fallback-h1{
@@ -85,7 +88,7 @@ h1.fallback-h1{
 
 .script{
   font-family:'Alex Brush',cursive;
-  font-size:clamp(2.2rem,6.8vw,5.6rem);
+  font-size:clamp(2.6rem,7.5vw,6.2rem);
   font-weight:400;
   display:inline-block;
   transform:rotate(-3deg);
@@ -98,7 +101,7 @@ h1.fallback-h1{
 
 .bold{
   font-family:'Playfair Display','Cormorant Garamond',Georgia,serif;
-  font-size:clamp(1.75rem,5.5vw,4.5rem);
+  font-size:clamp(2rem,6vw,5rem);
   font-weight:800;
   letter-spacing:.025em;
   text-transform:uppercase;
@@ -115,20 +118,21 @@ h1.fallback-h1{
   text-align:center;
   width:100%;
   max-width:880px;
+  margin:0 auto;
 }
 
 .brand h2{
-  margin:0;
+  margin:clamp(4px,0.6vw,8px) 0 0;
   font-family:'Cormorant Garamond',Georgia,serif;
   font-weight:600;
-  font-size:clamp(1.3rem,3.2vw,2.2rem);
+  font-size:clamp(1.4rem,3.4vw,2.4rem);
   letter-spacing:.07em;
   line-height:1.2;
   color:#263D2D;
   text-align:center;
 }
 
-/* Animations for Minimal Fallback */
+/* Intro animations */
 .script{animation:pop .9s .3s cubic-bezier(.34,1.56,.64,1) backwards}
 .bold{animation:slam .7s .6s cubic-bezier(.2,1.6,.4,1) backwards}
 .brand h2{animation:rise .7s .9s cubic-bezier(.34,1.56,.64,1) backwards}
@@ -137,7 +141,19 @@ h1.fallback-h1{
 @keyframes slam{from{scale:1.7;translate:0 -.25em;opacity:0}}
 @keyframes rise{from{translate:0 20px;scale:.94;opacity:0}}
 
-/* Multi-Slide Carousel Styles */
+/* Center video frame */
+.hero-center-video{
+  position:relative;
+  z-index:5;
+  width:clamp(320px,52vw,780px);
+  aspect-ratio:16/9;
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 25px 60px -12px rgba(12,18,14,0.35),0 10px 24px rgba(12,18,14,0.18);
+  flex-shrink:0;
+}
+
+/* Multi-Slide Carousel Styles (kept for CMS slides if published) */
 .slide-stage {
   min-height: 200px;
   display: flex;
@@ -273,7 +289,7 @@ h1.fallback-h1{
 
 @media (max-width:640px){
   .et-hero{
-    min-height:210svh;
+    min-height:180svh;
   }
   .hero{
     padding-top:calc(64px + clamp(10px,2vh,20px));
@@ -285,6 +301,9 @@ h1.fallback-h1{
   .bold{font-size:clamp(1.45rem,6.6vw,2.5rem)}
   .brand h2{font-size:clamp(1.15rem,4.8vw,1.75rem);letter-spacing:.05em}
   .slide-title{font-size:clamp(1.6rem,6.5vw,2.4rem)}
+  .hero-center-video{
+    width:clamp(260px,80vw,360px);
+  }
 }
 
 @media (max-width:360px){
@@ -298,59 +317,6 @@ h1.fallback-h1{
   .et-hero{min-height:auto}
   .hero{position:relative;height:auto;min-height:74svh}
   .script,.bold,.brand h2,.animate-slide-rise,.animate-slide-fade{animation:none}
-}
-
-/* Video Background High-Contrast Overrides */
-.et-hero[data-has-video="true"] h1.fallback-h1 .bold{
-  color:#ffffff;
-  background:linear-gradient(180deg,#ffffff 0%,#e2f8ec 55%,#bbf7d0 100%);
-  -webkit-background-clip:text;
-  background-clip:text;
-  -webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 2px 12px rgba(0,0,0,.75));
-}
-.et-hero[data-has-video="true"] h1.fallback-h1 .script{
-  color:#f8fafc;
-  text-shadow:0 2px 10px rgba(0,0,0,.75);
-}
-.et-hero[data-has-video="true"] .brand h2{
-  color:#ffffff;
-  text-shadow:0 2px 10px rgba(0,0,0,0.75);
-}
-
-.et-hero[data-has-video="true"] .slide-eyebrow span {
-  color: #bbf7d0;
-  background: rgba(187, 247, 208, 0.16);
-  border-color: rgba(187, 247, 208, 0.32);
-  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
-}
-
-.et-hero[data-has-video="true"] .slide-title {
-  color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
-}
-
-.et-hero[data-has-video="true"] .slide-subtitle p {
-  color: #f1f5f9;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
-}
-
-.et-hero[data-has-video="true"] .slide-cta-button {
-  background-color: #263D2D;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-}
-.et-hero[data-has-video="true"] .slide-cta-button:hover {
-  background-color: #385641;
-}
-
-.et-hero[data-has-video="true"] .indicator-dot {
-  background: rgba(255, 255, 255, 0.4);
-}
-.et-hero[data-has-video="true"] .indicator-dot.active {
-  background: #ffffff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
 }`;
 
 const prefersReducedMotion = () =>
@@ -359,15 +325,13 @@ const prefersReducedMotion = () =>
 
 export default function HeroSection() {
   const heroTrackRef = useRef(null);
-  const bgVideoRef = useRef(null);
   const shouldReduceMotion = Boolean(useReducedMotion());
-  const [heroVideo, setHeroVideo] = useState(null);
   const [heroSlides, setHeroSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [viewportTier, setViewportTier] = useState("desktop");
 
-  // Responsive viewport tier for staggered 3D photo arrangement across desktop, laptop, tablet, and mobile
+  // Responsive viewport tier
   useEffect(() => {
     const updateTier = () => {
       const w = window.innerWidth;
@@ -380,7 +344,7 @@ export default function HeroSection() {
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // Scroll-linked progress driving the scattered Hero photo choreography
+  // Scroll-linked progress driving the scattered photo choreography
   const { scrollYProgress } = useScroll({
     target: heroTrackRef,
     offset: ["start start", "end end"]
@@ -394,21 +358,8 @@ export default function HeroSection() {
   });
 
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
-  const centerLiftY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -24]);
-
-  // Fetch active hero background video
-  const fetchActiveHeroVideo = useCallback(async () => {
-    try {
-      const res = await apiFetch("/api/v1/hero-video/active");
-      if (res?.data && (res.data.videoUrl || res.data.posterUrl)) {
-        setHeroVideo(res.data);
-      } else {
-        setHeroVideo(null);
-      }
-    } catch {
-      setHeroVideo(null);
-    }
-  }, []);
+  const textScale = useTransform(motionProgress, [0, 0.5, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.02, 0.96]);
+  const textOpacity = useTransform(motionProgress, [0, 0.6, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.85, 0.5]);
 
   // Fetch published hero slides from Neon PostgreSQL
   const fetchHeroSlides = useCallback(async () => {
@@ -426,14 +377,10 @@ export default function HeroSection() {
 
   // Initial load and live CMS subscriptions
   useEffect(() => {
-    fetchActiveHeroVideo();
     fetchHeroSlides();
 
     const unsubscribe = subscribeToCmsChanges((data) => {
       const key = data?.key;
-      if (key === "hero-video" || key === "hero") {
-        fetchActiveHeroVideo();
-      }
       if (key === "hero-slides" || key === "hero") {
         fetchHeroSlides();
       }
@@ -442,19 +389,7 @@ export default function HeroSection() {
     return () => {
       if (typeof unsubscribe === "function") unsubscribe();
     };
-  }, [fetchActiveHeroVideo, fetchHeroSlides]);
-
-  // Adjust playback velocity and guarantee autoplay
-  useEffect(() => {
-    if (bgVideoRef.current) {
-      bgVideoRef.current.defaultMuted = true;
-      bgVideoRef.current.muted = true;
-      if (heroVideo?.playbackSpeed) {
-        bgVideoRef.current.playbackRate = heroVideo.playbackSpeed;
-      }
-      bgVideoRef.current.play().catch(() => {});
-    }
-  }, [heroVideo]);
+  }, [fetchHeroSlides]);
 
   // 5-Second Carousel Auto-Rotation
   useEffect(() => {
@@ -471,96 +406,107 @@ export default function HeroSection() {
     ? heroSlides[currentSlideIndex % heroSlides.length]
     : null;
 
-  const hasMediaBackground = true;
-
   return (
     <div
       ref={heroTrackRef}
       className="et-hero"
-      data-has-video={hasMediaBackground}
     >
       <style>{CSS}</style>
+
+      {/* Wall Texture Background — covers the entire scroll track */}
+      <div
+        className="hero-wall-bg"
+        style={{ backgroundImage: `url(${heroWallTexture})` }}
+        aria-hidden="true"
+      />
+
       <main className="hero">
-        {/* Continuous Sequential Local Background Videos (IMG_2952.MOV -> IMG_2953.MP4 -> Loop) */}
-        <HeroSectionVideo
-          overlayOpacity={typeof heroVideo?.overlayOpacity === "number" ? heroVideo.overlayOpacity : 0.42}
-        />
-
-        {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
-        <HeroFloatingGallery viewportTier={viewportTier} motionProgress={motionProgress} />
-
-        {/* Dynamic Multi-Slide Carousel or Minimal Editorial Fallback */}
-        {activeSlide ? (
-          <div
-            className="slide-stage"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            onTouchStart={() => setIsPaused(true)}
-            onTouchEnd={() => setIsPaused(false)}
-          >
-            {activeSlide.eyebrow && (
-              <div className="slide-eyebrow animate-slide-fade" key={`eyebrow-${activeSlide._id || currentSlideIndex}`}>
-                <span>{activeSlide.eyebrow}</span>
+        <div className="hero-composition">
+          {/* Editorial Typography — behind photos and video (z-index 2) */}
+          {!activeSlide && (
+            <motion.div
+              className="hero-editorial-text"
+              style={{ scale: textScale, opacity: textOpacity }}
+            >
+              <div className="title">
+                <h1 className="fallback-h1">
+                  <span className="script">You Shoot.</span>
+                  <span className="bold">WE EDIT.</span>
+                </h1>
               </div>
-            )}
+              <div className="brand">
+                <h2>The Editing Table</h2>
+              </div>
+            </motion.div>
+          )}
 
-            <div className="slide-title-wrapper animate-slide-rise" key={`title-${activeSlide._id || currentSlideIndex}`}>
-              <h1 className="slide-title">
-                {activeSlide.title}
-              </h1>
+          {/* CMS Slide Carousel (when slides are published) */}
+          {activeSlide && (
+            <div
+              className="slide-stage"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+              onTouchStart={() => setIsPaused(true)}
+              onTouchEnd={() => setIsPaused(false)}
+              style={{ zIndex: 20 }}
+            >
+              {activeSlide.eyebrow && (
+                <div className="slide-eyebrow animate-slide-fade" key={`eyebrow-${activeSlide._id || currentSlideIndex}`}>
+                  <span>{activeSlide.eyebrow}</span>
+                </div>
+              )}
+
+              <div className="slide-title-wrapper animate-slide-rise" key={`title-${activeSlide._id || currentSlideIndex}`}>
+                <h1 className="slide-title">
+                  {activeSlide.title}
+                </h1>
+              </div>
+
+              {activeSlide.subtitle && (
+                <div className="slide-subtitle animate-slide-fade" key={`sub-${activeSlide._id || currentSlideIndex}`}>
+                  <p>{activeSlide.subtitle}</p>
+                </div>
+              )}
+
+              {activeSlide.ctaText && (
+                <div className="slide-cta animate-slide-rise" key={`cta-${activeSlide._id || currentSlideIndex}`}>
+                  <Link
+                    to={activeSlide.ctaLink || "/contact"}
+                    className="slide-cta-button"
+                  >
+                    <span>{activeSlide.ctaText}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </Link>
+                </div>
+              )}
+
+              {heroSlides.length > 1 && (
+                <nav className="slide-indicators" aria-label="Hero Slide Carousel Controls">
+                  {heroSlides.map((slide, idx) => (
+                    <button
+                      key={slide._id || idx}
+                      type="button"
+                      onClick={() => {
+                        setCurrentSlideIndex(idx);
+                      }}
+                      className={`indicator-dot ${idx === currentSlideIndex % heroSlides.length ? "active" : ""}`}
+                      aria-label={`Go to slide ${idx + 1}: ${slide.title || "Hero slide"}`}
+                      aria-current={idx === currentSlideIndex % heroSlides.length ? "true" : undefined}
+                    />
+                  ))}
+                </nav>
+              )}
             </div>
+          )}
 
-            {activeSlide.subtitle && (
-              <div className="slide-subtitle animate-slide-fade" key={`sub-${activeSlide._id || currentSlideIndex}`}>
-                <p>{activeSlide.subtitle}</p>
-              </div>
-            )}
-
-            {activeSlide.ctaText && (
-              <div className="slide-cta animate-slide-rise" key={`cta-${activeSlide._id || currentSlideIndex}`}>
-                <Link
-                  to={activeSlide.ctaLink || "/contact"}
-                  className="slide-cta-button"
-                >
-                  <span>{activeSlide.ctaText}</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </div>
-            )}
-
-            {/* Carousel Indicators (when > 1 slide exists) */}
-            {heroSlides.length > 1 && (
-              <nav className="slide-indicators" aria-label="Hero Slide Carousel Controls">
-                {heroSlides.map((slide, idx) => (
-                  <button
-                    key={slide._id || idx}
-                    type="button"
-                    onClick={() => {
-                      setCurrentSlideIndex(idx);
-                    }}
-                    className={`indicator-dot ${idx === currentSlideIndex % heroSlides.length ? "active" : ""}`}
-                    aria-label={`Go to slide ${idx + 1}: ${slide.title || "Hero slide"}`}
-                    aria-current={idx === currentSlideIndex % heroSlides.length ? "true" : undefined}
-                  />
-                ))}
-              </nav>
-            )}
+          {/* Center-Framed Video (z-index 5 — in front of text, below some photos) */}
+          <div className="hero-center-video">
+            <HeroSectionVideo overlayOpacity={0.15} />
           </div>
-        ) : (
-          /* Minimal Fallback when 0 slides are published: Clean "You Shoot. WE EDIT." */
-          <motion.div className="stage" style={{ y: centerLiftY }}>
-            <div className="title">
-              <h1 className="fallback-h1">
-                <span className="script">You Shoot.</span>
-                <span className="bold">WE EDIT.</span>
-              </h1>
-            </div>
 
-            <div className="brand">
-              <h2>The Editing Table</h2>
-            </div>
-          </motion.div>
-        )}
+          {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
+          <HeroFloatingGallery viewportTier={viewportTier} motionProgress={motionProgress} />
+        </div>
       </main>
     </div>
   );

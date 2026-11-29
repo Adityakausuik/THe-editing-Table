@@ -3,19 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /**
  * HeroSectionVideo.jsx
  *
- * Implements continuous sequential video playback for the Hero Section:
- * Video 1 (IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
- *
- * Requirements fulfilled:
- * - Loaded directly from static local path: /hero-section-video/
- * - Zero database queries or Neon API calls
- * - First video plays automatically on load
- * - When video 1 ends, video 2 plays automatically
- * - When video 2 ends, video 1 plays automatically in infinite loop
- * - Smooth crossfade transition with no black screen or lag
- * - Next video preloads metadata only to avoid downloading both full videos simultaneously
- * - muted, autoPlay, playsInline for universal browser autoplay compliance
- * - Graceful error handling
+ * Center-framed video player for the Hero Section editorial composition.
+ * Plays Video 1 (IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
+ * Renders as a contained element (not full-screen background) to fit inside
+ * the .hero-center-video frame.
  */
 
 const LOCAL_HERO_VIDEOS = [
@@ -36,7 +27,7 @@ const LOCAL_HERO_VIDEOS = [
 ];
 
 export default function HeroSectionVideo({
-  overlayOpacity = 0.42,
+  overlayOpacity = 0.15,
   className = ""
 }) {
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
@@ -54,73 +45,65 @@ export default function HeroSectionVideo({
         nextVideoEl.currentTime = 0;
         const playPromise = nextVideoEl.play();
         if (playPromise !== undefined) {
-          playPromise.catch((err) => {
-            console.warn("[HeroSectionVideo] Next video autoplay handled:", err);
+          playPromise.catch(() => {
+            // Autoplay prevented by browser policy
           });
         }
-      } catch (err) {
-        console.warn("[HeroSectionVideo] Next video switch error:", err);
+      } catch {
+        // Video switch error — will advance
       }
     }
 
     setActiveVideoIndex(nextIndex);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Handle video error gracefully by trying fallback or advancing
-  const handleVideoError = useCallback((failedIndex, e) => {
-    console.warn(`[HeroSectionVideo] Video ${failedIndex} encountered error:`, e);
+  // Handle video error gracefully
+  const handleVideoError = useCallback((failedIndex) => {
     const videoEl = videoRefs[failedIndex]?.current;
     const fallback = LOCAL_HERO_VIDEOS[failedIndex]?.fallbackSrc;
 
-    // Try fallback source if different from current src
     if (videoEl && fallback && !videoEl.src.includes(fallback)) {
       videoEl.src = fallback;
       videoEl.load();
       videoEl.play().catch(() => handleVideoEnded(failedIndex));
     } else {
-      // Advance to next video so playback continues uninterrupted
       handleVideoEnded(failedIndex);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handleVideoEnded]);
 
-  // Initial autoplay on mount and metadata preloading for the standby video
+  // Initial autoplay and metadata preloading
   useEffect(() => {
     const currentEl = videoRefs[activeVideoIndex]?.current;
     if (currentEl) {
       currentEl.muted = true;
-      currentEl.defaultMuted = true;
       currentEl.playsInline = true;
       const playPromise = currentEl.play();
       if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Autoplay was prevented by browser policy; user interaction will resume
-        });
+        playPromise.catch(() => {});
       }
     }
 
-    // Preload next video's metadata so transition is instant
     const nextIndex = (activeVideoIndex + 1) % LOCAL_HERO_VIDEOS.length;
     const nextEl = videoRefs[nextIndex]?.current;
     if (nextEl) {
       nextEl.muted = true;
-      nextEl.defaultMuted = true;
       nextEl.playsInline = true;
       nextEl.preload = "metadata";
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeVideoIndex]);
 
   return (
     <div
-      className={`hero-video-background-layer absolute inset-0 overflow-hidden pointer-events-none z-0 ${className}`}
+      className={`relative w-full h-full overflow-hidden ${className}`}
       style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
+        position: "relative",
         width: "100%",
         height: "100%",
-        overflow: "hidden"
+        overflow: "hidden",
+        borderRadius: "inherit"
       }}
       aria-hidden="true"
     >
@@ -130,7 +113,6 @@ export default function HeroSectionVideo({
           <video
             key={item.id}
             ref={videoRefs[index]}
-            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out"
             style={{
               position: "absolute",
               top: 0,
@@ -141,16 +123,17 @@ export default function HeroSectionVideo({
               objectPosition: "center",
               opacity: isActive ? 1 : 0,
               zIndex: isActive ? 1 : 0,
-              pointerEvents: "none"
+              pointerEvents: "none",
+              transition: "opacity 0.7s ease-in-out"
             }}
             src={item.primarySrc}
             autoPlay={index === 0}
             muted
-            defaultMuted
+
             playsInline
             preload={index === 0 ? "auto" : "metadata"}
             onEnded={() => handleVideoEnded(index)}
-            onError={(e) => handleVideoError(index, e)}
+            onError={() => handleVideoError(index)}
           >
             <source src={item.primarySrc} type={item.type} />
             <source src={item.primarySrc} type="video/quicktime" />
@@ -159,9 +142,8 @@ export default function HeroSectionVideo({
         );
       })}
 
-      {/* Adjustable Darkness Overlay for High Contrast Text Legibility */}
+      {/* Subtle overlay — much lighter since text is now outside the video */}
       <div
-        className="absolute inset-0 bg-black pointer-events-none transition-opacity duration-300 z-10"
         style={{
           position: "absolute",
           top: 0,
@@ -171,7 +153,9 @@ export default function HeroSectionVideo({
           width: "100%",
           height: "100%",
           backgroundColor: "rgba(0, 0, 0, 1)",
-          opacity: overlayOpacity
+          opacity: overlayOpacity,
+          pointerEvents: "none",
+          zIndex: 10
         }}
       />
     </div>
