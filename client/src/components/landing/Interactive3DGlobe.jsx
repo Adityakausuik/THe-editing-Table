@@ -437,35 +437,35 @@ export default function Interactive3DGlobe({
           vec3 viewDir = normalize(-vPositionView);
 
           float oceanMask = smoothstep(0.25, 0.75, texture2D(uSpecularMap, vUv).r);
-          float cloudDensity = texture2D(uCloudMap, vUv).r;
+          float cloudDensity = texture2D(uCloudMap, vUv).a;
 
-          // Rich sapphire ocean vs vibrant continental land elevation
-          vec3 oceanAlbedo = mix(dayRaw, dayRaw * vec3(0.76, 1.04, 1.48) + vec3(0.012, 0.040, 0.110), 0.72);
-          vec3 landAlbedo = pow(max(dayRaw, vec3(0.001)), vec3(0.92)) * 1.24;
+          // Deep sapphire oceans vs rich balanced continental terrain (no blown-out deserts)
+          vec3 oceanAlbedo = mix(dayRaw, dayRaw * vec3(0.68, 1.00, 1.52) + vec3(0.006, 0.026, 0.088), 0.78);
+          vec3 landAlbedo = pow(max(dayRaw, vec3(0.001)), vec3(1.04)) * 1.06;
           vec3 albedo = mix(landAlbedo, oceanAlbedo, oceanMask);
 
           float NdotL = dot(N, uSunDir);
           float diffuse = max(NdotL, 0.0);
 
-          // Natural orbital illumination + cloud ground shadow attenuation
-          vec3 litColor = albedo * (0.28 + 1.15 * pow(diffuse, 0.85));
-          litColor *= (1.0 - smoothstep(0.32, 0.90, cloudDensity) * 0.14);
+          // Natural orbital illumination + subtle cloud shadow attenuation
+          vec3 litColor = albedo * (0.24 + 1.08 * pow(diffuse, 0.88));
+          litColor *= (1.0 - cloudDensity * 0.14);
 
-          // Crisp sunlit ocean specular glint
+          // Subtle crisp sunlight glint across oceans
           vec3 halfVec = normalize(uSunDir + viewDir);
-          float spec = pow(max(dot(N, halfVec), 0.0), 42.0) * oceanMask * 0.34;
-          litColor += vec3(0.86, 0.94, 1.0) * spec;
+          float spec = pow(max(dot(N, halfVec), 0.0), 46.0) * oceanMask * 0.28;
+          litColor += vec3(0.84, 0.93, 1.0) * spec;
 
-          // Warm golden metropolitan lights concentrated along twilight/dusk zones
-          float twilightWeight = smoothstep(0.62, -0.05, NdotL);
-          vec3 cityLights = nightRaw * vec3(1.22, 0.86, 0.44) * (0.16 + 1.18 * twilightWeight);
+          // Warm golden city lights glowing subtly in dusk & metropolitan corridors
+          float twilightWeight = smoothstep(0.55, -0.10, NdotL);
+          vec3 cityLights = nightRaw * vec3(1.25, 0.86, 0.42) * (0.14 + 1.25 * twilightWeight);
           litColor += cityLights;
 
-          // Rayleigh atmospheric blue limb scatter on Earth horizon
+          // Delicate Rayleigh atmospheric blue limb scatter on Earth horizon
           float rim = 1.0 - max(dot(smoothN, viewDir), 0.0);
-          float atmoRim = pow(rim, 3.2) * 0.78;
-          vec3 skyScatter = mix(vec3(0.18, 0.50, 0.94), vec3(0.46, 0.79, 1.0), pow(rim, 1.8));
-          litColor = mix(litColor, skyScatter, clamp(atmoRim, 0.0, 0.78));
+          float atmoRim = pow(rim, 3.4) * 0.72;
+          vec3 skyScatter = mix(vec3(0.16, 0.46, 0.92), vec3(0.45, 0.78, 1.0), pow(rim, 2.0));
+          litColor = mix(litColor, skyScatter, clamp(atmoRim, 0.0, 0.72));
 
           gl_FragColor = vec4(litColor, 1.0);
           #include <tonemapping_fragment>
@@ -478,8 +478,8 @@ export default function Interactive3DGlobe({
     earthMesh.rotation.y = -Math.PI / 2;
     globeGroup.add(earthMesh);
 
-    // 7. Swirling Realistic Cloud Layer hovering above continents
-    const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.013, 64, 64);
+    // 7. Soft Feathered Swirling Cloud Layer hovering above continents
+    const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 64, 64);
     const cloudMat = new THREE.ShaderMaterial({
       uniforms: {
         uCloudMap: { value: cloudMap },
@@ -506,11 +506,12 @@ export default function Interactive3DGlobe({
         varying vec3 vNormalView;
         varying vec3 vPositionView;
         void main() {
-          float c = texture2D(uCloudMap, vUv).r;
-          float alpha = smoothstep(0.18, 0.86, c) * 0.62;
+          // earth_clouds_1024.png encodes cloud density smoothly in its alpha channel
+          float c = texture2D(uCloudMap, vUv).a;
+          float alpha = pow(clamp(c, 0.0, 1.0), 1.15) * 0.74;
           float nDotL = dot(normalize(vNormalView), uSunDir);
-          float cloudLight = clamp(nDotL * 0.65 + 0.48, 0.35, 1.0);
-          vec3 cloudCol = mix(vec3(0.55, 0.68, 0.88), vec3(0.98, 0.99, 1.0), cloudLight);
+          float cloudLight = clamp(nDotL * 0.55 + 0.55, 0.45, 1.0);
+          vec3 cloudCol = mix(vec3(0.74, 0.84, 0.96), vec3(1.0, 1.0, 1.0), cloudLight);
           gl_FragColor = vec4(cloudCol, alpha);
         }
       `
@@ -519,8 +520,8 @@ export default function Interactive3DGlobe({
     cloudMesh.rotation.y = -Math.PI / 2;
     globeGroup.add(cloudMesh);
 
-    // 8. Soft Outer Sapphire Atmospheric Aura (NormalBlending preserves blue aura on warm ivory walls)
-    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.055, 64, 64);
+    // 8. Thin Feathered Sapphire Atmospheric Limb Glow
+    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.042, 64, 64);
     const atmoMat = new THREE.ShaderMaterial({
       transparent: true,
       side: THREE.BackSide,
@@ -542,9 +543,9 @@ export default function Interactive3DGlobe({
         void main() {
           vec3 viewDir = normalize(-vPositionView);
           float dotVal = dot(normalize(vNormalView), -viewDir);
-          float rimStrength = smoothstep(0.0, 0.33, dotVal);
-          float alpha = pow(clamp(rimStrength, 0.0, 1.0), 1.9) * 0.56;
-          vec3 haloColor = mix(vec3(0.18, 0.48, 0.90), vec3(0.45, 0.78, 1.0), rimStrength);
+          float rimStrength = smoothstep(0.01, 0.285, dotVal);
+          float alpha = pow(clamp(rimStrength, 0.0, 1.0), 3.2) * 0.50;
+          vec3 haloColor = mix(vec3(0.16, 0.46, 0.90), vec3(0.46, 0.78, 1.0), rimStrength);
           gl_FragColor = vec4(haloColor, alpha);
         }
       `
@@ -789,19 +790,22 @@ export default function Interactive3DGlobe({
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
-      const delta = Math.min(clock.getDelta(), 0.05);
+      const rawDelta = clock.getDelta();
+      const delta = Math.min(rawDelta, 0.1);
       const time = clock.getElapsedTime();
 
       if (isDragging.current) {
-        currentRotation.current.x += (targetRotation.current.x - currentRotation.current.x) * 0.35;
-        currentRotation.current.y += (targetRotation.current.y - currentRotation.current.y) * 0.35;
+        const dragEase = 1 - Math.exp(-delta * 18.0);
+        currentRotation.current.x += (targetRotation.current.x - currentRotation.current.x) * dragEase;
+        currentRotation.current.y += (targetRotation.current.y - currentRotation.current.y) * dragEase;
       } else {
         if (Math.abs(velocity.current.y) > 0.0001) {
-          targetRotation.current.y += velocity.current.y;
-          velocity.current.y *= 0.94;
+          targetRotation.current.y += velocity.current.y * (delta * 60);
+          velocity.current.y *= Math.pow(0.94, delta * 60);
         }
-        currentRotation.current.x += (targetRotation.current.x - currentRotation.current.x) * 0.065;
-        currentRotation.current.y += (targetRotation.current.y - currentRotation.current.y) * 0.065;
+        const settleEase = 1 - Math.exp(-delta * 5.2);
+        currentRotation.current.x += (targetRotation.current.x - currentRotation.current.x) * settleEase;
+        currentRotation.current.y += (targetRotation.current.y - currentRotation.current.y) * settleEase;
       }
 
       globeGroup.rotation.x = currentRotation.current.x;
@@ -979,9 +983,9 @@ export default function Interactive3DGlobe({
         <div
           ref={labelRef}
           style={{ left: 0, top: 0, opacity: 0 }}
-          className="pointer-events-none absolute z-20 flex items-center gap-1.5 rounded-full border border-[#E6C578]/50 bg-[#0F1814]/88 px-2.5 sm:px-3 py-1 sm:py-1.5 shadow-[0_6px_22px_rgba(12,20,16,0.45)] backdrop-blur-md transition-opacity duration-200"
+          className="pointer-events-none absolute z-20 flex items-center gap-1.5 rounded-full border border-[#E6C578]/50 bg-[#0F1814]/90 px-2.5 sm:px-3 py-1 sm:py-1.5 shadow-[0_6px_22px_rgba(12,20,16,0.45)] backdrop-blur-md transition-opacity duration-200"
         >
-          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#E6C578]/18 text-[#F5D36E]">
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#E6C578]/20 text-[#F5D36E]">
             <MapPin className="h-2.5 w-2.5 stroke-[2.5]" />
           </span>
           <span className="font-heading text-[11px] sm:text-[13px] font-medium text-[#FAF7EE] whitespace-nowrap">
@@ -1032,7 +1036,7 @@ export default function Interactive3DGlobe({
                 </span>
               ) : null}
 
-              <span className="text-[9.5px] sm:text-[11px] font-medium tracking-tight text-[#FAF7EE] whitespace-nowrap max-w-[96px] sm:max-w-[120px] truncate">
+              <span className="text-[9.5px] sm:text-[11px] font-medium tracking-tight text-[#FAF7EE] whitespace-nowrap max-w-[124px] sm:max-w-[144px] truncate">
                 {company.brandName}
               </span>
             </button>
