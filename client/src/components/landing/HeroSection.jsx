@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch, mediaUrl, subscribeToCmsChanges } from "../../lib/api.js";
-import { getYouTubeId } from "../../utils/youtube.js";
-import { isVideoMedia, isImageMedia } from "../../utils/mediaUtils.js";
+import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
+import HeroFloatingGallery from "./HeroFloatingGallery.jsx";
 
 /**
  * The Editing Table – Dynamic Multi-Slide Editorial Hero Section.
@@ -30,15 +30,16 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
   --bg:#131912; --bg2:#1b2519; --moss:#9dc07a; --deep:#b8d998; --ink:#e4ecdc; --muted:#a3b39a;
   --raw:#5b6157; --glass:rgba(255,255,255,.06); --edge:rgba(255,255,255,.22); --shadow:rgba(0,0,0,.55); --cut:#f2a065;}
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
-.et-hero{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
+.et-hero{margin:0;min-height:225svh;position:relative;background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
   background-image:radial-gradient(ellipse 70% 55% at 85% -10%,rgba(255,255,255,.5),transparent 60%),
   radial-gradient(ellipse 60% 50% at 8% 110%,var(--bg2),transparent 65%)}
 
 .hero{
-  position:relative;
+  position:sticky;
+  top:0;
   overflow:hidden;
-  min-height:70vh;
-  min-height:calc(74svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  height:100svh;
+  min-height:600px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -54,7 +55,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
   align-items:center;
   justify-content:center;
   gap:clamp(8px,1.6vw,16px);
-  z-index:1;
+  z-index:10;
   text-align:center;
 }
 
@@ -146,7 +147,7 @@ h1.fallback-h1{
   text-align: center;
   padding: 0 clamp(8px, 2vw, 24px);
   position: relative;
-  z-index: 2;
+  z-index: 10;
   max-width: 980px;
 }
 
@@ -271,10 +272,14 @@ h1.fallback-h1{
 }
 
 @media (max-width:640px){
+  .et-hero{
+    min-height:210svh;
+  }
   .hero{
-    padding-top:calc(64px + clamp(16px,3vh,32px));
-    padding-bottom:clamp(20px,3.5vh,36px);
-    min-height:calc(58svh - env(safe-area-inset-top,0px));
+    padding-top:calc(64px + clamp(10px,2vh,20px));
+    padding-bottom:clamp(16px,3vh,28px);
+    height:100svh;
+    min-height:560px;
   }
   .script{font-size:clamp(1.85rem,8.2vw,3.2rem);transform:rotate(-2deg);margin-right:-0.02em}
   .bold{font-size:clamp(1.45rem,6.6vw,2.5rem)}
@@ -290,6 +295,8 @@ h1.fallback-h1{
 }
 
 @media (prefers-reduced-motion:reduce){
+  .et-hero{min-height:auto}
+  .hero{position:relative;height:auto;min-height:74svh}
   .script,.bold,.brand h2,.animate-slide-rise,.animate-slide-fade{animation:none}
 }
 
@@ -351,11 +358,43 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function HeroSection() {
+  const heroTrackRef = useRef(null);
   const bgVideoRef = useRef(null);
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [heroVideo, setHeroVideo] = useState(null);
   const [heroSlides, setHeroSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [viewportTier, setViewportTier] = useState("desktop");
+
+  // Responsive viewport tier for staggered 3D photo arrangement across desktop, laptop, tablet, and mobile
+  useEffect(() => {
+    const updateTier = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const next = w < 640 ? "mobile" : w < 1024 ? "tablet" : w < 1360 || h < 800 ? "laptop" : "desktop";
+      setViewportTier((prev) => (prev === next ? prev : next));
+    };
+    updateTier();
+    window.addEventListener("resize", updateTier, { passive: true });
+    return () => window.removeEventListener("resize", updateTier);
+  }, []);
+
+  // Scroll-linked progress driving the scattered Hero photo choreography
+  const { scrollYProgress } = useScroll({
+    target: heroTrackRef,
+    offset: ["start start", "end end"]
+  });
+
+  const springProgress = useSpring(scrollYProgress, {
+    stiffness: 170,
+    damping: 28,
+    mass: 0.25,
+    restDelta: 0.0005
+  });
+
+  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+  const centerLiftY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -24]);
 
   // Fetch active hero background video
   const fetchActiveHeroVideo = useCallback(async () => {
@@ -421,25 +460,22 @@ export default function HeroSection() {
   useEffect(() => {
     if (heroSlides.length <= 1 || isPaused || prefersReducedMotion()) return;
 
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       setCurrentSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, 5000);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [heroSlides.length, isPaused, currentSlideIndex]);
 
-  const youtubeId = getYouTubeId(heroVideo?.videoUrl);
   const activeSlide = heroSlides.length > 0
     ? heroSlides[currentSlideIndex % heroSlides.length]
     : null;
 
-  const activeSlideMedia = activeSlide?.mainImage || "";
-  const isSlideVideo = isVideoMedia(activeSlideMedia);
-  const isSlideImage = Boolean(activeSlideMedia && !isSlideVideo);
   const hasMediaBackground = true;
 
   return (
     <div
+      ref={heroTrackRef}
       className="et-hero"
       data-has-video={hasMediaBackground}
     >
@@ -449,6 +485,9 @@ export default function HeroSection() {
         <HeroSectionVideo
           overlayOpacity={typeof heroVideo?.overlayOpacity === "number" ? heroVideo.overlayOpacity : 0.42}
         />
+
+        {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
+        <HeroFloatingGallery viewportTier={viewportTier} motionProgress={motionProgress} />
 
         {/* Dynamic Multi-Slide Carousel or Minimal Editorial Fallback */}
         {activeSlide ? (
@@ -509,7 +548,7 @@ export default function HeroSection() {
           </div>
         ) : (
           /* Minimal Fallback when 0 slides are published: Clean "You Shoot. WE EDIT." */
-          <div className="stage">
+          <motion.div className="stage" style={{ y: centerLiftY }}>
             <div className="title">
               <h1 className="fallback-h1">
                 <span className="script">You Shoot.</span>
@@ -520,7 +559,7 @@ export default function HeroSection() {
             <div className="brand">
               <h2>The Editing Table</h2>
             </div>
-          </div>
+          </motion.div>
         )}
       </main>
     </div>
