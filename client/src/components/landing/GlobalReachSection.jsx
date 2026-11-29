@@ -1,3 +1,4 @@
+/* global BroadcastChannel, clearInterval, clearTimeout, setInterval */
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import { ArrowRight } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
@@ -55,19 +56,46 @@ function CountryFlag({ code, country }) {
 
 export default function GlobalReachSection() {
   const [cmsConfig, setCmsConfig] = useState(null);
+  const [collaborations, setCollaborations] = useState([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const pauseTimerRef = useRef(null);
 
   // Sync with live backend API & listen for Admin changes
   const loadCmsData = useCallback(async () => {
-    try {
-      const res = await apiFetch("/api/v1/cms/collaborations/global-reach");
-      if (res?.data) {
-        setCmsConfig(res.data);
-      }
-    } catch {
-      // Safe offline fallback
+    const [reachRes, collabRes] = await Promise.allSettled([
+      apiFetch("/api/v1/cms/collaborations/global-reach"),
+      apiFetch("/api/v1/cms/collaborations")
+    ]);
+
+    if (reachRes.status === "fulfilled" && reachRes.value?.data) {
+      setCmsConfig(reachRes.value.data);
+    }
+
+    if (collabRes.status === "fulfilled" && Array.isArray(collabRes.value?.data)) {
+      const realPublishedCompanies = collabRes.value.data.filter((item) => {
+        const isRealRecord = Boolean(item._id || item.id);
+        const isPublished = item.published !== false && item.active !== false;
+        const hasCompanyName = Boolean(item.brandName || item.companyName || item.title);
+        const rawLat = item.latitude ?? item.lat;
+        const rawLon = item.longitude ?? item.lon;
+        const hasCoords =
+          rawLat !== null &&
+          rawLat !== undefined &&
+          rawLat !== "" &&
+          rawLon !== null &&
+          rawLon !== undefined &&
+          rawLon !== "" &&
+          Number.isFinite(Number(rawLat)) &&
+          Number.isFinite(Number(rawLon));
+        const hasGeoInfo = Boolean(
+          (item.city && String(item.city).trim()) ||
+          (item.country && String(item.country).trim()) ||
+          hasCoords
+        );
+        return isRealRecord && isPublished && hasCompanyName && hasGeoInfo;
+      });
+      setCollaborations(realPublishedCompanies);
     }
   }, []);
 
@@ -77,7 +105,13 @@ export default function GlobalReachSection() {
     // Subscribe to CMS changes via WebSocket / BroadcastChannel
     const unsub = typeof subscribeToCmsChanges === "function"
       ? subscribeToCmsChanges((entity) => {
-          if (entity === "globalReach" || entity === "sitesettings" || entity === "settings") {
+          if (
+            entity === "globalReach" ||
+            entity === "collaborations" ||
+            entity === "BrandCollaboration" ||
+            entity === "sitesettings" ||
+            entity === "settings"
+          ) {
             loadCmsData();
           }
         })
@@ -88,7 +122,7 @@ export default function GlobalReachSection() {
       try {
         channel = new BroadcastChannel("editing-table-cms");
         channel.onmessage = (e) => {
-          if (e.data?.key === "globalReach") {
+          if (e.data?.key === "globalReach" || e.data?.key === "collaborations") {
             loadCmsData();
           }
         };
@@ -109,8 +143,6 @@ export default function GlobalReachSection() {
     };
   }, [loadCmsData]);
 
-  const heading = cmsConfig?.heading || GLOBAL_REACH_CONFIG.heading;
-  const description = cmsConfig?.description || GLOBAL_REACH_CONFIG.description;
   const isEnabled = cmsConfig?.enabled !== false;
 
   // Locations derived from live backend or fallback
@@ -250,6 +282,7 @@ export default function GlobalReachSection() {
                 <Interactive3DGlobe
                   activeLocation={activeLocation}
                   locations={allLocations}
+                  collaborations={collaborations}
                   onSelectLocation={setSelectedIndex}
                   onUserInteractionChange={handleGlobeInteraction}
                 />

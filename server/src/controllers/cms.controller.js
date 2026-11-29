@@ -28,11 +28,18 @@ import {
   updatePostgresCmsRecord
 } from "../db/cmsRepository.js";
 import { getPostgresDashboardData } from "../db/dashboardRepository.js";
+import { ensureBrandCollaborationsSchema } from "../db/postgres.js";
 import { createPostgresAuthUser, deletePostgresCmsUser, listPostgresCmsUsers } from "../db/authRepository.js";
 import { getCache, setCache, invalidateCmsCache } from "../config/redis.js";
 
 function usesPostgres() {
   return true;
+}
+
+async function ensureEntitySchema(entityName) {
+  if (entityName === "BrandCollaboration") {
+    await ensureBrandCollaborationsSchema();
+  }
 }
 
 function isDbConnected() {
@@ -76,18 +83,51 @@ const ENTITY_CONFIG = {
       const next = { ...payload };
       if (next.active !== undefined && next.published === undefined) next.published = Boolean(next.active);
       if (next.order !== undefined && next.displayOrder === undefined) next.displayOrder = Number(next.order);
-      if (!next.coverImage && next.heroImage) next.coverImage = next.heroImage;
-      if (!next.brandLogo && next.logo) next.brandLogo = next.logo;
-      if (!next.shortDescription && next.description) next.shortDescription = next.description;
-      if (!next.fullDescription && (next.description || next.shortDescription)) {
-        next.fullDescription = next.description || next.shortDescription;
+      if (!next.brandName && next.companyName) next.brandName = next.companyName;
+      if (!next.title && next.brandName) next.title = next.brandName;
+      if (!next.brandName && next.title) next.brandName = next.title;
+      if (!next.brandLogo && (next.logo || next.companyLogo)) {
+        next.brandLogo = next.logo || next.companyLogo;
       }
-      if (!next.slug && next.title) next.slug = slugify(next.title);
+      if (!next.coverImage && (next.heroImage || next.brandLogo)) {
+        next.coverImage = next.heroImage || next.brandLogo || "";
+      }
+      if (next.coverImage === undefined) next.coverImage = "";
+      if (next.shortDescription === undefined) next.shortDescription = next.description || "";
+      if (next.fullDescription === undefined) {
+        next.fullDescription = next.description || next.shortDescription || "";
+      }
+      if (next.category === undefined || !String(next.category).trim()) {
+        next.category = "Production Partner";
+      }
+      if (next.country !== undefined) next.country = String(next.country || "").trim();
+      if (next.city !== undefined) next.city = String(next.city || "").trim();
+
+      const rawLat = next.latitude !== undefined ? next.latitude : next.lat;
+      if (rawLat !== undefined) {
+        const parsedLat = rawLat === "" || rawLat === null ? null : Number(rawLat);
+        next.latitude = Number.isFinite(parsedLat) ? parsedLat : null;
+      }
+
+      const rawLon = next.longitude !== undefined ? next.longitude : (next.lon !== undefined ? next.lon : next.lng);
+      if (rawLon !== undefined) {
+        const parsedLon = rawLon === "" || rawLon === null ? null : Number(rawLon);
+        next.longitude = Number.isFinite(parsedLon) ? parsedLon : null;
+      }
+
+      if (!next.slug && (next.title || next.brandName)) {
+        next.slug = slugify(next.title || next.brandName);
+      }
       delete next.active;
       delete next.order;
       delete next.heroImage;
       delete next.logo;
+      delete next.companyName;
+      delete next.companyLogo;
       delete next.description;
+      delete next.lat;
+      delete next.lon;
+      delete next.lng;
       return next;
     }
   },
@@ -245,9 +285,19 @@ function normalizeDocForClient(doc, entityName) {
   }
   if (entityName === "BrandCollaboration") {
     item.active = item.published !== false;
+    item.published = item.active;
     item.order = item.displayOrder ?? 0;
+    item.companyName = item.brandName || "";
     item.heroImage = item.heroImage || item.coverImage || "";
     item.logo = item.logo || item.brandLogo || "";
+    item.brandLogo = item.brandLogo || item.logo || "";
+    item.companyLogo = item.brandLogo;
+    item.country = item.country || "";
+    item.city = item.city || "";
+    item.latitude = item.latitude ?? null;
+    item.longitude = item.longitude ?? null;
+    item.lat = item.latitude;
+    item.lon = item.longitude;
     item.description = item.description || item.shortDescription || item.fullDescription || "";
   }
   if (entityName === "BlogPost") {
@@ -657,6 +707,7 @@ function createCRUDActions(Model, entityName) {
         }
 
         if (usesPostgres()) {
+          await ensureEntitySchema(entityName);
           const docs = await listPostgresCmsRecords(Model, {
             publicFilter: config.publicFilter,
             search: req.query.search,
@@ -745,6 +796,7 @@ function createCRUDActions(Model, entityName) {
     getAdmin: async (req, res) => {
       try {
         if (usesPostgres()) {
+          await ensureEntitySchema(entityName);
           const docs = await listPostgresCmsRecords(Model, {
             search: req.query.search,
             category: req.query.category,
@@ -852,6 +904,7 @@ function createCRUDActions(Model, entityName) {
         const payload = sanitizeMutablePayload(config.normalizePayload(req.body));
 
         if (usesPostgres()) {
+          await ensureEntitySchema(entityName);
           if (payload[config.orderField] === undefined && config.orderField !== "publishedAt") {
             const docs = await listPostgresCmsRecords(Model, { orderField: config.orderField, admin: true });
             payload[config.orderField] = Math.max(0, ...docs.map((doc) => Number(doc[config.orderField]) || 0)) + 1;
@@ -886,6 +939,7 @@ function createCRUDActions(Model, entityName) {
         }
 
         if (usesPostgres()) {
+          await ensureEntitySchema(entityName);
           const existing = await getPostgresCmsRecord(Model, id);
           if (!existing) return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
           const validated = await validatePostgresUpdate(Model, existing, payload);
@@ -942,6 +996,7 @@ function createCRUDActions(Model, entityName) {
         }
 
         if (usesPostgres()) {
+          await ensureEntitySchema(entityName);
           const existing = await getPostgresCmsRecord(Model, id);
           if (!existing) return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
           const validated = await validatePostgresUpdate(Model, existing, updateData);

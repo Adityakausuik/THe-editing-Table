@@ -81,7 +81,7 @@ function buildFilter(Model, { publicFilter = {}, search = "", category = "All", 
   }
   if (id !== undefined) addWhereValue(values, clauses, "_id", id);
   if (search) {
-    const candidates = ["title", "name", "email", "department", "location", "phone", "applicantName", "positionTitle", "companyName", "brandName", "description", "shortDescription", "fullName"]
+    const candidates = ["title", "name", "email", "department", "location", "country", "city", "phone", "applicantName", "positionTitle", "companyName", "brandName", "description", "shortDescription", "fullName"]
       .filter((field) => validPaths.has(field));
     if (candidates.length) {
       const escaped = String(search).replace(/[\\%_]/g, "\\$&");

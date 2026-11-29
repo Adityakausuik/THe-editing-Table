@@ -134,6 +134,34 @@ export const MEDIA_STORAGE_MIGRATION_SQL = `
   ON CONFLICT (version) DO NOTHING;
 `;
 
+export const BRAND_COLLABORATIONS_LOCATION_MIGRATION_SQL = `
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "country" TEXT DEFAULT '';
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "city" TEXT DEFAULT '';
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION;
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION;
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "short_description" DROP NOT NULL;
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "short_description" SET DEFAULT '';
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "full_description" DROP NOT NULL;
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "full_description" SET DEFAULT '';
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "cover_image" DROP NOT NULL;
+  ALTER TABLE "brandcollaborations" ALTER COLUMN "cover_image" SET DEFAULT '';
+`;
+
+let brandCollaborationsSchemaPromise = null;
+
+export async function ensureBrandCollaborationsSchema() {
+  if (!brandCollaborationsSchemaPromise) {
+    brandCollaborationsSchemaPromise = executeMultiStatementSql(
+      getPostgresPool(),
+      BRAND_COLLABORATIONS_LOCATION_MIGRATION_SQL
+    ).catch((err) => {
+      brandCollaborationsSchemaPromise = null;
+      throw err;
+    });
+  }
+  return brandCollaborationsSchemaPromise;
+}
+
 export async function executeMultiStatementSql(poolOrClient, sql) {
   const target = poolOrClient && typeof poolOrClient.query === "function" ? poolOrClient : getPostgresPool();
   const statements = String(sql || "")
@@ -162,6 +190,13 @@ export async function ensurePostgresSchema() {
     await executeMultiStatementSql(getPostgresPool(), MEDIA_STORAGE_MIGRATION_SQL);
   } catch (err) {
     console.warn(`[POSTGRES] Note on media storage migration: ${err.message}`);
+  }
+
+  // Ensure brandcollaborations location columns are applied
+  try {
+    await ensureBrandCollaborationsSchema();
+  } catch (err) {
+    console.warn(`[POSTGRES] Note on brandcollaborations location migration: ${err.message}`);
   }
 
   return schema;

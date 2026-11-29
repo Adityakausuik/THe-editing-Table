@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Globe2,
+  MapPin,
   Plus,
   RefreshCw,
   Search,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
+import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
 import MediaUploadDropzone from "../components/MediaUploadDropzone.jsx";
 import CmsOrderControls from "../components/CmsOrderControls.jsx";
 import { CollectionPagination, CollectionStatusFilter, useAdminCollectionView } from "../components/AdminCollectionView.jsx";
@@ -23,6 +25,7 @@ import GlobalReachManager from "../components/GlobalReachManager.jsx";
 export default function CollaborationsCMS() {
   const [activeTab, setActiveTab] = useState("global-reach"); // "global-reach" | "projects"
   const [items, setItems] = useState([]);
+  const [hubLocations, setHubLocations] = useState(GLOBAL_LOCATIONS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
@@ -34,9 +37,13 @@ export default function CollaborationsCMS() {
   const [formData, setFormData] = useState({
     title: "",
     brandName: "",
-    category: "Commercial Campaign",
+    category: "Production Partner",
     heroImage: "",
     logo: "",
+    country: "",
+    city: "",
+    latitude: "",
+    longitude: "",
     description: "",
     active: true
   });
@@ -45,8 +52,20 @@ export default function CollaborationsCMS() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch("/api/v1/cms/collaborations/admin");
-      setItems(Array.isArray(data.data) ? data.data : []);
+      const [collabRes, reachRes] = await Promise.allSettled([
+        apiFetch("/api/v1/cms/collaborations/admin"),
+        apiFetch("/api/v1/cms/collaborations/global-reach")
+      ]);
+
+      if (reachRes.status === "fulfilled" && Array.isArray(reachRes.value?.data?.locations) && reachRes.value.data.locations.length > 0) {
+        setHubLocations(reachRes.value.data.locations);
+      }
+
+      if (collabRes.status === "fulfilled") {
+        setItems(Array.isArray(collabRes.value.data) ? collabRes.value.data : []);
+      } else {
+        throw collabRes.reason;
+      }
     } catch (err) {
       console.warn("Fetch collaborations admin endpoint failed, falling back to public endpoint:", err.message);
       try {
@@ -74,25 +93,47 @@ export default function CollaborationsCMS() {
     if (item) {
       setFormData({
         title: item.title || "",
-        brandName: item.brandName || item.brand || "",
-        category: item.category || "Commercial Campaign",
+        brandName: item.brandName || item.companyName || item.brand || "",
+        category: item.category || "Production Partner",
         heroImage: item.heroImage || item.coverImage || "",
-        logo: item.logo || "",
-        description: item.description || "",
-        active: item.active !== undefined ? item.active : true
+        logo: item.logo || item.brandLogo || "",
+        country: item.country || "",
+        city: item.city || "",
+        latitude: item.latitude ?? item.lat ?? "",
+        longitude: item.longitude ?? item.lon ?? "",
+        description: item.description || item.shortDescription || "",
+        active: item.active !== undefined ? item.active : item.published !== false
       });
     } else {
       setFormData({
         title: "",
         brandName: "",
-        category: "Commercial Campaign",
+        category: "Production Partner",
         heroImage: "",
         logo: "",
+        country: "",
+        city: "",
+        latitude: "",
+        longitude: "",
         description: "",
         active: true
       });
     }
     setIsModalOpen(true);
+  };
+
+  const handleHubPresetChange = (e) => {
+    const selectedId = e.target.value;
+    if (!selectedId) return;
+    const hub = hubLocations.find((l) => String(l.id) === selectedId || `${l.city}-${l.country}` === selectedId);
+    if (!hub) return;
+    setFormData((prev) => ({
+      ...prev,
+      country: hub.country || prev.country,
+      city: hub.city || prev.city,
+      latitude: hub.lat ?? prev.latitude,
+      longitude: hub.lon ?? prev.longitude
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -106,9 +147,20 @@ export default function CollaborationsCMS() {
         : `/api/v1/cms/collaborations/${editingItem._id}`;
       const method = isNew ? "POST" : "PATCH";
 
+      const payload = {
+        ...formData,
+        title: (formData.title || "").trim() || (formData.brandName || "").trim(),
+        brandName: (formData.brandName || "").trim() || (formData.title || "").trim(),
+        brandLogo: formData.logo || "",
+        country: (formData.country || "").trim(),
+        city: (formData.city || "").trim(),
+        latitude: formData.latitude === "" || formData.latitude === null ? null : Number(formData.latitude),
+        longitude: formData.longitude === "" || formData.longitude === null ? null : Number(formData.longitude)
+      };
+
       await apiFetch(url, {
         method,
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       });
 
       setSavedMsg(`Brand collaboration ${isNew ? "created" : "updated"} successfully!`);
@@ -186,7 +238,7 @@ export default function CollaborationsCMS() {
   } = useAdminCollectionView(
     items,
     search,
-    (item) => item.title || item.brandName,
+    (item) => `${item.title || ""} ${item.brandName || ""} ${item.city || ""} ${item.country || ""}`,
     (item) => item.active
   );
 
@@ -323,12 +375,25 @@ export default function CollaborationsCMS() {
               </div>
 
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
-                    {item.category || "Brand Collaboration"}
-                  </span>
-                  <h3 className="font-serif text-xl text-forest font-semibold mt-1">{item.title}</h3>
-                  <p className="text-xs text-sage-muted">{item.brandName || item.brand}</p>
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {(item.logo || item.brandLogo) && (
+                    <div className="h-10 w-10 rounded-xl border border-sage-border bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
+                      <img src={mediaUrl(item.logo || item.brandLogo)} alt={item.brandName || ""} className="h-full w-full object-contain" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
+                      {item.category || "Brand Collaboration"}
+                    </span>
+                    <h3 className="font-serif text-xl text-forest font-semibold mt-1 truncate">{item.brandName || item.title}</h3>
+                    <p className="text-xs text-sage-muted truncate">{item.title !== item.brandName ? item.title : ""}</p>
+                    {(item.city || item.country) && (
+                      <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-site mt-1">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {[item.city, item.country].filter(Boolean).join(", ")}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex gap-1 shrink-0">
@@ -391,48 +456,164 @@ export default function CollaborationsCMS() {
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden min-h-0">
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 no-scrollbar bg-sage-card text-left">
-                <MediaUploadDropzone
-                  folder="brands"
-                  value={formData.heroImage}
-                  onChange={(url) => setFormData({ ...formData, heroImage: url })}
-                  label="Campaign Hero Image"
-                  description="Drag and drop campaign hero photo here"
-                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <MediaUploadDropzone
+                    folder="brands"
+                    value={formData.logo}
+                    onChange={(url) => setFormData({ ...formData, logo: url })}
+                    label="Company Logo"
+                    description="Transparent PNG or square logo shown on the 3D Earth marker"
+                  />
+                  <MediaUploadDropzone
+                    folder="brands"
+                    value={formData.heroImage}
+                    onChange={(url) => setFormData({ ...formData, heroImage: url })}
+                    label="Campaign Hero Image (Optional)"
+                    description="Optional campaign banner image for showcase page"
+                  />
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                      Campaign Title *
+                      Company Name *
                     </label>
                     <input
                       type="text"
                       required
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      value={formData.brandName}
+                      onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
+                      placeholder="e.g. North Star Creative"
                       className="field-luxury text-sm font-serif"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                      Brand Name
+                      Project / Collaboration Title
                     </label>
                     <input
                       type="text"
-                      value={formData.brandName}
-                      onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      placeholder="Defaults to Company Name if empty"
                       className="field-luxury text-sm"
                     />
                   </div>
                 </div>
 
+                <div className="rounded-2xl border border-sage-border bg-[#F8FBF7] p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
+                      <MapPin className="h-3.5 w-3.5 text-site" /> Globe Location Assignment
+                    </span>
+                    <select
+                      onChange={handleHubPresetChange}
+                      defaultValue=""
+                      className="rounded-xl border border-sage-border bg-white px-3 py-1.5 text-xs text-forest focus:border-site outline-none"
+                    >
+                      <option value="" disabled>Quick-fill from Globe Hub...</option>
+                      {hubLocations.map((hub) => (
+                        <option key={hub.id || `${hub.city}-${hub.country}`} value={hub.id || `${hub.city}-${hub.country}`}>
+                          {hub.city}, {hub.country} ({Number(hub.lat).toFixed(2)}, {Number(hub.lon).toFixed(2)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                        Country
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.country}
+                        onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                        placeholder="e.g. Canada"
+                        className="field-luxury text-xs py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.city}
+                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                        placeholder="e.g. Toronto"
+                        className="field-luxury text-xs py-2"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                        Latitude (-90 to 90)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={formData.latitude}
+                        onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                        placeholder="e.g. 43.6532"
+                        className="field-luxury text-xs py-2 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                        Longitude (-180 to 180)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={formData.longitude}
+                        onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                        placeholder="e.g. -79.3832"
+                        className="field-luxury text-xs py-2 font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                      Category / Service Type
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      placeholder="e.g. Luxury Wedding Cinema"
+                      className="field-luxury text-sm"
+                    />
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={formData.active}
+                        onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
+                        className="h-4 w-4 accent-[rgb(72,125,72)] rounded cursor-pointer"
+                      />
+                      <span className="text-xs font-semibold text-forest">
+                        Published &amp; Active on 3D Globe
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                    Description
+                    Related Project / Collaboration Details
                   </label>
                   <textarea
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Details about the collaboration or delivered post-production suite..."
                     className="field-luxury text-xs"
                   />
                 </div>
