@@ -4,10 +4,8 @@ import {
   useScroll,
   useTransform,
   useSpring,
-  useMotionValueEvent,
   useReducedMotion
 } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Container from "../ui/Container.jsx";
 
 import img01 from "../../assets/editorial-3d/01-creators-before.webp";
@@ -195,13 +193,13 @@ function buildInitialHorizontalRow(sizes, tier) {
     return widths.map((w) => {
       const centerX = cursorX + w / 2;
       cursorX += w + gap;
-      return { x: centerX, y: -38, scale };
+      return { x: centerX, y: -48, scale };
     });
   }
 
   // Two clean horizontal rows of 5 for tablet & mobile so every image stays legible without overflow
   const rows = [sizes.slice(0, 5), sizes.slice(5, 10)];
-  const rowYs = tier === "tablet" ? [-82, 42] : [-54, 34];
+  const rowYs = tier === "tablet" ? [-86, 46] : [-58, 34];
   const positions = [];
 
   rows.forEach((rowItems, rIdx) => {
@@ -328,7 +326,6 @@ function ScrollCard3D({
   tier,
   motionProgress,
   shouldReduceMotion,
-  isActiveChapter,
   onSelect
 }) {
   const curves = useMemo(
@@ -376,11 +373,7 @@ function ScrollCard3D({
         outline: "1px solid transparent",
         willChange: "transform, opacity"
       }}
-      className={`absolute origin-center rounded-[2px] overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${
-        isActiveChapter
-          ? "shadow-[0_28px_60px_-14px_rgba(24,34,20,0.34),0_12px_26px_rgba(24,34,20,0.14)]"
-          : "shadow-[0_18px_38px_-12px_rgba(24,34,20,0.24)]"
-      }`}
+      className="absolute origin-center rounded-[2px] overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] shadow-[0_24px_54px_-14px_rgba(24,34,20,0.32),0_10px_24px_rgba(24,34,20,0.12)]"
     >
       <img
         src={photo.src}
@@ -400,7 +393,6 @@ export default function EditorialShowcase3DSection() {
   const trackRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
   const [viewportTier, setViewportTier] = useState("desktop");
-  const [activeIndex, setActiveIndex] = useState(0);
 
   // Responsive tier detection (strictly re-renders only on breakpoint change)
   useEffect(() => {
@@ -430,21 +422,9 @@ export default function EditorialShowcase3DSection() {
 
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
 
-  // Parallax drift on background monumental typography & hairline timeline progress bar
+  // Parallax drift on background monumental typography
   const bgWordmarkY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [18, -22]);
   const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
-  const barScaleX = useTransform(motionProgress, [0, 1], [0.06, 1]);
-
-  // Update active editorial caption text only when scroll crosses into a new integer card
-  useMotionValueEvent(motionProgress, "change", (p) => {
-    if (p <= ORBIT_START * 0.5) {
-      setActiveIndex((prev) => (prev === 0 ? prev : 0));
-      return;
-    }
-    const norm = clamp01((p - ORBIT_START) / ORBIT_SPAN);
-    const nearest = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(norm * (TOTAL_FRAMES - 1))));
-    setActiveIndex((prev) => (prev === nearest ? prev : nearest));
-  });
 
   const cardSizes = useMemo(
     () => EDITORIAL_FRAMES.map((photo) => getBaseCardSize(photo.width, photo.height, viewportTier)),
@@ -456,7 +436,7 @@ export default function EditorialShowcase3DSection() {
     [cardSizes, viewportTier]
   );
 
-  // Clicking a card, thumbnail, or arrow smoothly scrolls the track to that card's 3D focal peak
+  // Clicking any card smoothly scrolls the track to that card's 3D focal peak
   const scrollToFrame = useCallback(
     (idx) => {
       const node = trackRef.current;
@@ -473,17 +453,15 @@ export default function EditorialShowcase3DSection() {
     [shouldReduceMotion]
   );
 
-  const activePhoto = EDITORIAL_FRAMES[activeIndex];
-
   return (
     <section
       ref={trackRef}
       id="creators-chronicle"
       aria-label="Behind The Craft — Scroll-Driven 3D Editorial Showcase"
-      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] border-b border-[#DED9CD]/80 bg-[#F7F4EC] select-none scroll-mt-16"
+      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] select-none scroll-mt-16"
     >
       {/* Pinned sticky viewport stage that remains centered during the 3D scroll journey */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-between pt-20 pb-4 sm:pt-24 sm:pb-6 lg:pt-24 lg:pb-8">
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
         {/* Subtle architectural paper grain matching the reference editorial aesthetic */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.20] mix-blend-multiply"
@@ -497,63 +475,15 @@ export default function EditorialShowcase3DSection() {
           <rect width="100%" height="100%" filter="url(#editorial-gallery-grain)" />
         </svg>
 
-        {/* ================= 1. EDITORIAL HEADER BAR ================= */}
-        <Container className="relative z-20 max-w-[1320px] shrink-0">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#1D2B1F]/12 pb-3 sm:pb-5">
-            <div className="space-y-1">
-              <div className="flex items-center gap-3">
-                <span className="h-[1px] w-7 bg-[#4E6347]/60" aria-hidden="true" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#4E6347] font-semibold">
-                  {activePhoto.index} / {String(TOTAL_FRAMES).padStart(2, "0")} &bull; {activePhoto.chapter}
-                </span>
-              </div>
-              <h2 className="flex flex-wrap items-baseline gap-x-2.5 text-2xl sm:text-3xl md:text-4xl lg:text-[2.5rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
-                <span className="font-heading">Beyond The</span>
-                <span
-                  className="font-lavishly text-3xl sm:text-4xl md:text-5xl lg:text-[3.2rem] leading-none text-[#263D2D]"
-                  style={{ fontFamily: "'Alex Brush', 'Lavishly Yours', cursive" }}
-                >
-                  Editing Table
-                </span>
-              </h2>
-            </div>
-
-            {/* Subtle Scroll-Sync Chapter Controls */}
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="hidden md:inline-block font-mono text-[10px] uppercase tracking-[0.2em] text-[#4E6347]/80 mr-1.5">
-                Scroll to explore
-              </span>
-              <button
-                type="button"
-                onClick={() => scrollToFrame(activeIndex - 1)}
-                disabled={activeIndex === 0}
-                aria-label="Scroll to previous photograph"
-                className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white disabled:opacity-40 transition flex items-center justify-center cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToFrame(activeIndex + 1)}
-                disabled={activeIndex === TOTAL_FRAMES - 1}
-                aria-label="Scroll to next photograph"
-                className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white disabled:opacity-40 transition flex items-center justify-center cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </Container>
-
-        {/* ================= 2. 3D SCROLL-DRIVEN ORBITAL CAROUSEL OVER MONUMENTAL TYPE ================= */}
+        {/* 3D Scroll-Driven Orbital Carousel Over Monumental Serif Wordmark */}
         <Container className="relative flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
           {/* Isolated z-0 backdrop layer prevents preserve-3d Z-buffer clipping with rear orbital cards */}
           <motion.div
             style={{ x: bgWordmarkX, y: bgWordmarkY }}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-1 sm:bottom-2 flex flex-col items-center justify-end overflow-hidden z-0"
+            className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 flex flex-col items-center justify-end overflow-hidden z-0"
           >
-            <span className="font-heading text-[3.1rem] sm:text-[5.5rem] md:text-[7.2rem] lg:text-[9rem] xl:text-[10.4rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
+            <span className="font-heading text-[3.3rem] sm:text-[6rem] md:text-[7.8rem] lg:text-[9.8rem] xl:text-[11.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
               THE CREATORS
             </span>
           </motion.div>
@@ -573,76 +503,9 @@ export default function EditorialShowcase3DSection() {
                 tier={viewportTier}
                 motionProgress={motionProgress}
                 shouldReduceMotion={Boolean(shouldReduceMotion)}
-                isActiveChapter={idx === activeIndex}
                 onSelect={scrollToFrame}
               />
             ))}
-          </div>
-        </Container>
-
-        {/* ================= 3. EDITORIAL NARRATIVE & FILMSTRIP TRACK ================= */}
-        <Container className="relative z-20 max-w-[1320px] shrink-0">
-          <div className="pt-3 sm:pt-5 border-t border-[#1D2B1F]/12 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center">
-            {/* Active Chapter Narrative */}
-            <div className="lg:col-span-5 space-y-1">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs font-semibold text-[#4E6347]">{activePhoto.index}</span>
-                <span className="h-[1px] w-4 bg-[#4E6347]/40" aria-hidden="true" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#4E6347]">
-                  {activePhoto.chapter}
-                </span>
-              </div>
-              <h3 className="font-heading text-lg sm:text-2xl font-normal text-[#1D2B1F] tracking-tight">
-                {activePhoto.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#546050] leading-relaxed max-w-md line-clamp-2">
-                {activePhoto.caption}
-              </p>
-            </div>
-
-            {/* 10-Frame Editorial Filmstrip + Scroll-Linked Hairline Bar */}
-            <div className="lg:col-span-7 flex flex-col gap-2.5">
-              <div
-                className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar lg:justify-end"
-                role="tablist"
-                aria-label="Editorial photo sequence"
-              >
-                {EDITORIAL_FRAMES.map((frame, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={frame.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`${frame.index}: ${frame.title}`}
-                      onClick={() => scrollToFrame(idx)}
-                      className={`relative shrink-0 rounded-[2px] overflow-hidden transition-all duration-300 cursor-pointer ${
-                        isActive
-                          ? "w-10 h-12 sm:w-11 sm:h-14 ring-2 ring-[#1D2B1F] scale-105 shadow-md"
-                          : "w-8 h-10 sm:w-9 sm:h-12 opacity-55 hover:opacity-95 ring-1 ring-[#1D2B1F]/15"
-                      }`}
-                    >
-                      <img
-                        src={frame.src}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover object-top"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Direct MotionValue scroll progress bar (zero React re-renders) */}
-              <div className="w-full h-[2px] bg-[#1D2B1F]/10 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full w-full origin-left bg-[#263D2D]"
-                  style={{ scaleX: barScaleX }}
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
