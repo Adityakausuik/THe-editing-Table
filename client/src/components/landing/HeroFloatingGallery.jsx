@@ -8,175 +8,187 @@ import heroPhoto04 from "../../assets/hero-collage/hero-04-gold-celebration.webp
 import heroPhoto05 from "../../assets/hero-collage/hero-05-shoes-cream.webp";
 import heroPhoto06 from "../../assets/hero-collage/hero-06-mist-silhouette.webp";
 
-const SCROLL_STOPS = [0, 0.25, 0.5, 0.75, 1];
+const SCROLL_STOPS = [0, 0.28, 0.58, 0.82, 1];
 
 /**
- * Six editorial photographs arranged asymmetrically around the central video frame
- * (positioned relative to the video center at left: 50%, top: 57%):
- * - Varied dimensions & aspect ratios (tall portraits + small landscape accents)
- * - Overlapping relationships with the video edges without covering the top heading
- * - Smooth GPU-composited scroll-linked 3D parallax
+ * Six editorial photographs arranged to match the user's reference image
+ * (media_1795975280248_39b1882b.jpg) with high fidelity:
+ *
+ * 1. Photo 1 (couple meadow): Vertical portrait overlapping video's left edge
+ * 2. Photo 2 (bridesmaids candid): Small card tucked at top-left behind Photo 1
+ * 3. Photo 3 (bride holding shoe): Vertical portrait overlapping video bottom-left & Photo 1
+ * 4. Photo 4 (gold silk bride): Vertical portrait overlapping video's right edge
+ * 5. Photo 5 (gold ceremony): Vertical portrait overlapping video bottom-right & Photo 4
+ * 6. Photo 6 (mist couple silhouette): Small accent card peeking out from behind Photo 4 top-right
+ *
+ * Load Reveal:
+ * - Starts smoothly after the headline appears (staggered delay ~0.38s to 0.76s)
+ * - Gentle scale & individual rotation into their exact resting positions
+ *
+ * Scroll Scrub:
+ * - Downward: Cards progressively fan/unfold outward in 3D perspective with individual rotations
+ * - Upward: Reverses smoothly back to the exact initial stacked composition
  */
 const HERO_SCATTER_FRAMES = [
   {
     id: "hero-left-overlap",
     src: heroPhoto01,
-    alt: "Bride and groom standing together in golden meadow under soft sky",
-    desktop: { w: 185, h: 256, tx: -325, ty: 15 },
-    laptop: { w: 156, h: 216, tx: -270, ty: 15 },
-    mobile: { w: 94, h: 132, tx: -115, ty: 12 },
-    entrance: { x: -42, y: -16, scale: 0.86, rotate: -2.5, delay: 0.1 },
-    path: {
-      x: [0, -14, -28, -16, 0],
-      y: [0, -18, -36, -20, 0],
-      z: [0, 25, 50, 25, 0],
-      scale: [1, 1.03, 1.06, 1.01, 0.96],
-      rotateY: [0, 4, 8, 4, 0],
-      rotateZ: [-1.5, -0.5, 0.5, -0.5, -1.5],
-      opacity: [1, 1, 1, 0.82, 0.45]
+    alt: "Bride and groom standing together in golden meadow",
+    desktop: { w: 160, h: 225, tx: -235, ty: 10, initRot: 0 },
+    laptop: { w: 133, h: 187, tx: -196, ty: 8, initRot: 0 },
+    tablet: { w: 102, h: 144, tx: -145, ty: 6, initRot: 0 },
+    mobile: { w: 66, h: 93, tx: -94, ty: 4, initRot: 0 },
+    entrance: { x: -34, y: -16, scale: 0.88, rotate: -2, delay: 0.4 },
+    scrollPath: {
+      x: [0, -28, -56, -34, 0],
+      y: [0, -14, -28, -16, 0],
+      z: [0, 28, 56, 28, 0],
+      scale: [1, 1.04, 1.07, 1.02, 0.94],
+      rotateY: [0, 6, 12, 6, 0],
+      rotateZ: [0, -1.5, -3, -1.5, 0],
+      opacity: [1, 1, 1, 0.85, 0.4]
     },
-    zIdx: 7
-  },
-  {
-    id: "hero-lower-left",
-    src: heroPhoto02,
-    alt: "Candid celebratory moment holding decorated wedding shoe",
-    desktop: { w: 168, h: 230, tx: -225, ty: 175 },
-    laptop: { w: 142, h: 196, tx: -190, ty: 150 },
-    mobile: { w: 88, h: 122, tx: -88, ty: 125 },
-    entrance: { x: -34, y: 28, scale: 0.86, rotate: 2, delay: 0.2 },
-    path: {
-      x: [0, -16, -32, -18, 0],
-      y: [0, 10, 22, 12, 0],
-      z: [0, 38, 76, 38, 0],
-      scale: [1, 1.04, 1.08, 1.02, 0.94],
-      rotateY: [0, -5, -10, -5, 0],
-      rotateZ: [2, 1, 0, -1, 2],
-      opacity: [1, 1, 1, 0.78, 0.4]
-    },
-    zIdx: 8
+    zIdx: 6
   },
   {
     id: "hero-top-left-small",
     src: heroPhoto03,
-    alt: "Smiling bridesmaids gathered during intimate ceremony game",
-    desktop: { w: 126, h: 86, tx: -415, ty: -92 },
-    laptop: { w: 106, h: 74, tx: -340, ty: -80 },
-    mobile: { w: 66, h: 46, tx: -124, ty: -72 },
-    entrance: { x: -20, y: -26, scale: 0.8, rotate: -1.5, delay: 0.3 },
-    path: {
-      x: [0, -8, -16, -10, 0],
-      y: [0, -10, -20, -12, 0],
-      z: [0, -18, -36, -18, 0],
-      scale: [1, 0.97, 0.94, 0.97, 1],
-      rotateY: [0, 6, 12, 6, 0],
-      rotateZ: [-1, 0, 0.5, 0, -1],
-      opacity: [0.94, 0.98, 1, 0.74, 0.35]
+    alt: "Smiling bridesmaids candid moment",
+    desktop: { w: 118, h: 93, tx: -315, ty: -70, initRot: 0 },
+    laptop: { w: 98, h: 77, tx: -262, ty: -58, initRot: 0 },
+    tablet: { w: 75, h: 59, tx: -195, ty: -43, initRot: 0 },
+    mobile: { w: 48, h: 38, tx: -126, ty: -28, initRot: 0 },
+    entrance: { x: -22, y: -26, scale: 0.82, rotate: -3, delay: 0.48 },
+    scrollPath: {
+      x: [0, -30, -60, -36, 0],
+      y: [0, -22, -44, -26, 0],
+      z: [0, -20, -40, -20, 0],
+      scale: [1, 0.98, 0.95, 0.98, 1],
+      rotateY: [0, 8, 16, 8, 0],
+      rotateZ: [0, -2, -4.5, -2, 0],
+      opacity: [1, 1, 1, 0.8, 0.35]
     },
     zIdx: 4
   },
   {
-    id: "hero-right-overlap",
-    src: heroPhoto04,
-    alt: "Warm editorial portrait in golden silk attire",
-    desktop: { w: 178, h: 244, tx: 315, ty: 10 },
-    laptop: { w: 150, h: 206, tx: 265, ty: 12 },
-    mobile: { w: 92, h: 128, tx: 112, ty: 14 },
-    entrance: { x: 40, y: -14, scale: 0.85, rotate: 2, delay: 0.16 },
-    path: {
-      x: [0, 14, 28, 16, 0],
-      y: [0, -16, -32, -18, 0],
-      z: [0, 34, 68, 34, 0],
-      scale: [1, 1.04, 1.08, 1.02, 0.95],
-      rotateY: [0, -4, -8, -4, 0],
-      rotateZ: [1.5, 0.5, -0.5, 0.5, 1.5],
-      opacity: [1, 1, 1, 0.8, 0.42]
+    id: "hero-lower-left-foreground",
+    src: heroPhoto02,
+    alt: "Bride holding decorated wedding shoe with radiant smile",
+    desktop: { w: 155, h: 188, tx: -110, ty: 135, initRot: 0 },
+    laptop: { w: 129, h: 157, tx: -92, ty: 112, initRot: 0 },
+    tablet: { w: 99, h: 120, tx: -68, ty: 84, initRot: 0 },
+    mobile: { w: 64, h: 78, tx: -44, ty: 54, initRot: 0 },
+    entrance: { x: -25, y: 32, scale: 0.86, rotate: 1.5, delay: 0.58 },
+    scrollPath: {
+      x: [0, -20, -42, -24, 0],
+      y: [0, 20, 40, 22, 0],
+      z: [0, 42, 84, 42, 0],
+      scale: [1, 1.05, 1.09, 1.03, 0.92],
+      rotateY: [0, -6, -12, -6, 0],
+      rotateZ: [0, 1.5, 3, 1.5, 0],
+      opacity: [1, 1, 1, 0.82, 0.38]
     },
     zIdx: 8
   },
   {
-    id: "hero-lower-right",
-    src: heroPhoto05,
-    alt: "Festive gold floral celebration holding traditional footwear",
-    desktop: { w: 162, h: 222, tx: 235, ty: 165 },
-    laptop: { w: 138, h: 190, tx: 200, ty: 145 },
-    mobile: { w: 84, h: 116, tx: 88, ty: 120 },
-    entrance: { x: 32, y: 28, scale: 0.86, rotate: -1.5, delay: 0.24 },
-    path: {
-      x: [0, 18, 36, 20, 0],
-      y: [0, 12, 24, 14, 0],
-      z: [0, 32, 64, 32, 0],
-      scale: [1, 1.03, 1.06, 1.01, 0.94],
-      rotateY: [0, 5, 10, 5, 0],
-      rotateZ: [-1, -0.3, 0.3, -0.3, -1],
-      opacity: [1, 1, 1, 0.76, 0.38]
+    id: "hero-right-overlap",
+    src: heroPhoto04,
+    alt: "Warm editorial portrait in festive golden attire",
+    desktop: { w: 152, h: 210, tx: 315, ty: -8, initRot: 0 },
+    laptop: { w: 126, h: 174, tx: 262, ty: -7, initRot: 0 },
+    tablet: { w: 97, h: 134, tx: 195, ty: -5, initRot: 0 },
+    mobile: { w: 62, h: 86, tx: 126, ty: -3, initRot: 0 },
+    entrance: { x: 30, y: -16, scale: 0.88, rotate: 2, delay: 0.44 },
+    scrollPath: {
+      x: [0, 26, 52, 30, 0],
+      y: [0, -12, -26, -14, 0],
+      z: [0, 26, 52, 26, 0],
+      scale: [1, 1.04, 1.07, 1.02, 0.94],
+      rotateY: [0, -6, -12, -6, 0],
+      rotateZ: [0, 1.5, 3, 1.5, 0],
+      opacity: [1, 1, 1, 0.84, 0.4]
     },
-    zIdx: 7
+    zIdx: 6
   },
   {
-    id: "hero-top-right-tiny",
+    id: "hero-lower-right-foreground",
+    src: heroPhoto05,
+    alt: "Bridesmaids joyful traditional wedding celebration",
+    desktop: { w: 166, h: 172, tx: 240, ty: 135, initRot: 0 },
+    laptop: { w: 138, h: 143, tx: 200, ty: 112, initRot: 0 },
+    tablet: { w: 106, h: 110, tx: 148, ty: 84, initRot: 0 },
+    mobile: { w: 68, h: 71, tx: 96, ty: 54, initRot: 0 },
+    entrance: { x: 25, y: 30, scale: 0.86, rotate: -1.5, delay: 0.64 },
+    scrollPath: {
+      x: [0, 20, 42, 24, 0],
+      y: [0, 20, 40, 22, 0],
+      z: [0, 40, 80, 40, 0],
+      scale: [1, 1.04, 1.08, 1.02, 0.92],
+      rotateY: [0, 6, 12, 6, 0],
+      rotateZ: [0, -1.5, -3, -1.5, 0],
+      opacity: [1, 1, 1, 0.82, 0.38]
+    },
+    zIdx: 8
+  },
+  {
+    id: "hero-top-right-accent",
     src: heroPhoto06,
-    alt: "Soft fine-art wedding couple silhouette beside serene water",
-    desktop: { w: 92, h: 66, tx: 420, ty: -96 },
-    laptop: { w: 80, h: 58, tx: 345, ty: -82 },
-    mobile: { w: 54, h: 40, tx: 128, ty: -70 },
-    entrance: { x: 18, y: -24, scale: 0.78, rotate: 2.5, delay: 0.34 },
-    path: {
-      x: [0, 6, 12, 7, 0],
-      y: [0, -8, -16, -9, 0],
-      z: [0, -15, -30, -15, 0],
-      scale: [1, 0.98, 0.96, 0.98, 1],
-      rotateY: [0, -3, -6, -3, 0],
-      rotateZ: [2, 1, 0, 1, 2],
-      opacity: [0.92, 0.96, 1, 0.7, 0.32]
+    alt: "Romantic wedding couple silhouette beside serene water",
+    desktop: { w: 65, h: 56, tx: 415, ty: 18, initRot: 0 },
+    laptop: { w: 54, h: 47, tx: 345, ty: 15, initRot: 0 },
+    tablet: { w: 41, h: 36, tx: 256, ty: 11, initRot: 0 },
+    mobile: { w: 27, h: 23, tx: 166, ty: 7, initRot: 0 },
+    entrance: { x: 18, y: -18, scale: 0.8, rotate: 2, delay: 0.54 },
+    scrollPath: {
+      x: [0, 28, 56, 32, 0],
+      y: [0, -14, -28, -16, 0],
+      z: [0, -18, -36, -18, 0],
+      scale: [1, 0.98, 0.95, 0.98, 1],
+      rotateY: [0, -8, -16, -8, 0],
+      rotateZ: [0, 2, 4.5, 2, 0],
+      opacity: [1, 1, 1, 0.78, 0.35]
     },
     zIdx: 4
   }
 ];
 
-/**
- * Single GPU-composited scattered Hero photograph driven by MotionValues
- * with zero React re-renders during scroll.
- */
 function HeroScatterCard({ frame, viewportTier, motionProgress, shouldReduceMotion }) {
-  const isMobile = viewportTier === "mobile";
-  const isTablet = viewportTier === "tablet";
-  const isLaptop = viewportTier === "laptop";
-
   const geo = useMemo(() => {
-    const tier = isMobile ? frame.mobile : isLaptop ? frame.laptop : frame.desktop;
-    const scaleFactor = isTablet ? 0.76 : 1;
-    return {
-      w: Math.round(tier.w * scaleFactor),
-      h: Math.round(tier.h * scaleFactor),
-      tx: Math.round(tier.tx * (isTablet ? 0.68 : 1)),
-      ty: Math.round(tier.ty * (isTablet ? 0.8 : 1))
-    };
-  }, [frame, isMobile, isTablet, isLaptop]);
+    switch (viewportTier) {
+      case "mobile":
+        return frame.mobile;
+      case "tablet":
+        return frame.tablet;
+      case "laptop":
+        return frame.laptop;
+      default:
+        return frame.desktop;
+    }
+  }, [frame, viewportTier]);
 
-  const pathScale = isMobile ? 0.42 : isTablet ? 0.6 : isLaptop ? 0.85 : 1;
+  const pathScale = viewportTier === "mobile" ? 0.45 : viewportTier === "tablet" ? 0.7 : viewportTier === "laptop" ? 0.88 : 1;
 
-  const xs = useMemo(() => frame.path.x.map((v) => v * pathScale), [frame.path.x, pathScale]);
-  const ys = useMemo(() => frame.path.y.map((v) => v * pathScale), [frame.path.y, pathScale]);
+  const xs = useMemo(() => frame.scrollPath.x.map((v) => v * pathScale), [frame.scrollPath.x, pathScale]);
+  const ys = useMemo(() => frame.scrollPath.y.map((v) => v * pathScale), [frame.scrollPath.y, pathScale]);
   const zs = useMemo(
-    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.path.z.map((v) => v * pathScale)),
-    [frame.path.z, pathScale, shouldReduceMotion]
+    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.scrollPath.z.map((v) => v * pathScale)),
+    [frame.scrollPath.z, pathScale, shouldReduceMotion]
   );
   const scales = useMemo(
-    () => (shouldReduceMotion ? [1, 1, 1, 1, 1] : frame.path.scale),
-    [frame.path.scale, shouldReduceMotion]
+    () => (shouldReduceMotion ? [1, 1, 1, 1, 1] : frame.scrollPath.scale),
+    [frame.scrollPath.scale, shouldReduceMotion]
   );
   const rotateYs = useMemo(
-    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.path.rotateY),
-    [frame.path.rotateY, shouldReduceMotion]
+    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.scrollPath.rotateY),
+    [frame.scrollPath.rotateY, shouldReduceMotion]
   );
   const rotateZs = useMemo(
-    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.path.rotateZ),
-    [frame.path.rotateZ, shouldReduceMotion]
+    () => (shouldReduceMotion ? [0, 0, 0, 0, 0] : frame.scrollPath.rotateZ),
+    [frame.scrollPath.rotateZ, shouldReduceMotion]
   );
   const opacities = useMemo(
-    () => (shouldReduceMotion ? [1, 1, 1, 1, 1] : frame.path.opacity),
-    [frame.path.opacity, shouldReduceMotion]
+    () => (shouldReduceMotion ? [1, 1, 1, 1, 1] : frame.scrollPath.opacity),
+    [frame.scrollPath.opacity, shouldReduceMotion]
   );
 
   const x = useTransform(motionProgress, SCROLL_STOPS, xs);
@@ -199,7 +211,7 @@ function HeroScatterCard({ frame, viewportTier, motionProgress, shouldReduceMoti
         opacity,
         position: "absolute",
         left: "50%",
-        top: "57%",
+        top: "50%",
         marginLeft: `${geo.tx - geo.w / 2}px`,
         marginTop: `${geo.ty - geo.h / 2}px`,
         width: `${geo.w}px`,
@@ -229,9 +241,9 @@ function HeroScatterCard({ frame, viewportTier, motionProgress, shouldReduceMoti
           delay: frame.entrance.delay,
           ease: [0.22, 1, 0.36, 1]
         }}
-        className="w-full h-full rounded-[3px] overflow-hidden"
+        className="w-full h-full rounded-[4px] overflow-hidden"
         style={{
-          boxShadow: "0 16px 40px -8px rgba(12,18,14,0.34), 0 4px 14px rgba(12,18,14,0.16)"
+          boxShadow: "0 18px 42px -8px rgba(18,28,19,0.36), 0 6px 16px rgba(18,28,19,0.18)"
         }}
       >
         <img
@@ -255,7 +267,7 @@ export default function HeroFloatingGallery({ viewportTier, motionProgress }) {
   return (
     <div
       className="absolute inset-0 pointer-events-none"
-      style={{ perspective: "1200px", transformStyle: "preserve-3d", zIndex: 6 }}
+      style={{ perspective: "1300px", transformStyle: "preserve-3d", zIndex: 6 }}
       aria-hidden="true"
     >
       {HERO_SCATTER_FRAMES.map((frame) => (

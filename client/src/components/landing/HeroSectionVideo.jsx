@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import heroVideoPoster from "../../assets/hero-collage/hero-01-couple-meadow.webp";
+import heroVideoPoster from "../../assets/hero-video-poster.jpg";
 
 /**
  * HeroSectionVideo.jsx
  *
  * Center-framed video player for the Hero Section editorial composition.
  * Plays Video 1 (hero-video-1.mp4 / IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
- * Renders immediately with a crisp poster image so there is never a black or blurred initial frame.
+ * Uses exact first frame poster so there is zero black screen or loading flash.
  */
 
 const LOCAL_HERO_VIDEOS = [
@@ -27,7 +27,7 @@ const LOCAL_HERO_VIDEOS = [
 ];
 
 export default function HeroSectionVideo({
-  overlayOpacity = 0.08,
+  overlayOpacity = 0.05,
   className = ""
 }) {
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
@@ -104,7 +104,7 @@ export default function HeroSectionVideo({
         height: "100%",
         overflow: "hidden",
         borderRadius: "inherit",
-        backgroundColor: "#263D2D"
+        backgroundColor: "#18241A"
       }}
       aria-hidden="true"
     >
@@ -142,7 +142,7 @@ export default function HeroSectionVideo({
         );
       })}
 
-      {/* Very subtle overlay */}
+      {/* Subtle protective overlay */}
       <div
         style={{
           position: "absolute",

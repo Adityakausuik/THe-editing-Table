@@ -8,35 +8,42 @@ import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
 /**
  * The Editing Table – Editorial Hero Section v2.
- * Embossed plaster wall-texture background with centered editorial typography,
- * center-framed video, and asymmetric scroll-driven editorial photo collage.
+ * Exact reproduction of user's reference design (media_1795975280248_39b1882b.jpg):
+ * - Light green embossed plaster wall texture background
+ * - Top line: "You Shoot" (giant italic serif)
+ * - Bottom line: "We Edit" (giant italic serif)
+ * - Centered horizontal video frame
+ * - Asymmetric editorial photo collage clustered around the video
+ * - Initial load: Headline appears first, then photos unfold with staggered depth
+ * - Scroll-driven 3D scrub: Scrolling down opens the collage outward in 3D; scrolling up folds it back
  */
 
-const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap');
+const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,500;1,600;1,700&family=Manrope:wght@400;500;600;700&display=swap');
 .et-hero{
-  --ink:#263D2D; --muted:#5f6f58; --moss:#526B55;
-  --pad:clamp(12px,3vw,32px);
-  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --pad:clamp(16px,4vw,48px);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
   position:relative;
+  margin:0;
+  min-height:190svh;
+  color:#283C28;
+  font-family:'Manrope',system-ui,sans-serif;
+  background-color:#d5e2d1;
 }
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
-.et-hero{
-  margin:0;min-height:190svh;position:relative;
-  color:var(--ink);font-family:'Manrope',system-ui,sans-serif;
-  background-color:#dfe6dc;
-}
 
-/* Raised plaster wall texture background covering entire scroll track */
+/* Raised plaster wall texture background with authentic light-green editorial tone */
 .hero-wall-bg{
   position:absolute;inset:0;
   background-size:cover;background-position:center;background-repeat:no-repeat;
+  opacity:0.65;
+  mix-blend-mode:luminosity;
   z-index:0;
 }
-/* Subtle light-green atmospheric tint preserving full embossed plaster relief */
 .hero-wall-tint{
   position:absolute;inset:0;
-  background:radial-gradient(ellipse 80% 70% at 50% 35%,rgba(232,240,228,0.28) 0%,rgba(204,220,198,0.34) 100%);
-  mix-blend-mode:multiply;
+  background:radial-gradient(ellipse 85% 75% at 50% 35%,rgba(226,238,222,0.85) 0%,rgba(210,226,206,0.92) 55%,rgba(196,215,192,0.95) 100%);
   pointer-events:none;
   z-index:1;
 }
@@ -46,121 +53,80 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&fa
   top:0;
   overflow:hidden;
   height:100svh;
-  min-height:620px;
+  min-height:600px;
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:calc(64px + clamp(10px,2vh,22px)) 0 clamp(16px,2.5vh,32px) 0;
+  padding:0;
   text-align:center;
   z-index:2;
 }
 
 /* Container holding the full editorial composition */
-.hero-composition{
+.hero-stage{
   position:relative;
   width:100%;
-  max-width:1280px;
   height:100%;
+  max-width:1600px;
+  margin:0 auto;
+  overflow:hidden;
   display:flex;
   align-items:center;
   justify-content:center;
-  margin:0 auto;
 }
 
-/* Editorial typography — cleanly centered above the central video, never clipped */
-.hero-editorial-text{
+/* Giant Editorial Typography — "You Shoot" (top) / "We Edit" (bottom) */
+.hero-title-slot{
   position:absolute;
-  top:clamp(74px,11vh,112px);
-  left:0;
-  right:0;
-  margin:0 auto;
-  z-index:12;
-  text-align:center;
-  pointer-events:none;
-  width:100%;
-  max-width:1080px;
-  padding:0 var(--pad);
-}
-
-h1.fallback-h1{
-  margin:0;
-  padding:0;
+  left:0;right:0;width:100%;
   display:flex;
-  align-items:baseline;
   justify-content:center;
-  flex-wrap:wrap;
-  gap:0 clamp(0.14em,1.4vw,0.28em);
-  font-weight:400;
-  line-height:1.06;
-  text-align:center;
+  pointer-events:none;
+  user-select:none;
+  z-index:2;
+}
+.hero-title-slot-top{
+  top:50%;
+  transform:translateY(calc(-50% - clamp(128px, 18vh, 205px)));
+}
+.hero-title-slot-bottom{
+  top:50%;
+  transform:translateY(calc(-50% + clamp(128px, 18vh, 205px)));
 }
 
-.script{
-  font-family:'Alex Brush',cursive;
-  font-size:clamp(2.5rem,6.4vw,5.4rem);
-  font-weight:400;
-  display:inline-block;
-  transform:rotate(-3deg);
-  transform-origin:85% 65%;
-  margin-right:-0.05em;
-  line-height:0.92;
-  color:#4b644e;
-  text-shadow:0 .03em .1em rgba(38,61,45,.15);
-}
-
-.bold{
-  font-family:'Playfair Display','Cormorant Garamond',Georgia,serif;
-  font-size:clamp(2rem,5.2vw,4.4rem);
-  font-weight:800;
-  letter-spacing:.025em;
-  text-transform:uppercase;
-  line-height:1;
-  color:#263D2D;
-  background:linear-gradient(180deg,#3C5A42 0%,#263D2D 55%,#1A2B20 100%);
-  -webkit-background-clip:text;
-  background-clip:text;
-  -webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 .04em .08em rgba(38,61,45,.2));
-}
-
-.brand{
-  text-align:center;
+.hero-title-line{
   width:100%;
-  max-width:880px;
-  margin:0 auto;
-}
-
-.brand h2{
-  margin:clamp(4px,0.5vw,8px) 0 0;
-  font-family:'Cormorant Garamond',Georgia,serif;
-  font-weight:600;
-  font-size:clamp(1.25rem,2.6vw,2.05rem);
-  letter-spacing:.07em;
-  line-height:1.2;
-  color:#263D2D;
   text-align:center;
+  font-family:'Playfair Display',Georgia,serif;
+  font-style:italic;
+  font-weight:500;
+  font-size:clamp(3.8rem,11.5vw,11.2rem);
+  line-height:0.92;
+  letter-spacing:-0.015em;
+  color:#293F2B;
+  text-shadow:0 2px 14px rgba(35,55,37,0.12);
 }
 
-/* Intro animations */
-.script{animation:pop .9s .2s cubic-bezier(.34,1.56,.64,1) backwards}
-.bold{animation:slam .7s .45s cubic-bezier(.2,1.6,.4,1) backwards}
-.brand h2{animation:rise .7s .7s cubic-bezier(.34,1.56,.64,1) backwards}
-
-@keyframes pop{from{scale:.4;rotate:-8deg;opacity:0}}
-@keyframes slam{from{scale:1.7;translate:0 -.25em;opacity:0}}
-@keyframes rise{from{translate:0 20px;scale:.94;opacity:0}}
-
-/* Center video frame — centered in lower-middle stage below heading */
-.hero-center-video{
+/* Center Video Anchor — always 100% mathematically centered in stage */
+.hero-center-video-anchor{
   position:absolute;
-  top:57%;left:50%;
+  top:50%;left:50%;
   transform:translate(-50%,-50%);
   z-index:5;
-  width:clamp(320px,43vw,600px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:auto;
+}
+
+.hero-center-video{
+  position:relative;
+  width:clamp(280px,33.4vw,500px);
   aspect-ratio:16/9;
   border-radius:4px;
   overflow:hidden;
-  box-shadow:0 22px 52px -12px rgba(12,18,14,0.36),0 8px 20px rgba(12,18,14,0.18);
+  box-shadow:0 22px 52px -10px rgba(18,28,19,0.42),0 8px 22px rgba(18,28,19,0.2);
+  background-color:#18241A;
 }
 
 /* Multi-Slide Carousel Styles (kept for CMS slides if published) */
@@ -203,7 +169,7 @@ h1.fallback-h1{
 .slide-title {
   margin: 0;
   padding: 0;
-  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: clamp(1.9rem, 4.8vw, 4.2rem);
   font-weight: 800;
   line-height: 1.08;
@@ -298,12 +264,17 @@ h1.fallback-h1{
 }
 
 @media (max-width:1023px){
-  .hero-editorial-text{
-    top:clamp(76px,12vh,120px);
+  .hero-title-line{
+    font-size:clamp(3.4rem,12vw,7.2rem);
   }
   .hero-center-video{
-    top:56%;
-    width:clamp(280px,54vw,460px);
+    width:clamp(250px,44vw,400px);
+  }
+  .hero-title-slot-top{
+    transform:translateY(calc(-50% - clamp(120px, 17vh, 180px)));
+  }
+  .hero-title-slot-bottom{
+    transform:translateY(calc(-50% + clamp(115px, 16.5vh, 175px)));
   }
 }
 
@@ -312,36 +283,33 @@ h1.fallback-h1{
     min-height:170svh;
   }
   .hero{
-    padding-top:calc(64px + clamp(8px,2vh,16px));
-    padding-bottom:clamp(16px,3vh,28px);
     height:100svh;
-    min-height:580px;
+    min-height:560px;
   }
-  .hero-editorial-text{
-    top:clamp(74px,11vh,98px);
-    padding:0 16px;
+  .hero-title-line{
+    font-size:clamp(2.8rem,13.5vw,4.8rem);
   }
-  .script{font-size:clamp(2rem,9.2vw,3.1rem);transform:rotate(-2deg);margin-right:-0.02em}
-  .bold{font-size:clamp(1.65rem,7.5vw,2.6rem)}
-  .brand h2{font-size:clamp(1.15rem,4.6vw,1.6rem);letter-spacing:.05em}
-  .slide-title{font-size:clamp(1.6rem,6.5vw,2.4rem)}
+  .hero-title-slot-top{
+    transform:translateY(calc(-50% - clamp(95px, 15vh, 140px)));
+  }
+  .hero-title-slot-bottom{
+    transform:translateY(calc(-50% + clamp(90px, 14.5vh, 135px)));
+  }
   .hero-center-video{
-    top:57%;
-    width:clamp(215px,62vw,290px);
+    width:clamp(210px,58vw,280px);
   }
 }
 
 @media (max-width:360px){
-  .script{font-size:clamp(1.75rem,8vw,2.2rem)}
-  .bold{font-size:clamp(1.4rem,6.4vw,1.8rem)}
-  .brand h2{font-size:clamp(1.05rem,4.2vw,1.35rem)}
-  .slide-title{font-size:clamp(1.4rem,6vw,1.8rem)}
+  .hero-title-line{
+    font-size:clamp(2.7rem,14vw,3.6rem);
+  }
 }
 
 @media (prefers-reduced-motion:reduce){
   .et-hero{min-height:auto}
   .hero{position:relative;height:auto;min-height:74svh}
-  .script,.bold,.brand h2,.animate-slide-rise,.animate-slide-fade{animation:none}
+  .animate-slide-rise,.animate-slide-fade{animation:none}
 }`;
 
 const prefersReducedMotion = () =>
@@ -383,8 +351,14 @@ export default function HeroSection() {
   });
 
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
-  const textScale = useTransform(motionProgress, [0, 0.5, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.02, 0.96]);
-  const textOpacity = useTransform(motionProgress, [0, 0.65, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.92, 0.45]);
+
+  // Parallax subtle scaling on headlines as user scrolls
+  const titleTopY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -35]);
+  const titleBottomY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, 35]);
+  const titleOpacity = useTransform(motionProgress, [0, 0.7, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.9, 0.4]);
+
+  // Video container transform during scroll
+  const videoScale = useTransform(motionProgress, [0, 0.5, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.04, 0.98]);
 
   // Fetch published hero slides from Neon PostgreSQL
   const fetchHeroSlides = useCallback(async () => {
@@ -447,25 +421,37 @@ export default function HeroSection() {
       <div className="hero-wall-tint" aria-hidden="true" />
 
       <main className="hero">
-        {/* Editorial Typography — centered above collage, completely unobstructed */}
-        {!activeSlide && (
-          <motion.div
-            className="hero-editorial-text"
-            style={{ scale: textScale, opacity: textOpacity }}
-          >
-            <div className="title">
-              <h1 className="fallback-h1">
-                <span className="script">You Shoot.</span>
-                <span className="bold">WE EDIT.</span>
-              </h1>
+        <div className="hero-stage">
+          {/* Top Line: "You Shoot" — appears first on page load */}
+          {!activeSlide && (
+            <div className="hero-title-slot hero-title-slot-top">
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: -24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+                className="hero-title-line"
+                style={{ y: titleTopY, opacity: titleOpacity }}
+              >
+                You Shoot
+              </motion.div>
             </div>
-            <div className="brand">
-              <h2>The Editing Table</h2>
-            </div>
-          </motion.div>
-        )}
+          )}
 
-        <div className="hero-composition">
+          {/* Bottom Line: "We Edit" — appears with slight delay on page load */}
+          {!activeSlide && (
+            <div className="hero-title-slot hero-title-slot-bottom">
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                className="hero-title-line"
+                style={{ y: titleBottomY, opacity: titleOpacity }}
+              >
+                We Edit
+              </motion.div>
+            </div>
+          )}
+
           {/* CMS Slide Carousel (when slides are published) */}
           {activeSlide && (
             <div
@@ -524,9 +510,17 @@ export default function HeroSection() {
             </div>
           )}
 
-          {/* Center-Framed Video — centered in lower-middle stage */}
-          <div className="hero-center-video">
-            <HeroSectionVideo overlayOpacity={0.08} />
+          {/* Center-Framed Video — anchored dead center in CSS */}
+          <div className="hero-center-video-anchor">
+            <motion.div
+              className="hero-center-video"
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              style={{ scale: videoScale }}
+            >
+              <HeroSectionVideo overlayOpacity={0.05} />
+            </motion.div>
           </div>
 
           {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
