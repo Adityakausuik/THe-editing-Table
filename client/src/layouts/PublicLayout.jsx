@@ -6,7 +6,7 @@ import Navbar from "../components/layout/Navbar.jsx";
 export default function PublicLayout() {
   return (
     <LazyMotion features={domAnimation}>
-      <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-forest">
+      <div className="relative flex min-h-dvh flex-col overflow-x-clip text-forest">
         <Navbar />
         <m.main
           initial={{ opacity: 0 }}

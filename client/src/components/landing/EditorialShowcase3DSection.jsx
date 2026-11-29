@@ -1,6 +1,13 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { m, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useSpring,
+  useMotionValueEvent,
+  useReducedMotion
+} from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Container from "../ui/Container.jsx";
 
 import img01 from "../../assets/editorial-3d/01-creators-before.webp";
@@ -131,53 +138,35 @@ const EDITORIAL_FRAMES = [
   }
 ];
 
-const AUTO_ADVANCE_MS = 3800;
+const TOTAL_FRAMES = EDITORIAL_FRAMES.length;
+const ORBIT_START = 0.13;
+const ORBIT_END = 0.85;
+const ORBIT_SPAN = ORBIT_END - ORBIT_START;
+
+// Dense keyframe sampling [0.00 -> 1.00] so MotionValue useTransform evaluates smoothly at every scroll pixel
+const PROGRESS_STOPS = Array.from({ length: 41 }, (_, idx) => Number((idx / 40).toFixed(3)));
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
 
 /**
- * Curated per-tier 3D orbital curve coordinates ensuring all visible depth layers
- * stay balanced within the stage while preserving natural aspect ratios.
+ * Computes base natural pixel dimensions per responsive tier while preserving
+ * exact photo aspect ratio (no stretching or cropping).
  */
-const ORBITAL_CURVE = {
-  desktop: {
-    x: [0, 248, 442, 575],
-    y: [-10, 16, 38, 56],
-    scale: [1, 0.80, 0.62, 0.45],
-    rotateY: [0, 16, 26, 34],
-    rotateZ: [0, 2.2, 3.8, 4.8],
-    opacity: [1, 0.94, 0.74, 0],
-    zIndex: [50, 40, 30, 20],
-    brightness: [1, 0.96, 0.90, 0.85]
-  },
-  tablet: {
-    x: [0, 196, 336, 430],
-    y: [-8, 14, 32, 46],
-    scale: [1, 0.78, 0.58, 0.42],
-    rotateY: [0, 18, 28, 34],
-    rotateZ: [0, 2.2, 3.8, 4.8],
-    opacity: [1, 0.90, 0.60, 0],
-    zIndex: [50, 40, 30, 20],
-    brightness: [1, 0.96, 0.90, 0.85]
-  },
-  mobile: {
-    x: [0, 128, 198, 250],
-    y: [-6, 14, 28, 40],
-    scale: [1, 0.72, 0.50, 0.36],
-    rotateY: [0, 22, 30, 36],
-    rotateZ: [0, 3, 4.5, 5],
-    opacity: [1, 0.78, 0, 0],
-    zIndex: [50, 40, 30, 20],
-    brightness: [1, 0.93, 0.88, 0.84]
-  }
-};
-
-/**
- * Computes responsive natural pixel dimensions for an image given viewport tier,
- * maintaining 100% aspect ratio fidelity without cropping or stretching.
- */
-function getNaturalCardSize(width, height, isCenter, tier) {
+function getBaseCardSize(width, height, tier) {
   const ratio = width / height;
-  const maxH = tier === "mobile" ? (isCenter ? 236 : 184) : tier === "tablet" ? (isCenter ? 305 : 235) : (isCenter ? 345 : 265);
-  const maxW = tier === "mobile" ? (isCenter ? 268 : 186) : tier === "tablet" ? (isCenter ? 370 : 275) : (isCenter ? 450 : 330);
+  const maxH = tier === "mobile" ? 172 : tier === "tablet" ? 215 : 262;
+  const maxW = tier === "mobile" ? 215 : tier === "tablet" ? 280 : 350;
 
   let cardH = maxH;
   let cardW = cardH * ratio;
@@ -192,34 +181,228 @@ function getNaturalCardSize(width, height, isCenter, tier) {
 }
 
 /**
- * Computes modular signed orbital distance in [-5, +5) for seamless infinite looping.
+ * Computes initial flat horizontal showcase positions (matching reference frame 00:00–00:01)
+ * using gap-aware row packing so mixed portrait/landscape photographs never overlap or clip.
  */
-function getOrbitalOffset(index, activeIndex, total) {
-  let offset = (index - activeIndex + total) % total;
-  if (offset > total / 2) offset -= total;
-  return offset;
+function buildInitialHorizontalRow(sizes, tier) {
+  const scale = tier === "mobile" ? 0.30 : tier === "tablet" ? 0.40 : 0.39;
+  const gap = tier === "mobile" ? 11 : tier === "tablet" ? 16 : 16;
+
+  if (tier === "desktop") {
+    const widths = sizes.map((s) => s.width * scale);
+    const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (sizes.length - 1);
+    let cursorX = -totalW / 2;
+    return widths.map((w) => {
+      const centerX = cursorX + w / 2;
+      cursorX += w + gap;
+      return { x: centerX, y: -38, scale };
+    });
+  }
+
+  // Two clean horizontal rows of 5 for tablet & mobile so every image stays legible without overflow
+  const rows = [sizes.slice(0, 5), sizes.slice(5, 10)];
+  const rowYs = tier === "tablet" ? [-82, 42] : [-54, 34];
+  const positions = [];
+
+  rows.forEach((rowItems, rIdx) => {
+    const widths = rowItems.map((s) => s.width * scale);
+    const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (rowItems.length - 1);
+    let cursorX = -totalW / 2;
+    widths.forEach((w) => {
+      const centerX = cursorX + w / 2;
+      cursorX += w + gap;
+      positions.push({ x: centerX, y: rowYs[rIdx], scale });
+    });
+  });
+
+  return positions;
+}
+
+/**
+ * Computes the complete scroll-driven 3D orbital curve table for card index `idx`
+ * across all 41 scroll stops:
+ *   1. 0.00 -> 0.13 : Smooth 3D breakout from flat horizontal row into orbital ring
+ *   2. 0.13 -> 0.85 : Parametric 3D cylindrical/helical rotation centering every card in turn
+ *   3. 0.85 -> 1.00 : Background cards dissolve into depth as hero showcase settles & releases
+ */
+function computeCardCurveSamples(idx, initPos, tier, shouldReduceMotion) {
+  const cfg =
+    tier === "mobile"
+      ? { rx: 128, rz: 145, yWave: 32, maxYRot: 30, backScale: 0.40, frontScale: 1.04 }
+      : tier === "tablet"
+      ? { rx: 255, rz: 165, yWave: 40, maxYRot: 36, backScale: 0.48, frontScale: 1.08 }
+      : { rx: 410, rz: 215, yWave: 54, maxYRot: 42, backScale: 0.50, frontScale: 1.18 };
+
+  const xs = [];
+  const ys = [];
+  const zs = [];
+  const scales = [];
+  const rotateYs = [];
+  const rotateXs = [];
+  const rotateZs = [];
+  const opacities = [];
+  const zIndexes = [];
+
+  for (const p of PROGRESS_STOPS) {
+    // Active focus index smoothly advances from 0 to 9 across the central orbital scroll span
+    const orbitProgress = clamp01((p - ORBIT_START) / ORBIT_SPAN);
+    const focusCard = orbitProgress * (TOTAL_FRAMES - 1);
+
+    // Circular angular coordinate (infinite continuity across wraparound via trig)
+    const theta = ((idx - focusCard) * 2 * Math.PI) / TOTAL_FRAMES;
+    const s = Math.sin(theta);
+    const c = Math.cos(theta);
+    const depthNorm = (c + 1) / 2; // 1 = front center, 0 = far rear
+    const frontness = Math.pow(depthNorm, 1.85);
+
+    let ox = s * cfg.rx;
+    let oz = shouldReduceMotion ? 0 : c * cfg.rz;
+    // Vertical helical arc settles flat onto focal center as a card reaches foreground frontness = 1
+    let oy = -10 + (1 - frontness) * (cfg.yWave * Math.sin(theta + idx * 1.1) - 10 * c);
+    let oScale = lerp(cfg.backScale, cfg.frontScale, Math.pow(depthNorm, 1.45));
+    let oRotY = shouldReduceMotion ? 0 : -s * cfg.maxYRot;
+    let oRotX = shouldReduceMotion ? 0 : (1 - frontness) * Math.cos(theta + idx * 0.7) * 9;
+    let oRotZ = shouldReduceMotion ? 0 : (1 - frontness) * s * 4.5;
+    let oOpacity = lerp(0.36, 1.0, Math.pow(depthNorm, 0.85));
+    let oZ = Math.round(12 + 48 * depthNorm);
+
+    // Blend Phase 1: Initial horizontal row -> 3D orbital volume
+    const enterMix = smoothstep(0.0, ORBIT_START, p);
+    let x = lerp(initPos.x, ox, enterMix);
+    let y = lerp(initPos.y, oy, enterMix);
+    let z = lerp(0, oz, enterMix);
+    let scale = lerp(initPos.scale, oScale, enterMix);
+    let rotY = lerp(0, oRotY, enterMix);
+    let rotX = lerp(0, oRotX, enterMix);
+    let rotZ = lerp(0, oRotZ, enterMix);
+    let opacity = lerp(1, oOpacity, enterMix);
+    let zIndex = enterMix < 0.05 ? 20 : oZ;
+
+    // Blend Phase 3: Closing showcase convergence before sticky release (reference 00:05–00:07)
+    if (p > ORBIT_END) {
+      const finaleMix = smoothstep(ORBIT_END, 0.93, p);
+      const settleMix = smoothstep(0.92, 1.0, p);
+
+      if (idx === TOTAL_FRAMES - 1) {
+        // Signature final frame swells briefly at center, then gracefully settles for clean section exit
+        x = lerp(x, 0, finaleMix);
+        y = lerp(y, -10, finaleMix);
+        z = lerp(z, 190 * (1 - 0.55 * settleMix), finaleMix);
+        rotY = lerp(rotY, 0, finaleMix);
+        rotX = lerp(rotX, 0, finaleMix);
+        rotZ = lerp(rotZ, 0, finaleMix);
+        scale = lerp(scale, lerp(cfg.frontScale * 1.05, cfg.frontScale * 0.72, settleMix), finaleMix);
+        opacity = 1;
+        zIndex = 65;
+      } else {
+        // Supporting cards recede into 3D space behind the closing centerpiece
+        z = z - (shouldReduceMotion ? 0 : 210 * finaleMix);
+        scale = scale * (1 - 0.36 * finaleMix);
+        opacity = opacity * (1 - finaleMix);
+        zIndex = Math.max(5, Math.round(zIndex * (1 - 0.5 * finaleMix)));
+      }
+    }
+
+    xs.push(Number(x.toFixed(1)));
+    ys.push(Number(y.toFixed(1)));
+    zs.push(Number(z.toFixed(1)));
+    scales.push(Number(scale.toFixed(3)));
+    rotateYs.push(Number(rotY.toFixed(2)));
+    rotateXs.push(Number(rotX.toFixed(2)));
+    rotateZs.push(Number(rotZ.toFixed(2)));
+    opacities.push(Number(opacity.toFixed(3)));
+    zIndexes.push(Math.round(zIndex));
+  }
+
+  return { xs, ys, zs, scales, rotateYs, rotateXs, rotateZs, opacities, zIndexes };
+}
+
+/**
+ * Pure GPU-accelerated MotionValue card component: executes zero React re-renders during scrolling.
+ */
+function ScrollCard3D({
+  photo,
+  idx,
+  size,
+  initPos,
+  tier,
+  motionProgress,
+  shouldReduceMotion,
+  isActiveChapter,
+  onSelect
+}) {
+  const curves = useMemo(
+    () => computeCardCurveSamples(idx, initPos, tier, shouldReduceMotion),
+    [idx, initPos, tier, shouldReduceMotion]
+  );
+
+  const x = useTransform(motionProgress, PROGRESS_STOPS, curves.xs);
+  const y = useTransform(motionProgress, PROGRESS_STOPS, curves.ys);
+  const z = useTransform(motionProgress, PROGRESS_STOPS, curves.zs);
+  const scale = useTransform(motionProgress, PROGRESS_STOPS, curves.scales);
+  const rotateY = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateYs);
+  const rotateX = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateXs);
+  const rotateZ = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateZs);
+  const opacity = useTransform(motionProgress, PROGRESS_STOPS, curves.opacities);
+  const zIndex = useTransform(motionProgress, PROGRESS_STOPS, curves.zIndexes);
+
+  return (
+    <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={`Scroll to ${photo.index}: ${photo.title}`}
+      onClick={() => onSelect(idx)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(idx);
+        }
+      }}
+      style={{
+        x,
+        y,
+        z,
+        scale,
+        rotateY,
+        rotateX,
+        rotateZ,
+        opacity,
+        zIndex,
+        width: `${size.width}px`,
+        height: `${size.height}px`,
+        aspectRatio: `${photo.width} / ${photo.height}`,
+        transformStyle: "preserve-3d",
+        backfaceVisibility: "hidden",
+        outline: "1px solid transparent",
+        willChange: "transform, opacity"
+      }}
+      className={`absolute origin-center rounded-[2px] overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${
+        isActiveChapter
+          ? "shadow-[0_28px_60px_-14px_rgba(24,34,20,0.34),0_12px_26px_rgba(24,34,20,0.14)]"
+          : "shadow-[0_18px_38px_-12px_rgba(24,34,20,0.24)]"
+      }`}
+    >
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="w-full h-full object-cover object-top"
+      />
+    </motion.div>
+  );
 }
 
 export default function EditorialShowcase3DSection() {
-  const sectionRef = useRef(null);
-  const prevIndexRef = useRef(0);
-  const touchStartXRef = useRef(null);
-
+  const trackRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isInView, setIsInView] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
   const [viewportTier, setViewportTier] = useState("desktop");
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  const activePhoto = EDITORIAL_FRAMES[activeIndex];
-  const total = EDITORIAL_FRAMES.length;
-
-  useEffect(() => {
-    prevIndexRef.current = activeIndex;
-  }, [activeIndex]);
-
-  // Responsive viewport tier detection (re-renders strictly on breakpoint change)
+  // Responsive tier detection (strictly re-renders only on breakpoint change)
   useEffect(() => {
     const updateTier = () => {
       const w = window.innerWidth;
@@ -231,266 +414,177 @@ export default function EditorialShowcase3DSection() {
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // Pause auto-progression completely whenever outside viewport
-  useEffect(() => {
-    const node = sectionRef.current;
-    if (!node || typeof IntersectionObserver !== "function") {
-      setIsInView(true);
+  // Scroll-linked progress over the pinned outer track
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ["start start", "end end"]
+  });
+
+  // Smooth velocity-responsive spring so wheel, trackpad, and touch scrolling glide effortlessly
+  const springProgress = useSpring(scrollYProgress, {
+    stiffness: 185,
+    damping: 30,
+    mass: 0.25,
+    restDelta: 0.0005
+  });
+
+  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+
+  // Parallax drift on background monumental typography & hairline timeline progress bar
+  const bgWordmarkY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [18, -22]);
+  const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
+  const barScaleX = useTransform(motionProgress, [0, 1], [0.06, 1]);
+
+  // Update active editorial caption text only when scroll crosses into a new integer card
+  useMotionValueEvent(motionProgress, "change", (p) => {
+    if (p <= ORBIT_START * 0.5) {
+      setActiveIndex((prev) => (prev === 0 ? prev : 0));
       return;
     }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsInView(entry.isIntersecting);
-      },
-      { threshold: 0.12 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  // Automatic continuous looping carousel when visible and active (resets cleanly on manual interaction)
-  useEffect(() => {
-    if (!isInView || isHovered || isManuallyPaused || shouldReduceMotion) return undefined;
-
-    const timer = window.setTimeout(() => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      setActiveIndex((prev) => (prev + 1) % total);
-    }, AUTO_ADVANCE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, isInView, isHovered, isManuallyPaused, shouldReduceMotion, total]);
-
-  const handleNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % total);
-  }, [total]);
-
-  const handlePrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + total) % total);
-  }, [total]);
-
-  // Touch swipe navigation on mobile/trackpad
-  const onTouchStart = (e) => {
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
-  };
-  const onTouchEnd = (e) => {
-    if (touchStartXRef.current === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-    const dx = endX - touchStartXRef.current;
-    touchStartXRef.current = null;
-    if (Math.abs(dx) > 42) {
-      if (dx < 0) handleNext();
-      else handlePrev();
-    }
-  };
-
-  // Scroll-linked subtle depth parallax on background monumental typography (zero React re-renders)
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"]
+    const norm = clamp01((p - ORBIT_START) / ORBIT_SPAN);
+    const nearest = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(norm * (TOTAL_FRAMES - 1))));
+    setActiveIndex((prev) => (prev === nearest ? prev : nearest));
   });
-  const bgWordmarkY = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? [0, 0] : [26, -26]);
-  const bgWordmarkX = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-18, 18]);
 
-  // Visible window of 7 items along the 3D orbital curve (prevents loading/compositing all 10 simultaneously)
-  const orbitalSlides = useMemo(() => {
-    const curve = ORBITAL_CURVE[viewportTier] || ORBITAL_CURVE.desktop;
-    const prevIdx = prevIndexRef.current;
+  const cardSizes = useMemo(
+    () => EDITORIAL_FRAMES.map((photo) => getBaseCardSize(photo.width, photo.height, viewportTier)),
+    [viewportTier]
+  );
 
-    return EDITORIAL_FRAMES.map((photo, idx) => {
-      const offset = getOrbitalOffset(idx, activeIndex, total);
-      const prevOffset = getOrbitalOffset(idx, prevIdx, total);
-      const isBackWrap = Math.abs(offset - prevOffset) > 2;
+  const initialPositions = useMemo(
+    () => buildInitialHorizontalRow(cardSizes, viewportTier),
+    [cardSizes, viewportTier]
+  );
 
-      const absOff = Math.abs(offset);
-      const stepIdx = Math.min(absOff, 3);
-      const sign = offset < 0 ? -1 : offset > 0 ? 1 : 0;
-      const inWindow = absOff <= 3;
-      const isCenter = offset === 0;
-      const size = getNaturalCardSize(photo.width, photo.height, isCenter, viewportTier);
+  // Clicking a card, thumbnail, or arrow smoothly scrolls the track to that card's 3D focal peak
+  const scrollToFrame = useCallback(
+    (idx) => {
+      const node = trackRef.current;
+      if (!node) return;
+      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, idx));
+      const targetP = ORBIT_START + (clamped / (TOTAL_FRAMES - 1)) * ORBIT_SPAN;
+      const trackTop = window.scrollY + node.getBoundingClientRect().top;
+      const travel = Math.max(0, node.offsetHeight - window.innerHeight);
+      window.scrollTo({
+        top: Math.round(trackTop + targetP * travel),
+        behavior: shouldReduceMotion ? "auto" : "smooth"
+      });
+    },
+    [shouldReduceMotion]
+  );
 
-      return {
-        photo,
-        idx,
-        offset,
-        absOff,
-        inWindow,
-        isCenter,
-        isBackWrap,
-        size,
-        target: {
-          x: sign * curve.x[stepIdx],
-          y: curve.y[stepIdx],
-          scale: curve.scale[stepIdx],
-          rotateY: shouldReduceMotion ? 0 : -sign * curve.rotateY[stepIdx],
-          rotateZ: shouldReduceMotion ? 0 : sign * curve.rotateZ[stepIdx],
-          opacity: curve.opacity[stepIdx],
-          zIndex: curve.zIndex[stepIdx],
-          brightness: curve.brightness[stepIdx]
-        }
-      };
-    });
-  }, [activeIndex, total, viewportTier, shouldReduceMotion]);
+  const activePhoto = EDITORIAL_FRAMES[activeIndex];
 
   return (
     <section
-      ref={sectionRef}
+      ref={trackRef}
       id="creators-chronicle"
-      aria-label="Behind The Craft — 3D Editorial Photo Experience"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className="relative z-10 border-b border-[#DED9CD]/80 bg-[#F7F4EC] py-14 sm:py-20 lg:py-24 overflow-hidden select-none scroll-mt-20"
+      aria-label="Behind The Craft — Scroll-Driven 3D Editorial Showcase"
+      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] border-b border-[#DED9CD]/80 bg-[#F7F4EC] select-none scroll-mt-16"
     >
-      {/* Subtle architectural paper grain matching the reference editorial aesthetic */}
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.20] mix-blend-multiply"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <filter id="editorial-gallery-grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.84  0 0 0 0 0.78  0 0 0 0.5 0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#editorial-gallery-grain)" />
-      </svg>
-
-      <Container className="relative z-10 max-w-[1320px]">
-        {/* ================= 1. EDITORIAL HEADER BAR (Reference 00:09–00:13 Index Rhythm) ================= */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#1D2B1F]/12 pb-5 sm:pb-6 mb-6 sm:mb-10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-3">
-              <span className="h-[1px] w-7 bg-[#4E6347]/60" aria-hidden="true" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#4E6347] font-semibold">
-                {activePhoto.index} / {String(total).padStart(2, "0")} &bull; {activePhoto.chapter}
-              </span>
-            </div>
-            <h2 className="flex flex-wrap items-baseline gap-x-2.5 text-2xl sm:text-3xl md:text-4xl lg:text-[2.6rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
-              <span className="font-heading">Beyond The</span>
-              <span
-                className="font-lavishly text-3xl sm:text-4xl md:text-5xl lg:text-[3.35rem] leading-none text-[#263D2D]"
-                style={{ fontFamily: "'Alex Brush', 'Lavishly Yours', cursive" }}
-              >
-                Editing Table
-              </span>
-            </h2>
-          </div>
-
-          {/* Subtle Editorial Playback & Step Controls */}
-          <div className="flex items-center gap-2 self-start md:self-auto">
-            <button
-              type="button"
-              onClick={() => setIsManuallyPaused((p) => !p)}
-              aria-label={isManuallyPaused ? "Resume showcase playback" : "Pause showcase playback"}
-              className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white transition flex items-center justify-center cursor-pointer"
-            >
-              {isManuallyPaused ? <Play className="h-3.5 w-3.5 ml-0.5" /> : <Pause className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous photograph"
-              className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white transition flex items-center justify-center cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next photograph"
-              className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white transition flex items-center justify-center cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* ================= 2. 3D PERSPECTIVE ORBITAL CAROUSEL OVER MONUMENTAL TYPE ================= */}
-        <div
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          className="relative w-full h-[310px] sm:h-[395px] md:h-[435px] lg:h-[465px] flex items-center justify-center overflow-visible"
-          style={{ perspective: "1450px" }}
+      {/* Pinned sticky viewport stage that remains centered during the 3D scroll journey */}
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-between pt-20 pb-4 sm:pt-24 sm:pb-6 lg:pt-24 lg:pb-8">
+        {/* Subtle architectural paper grain matching the reference editorial aesthetic */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.20] mix-blend-multiply"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
-          {/* Monumental Architectural Serif Wordmark anchored behind floating 3D cards (Reference 00:00–00:07) */}
-          <m.div
+          <filter id="editorial-gallery-grain">
+            <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
+            <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.84  0 0 0 0 0.78  0 0 0 0.5 0" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#editorial-gallery-grain)" />
+        </svg>
+
+        {/* ================= 1. EDITORIAL HEADER BAR ================= */}
+        <Container className="relative z-20 max-w-[1320px] shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#1D2B1F]/12 pb-3 sm:pb-5">
+            <div className="space-y-1">
+              <div className="flex items-center gap-3">
+                <span className="h-[1px] w-7 bg-[#4E6347]/60" aria-hidden="true" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#4E6347] font-semibold">
+                  {activePhoto.index} / {String(TOTAL_FRAMES).padStart(2, "0")} &bull; {activePhoto.chapter}
+                </span>
+              </div>
+              <h2 className="flex flex-wrap items-baseline gap-x-2.5 text-2xl sm:text-3xl md:text-4xl lg:text-[2.5rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
+                <span className="font-heading">Beyond The</span>
+                <span
+                  className="font-lavishly text-3xl sm:text-4xl md:text-5xl lg:text-[3.2rem] leading-none text-[#263D2D]"
+                  style={{ fontFamily: "'Alex Brush', 'Lavishly Yours', cursive" }}
+                >
+                  Editing Table
+                </span>
+              </h2>
+            </div>
+
+            {/* Subtle Scroll-Sync Chapter Controls */}
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span className="hidden md:inline-block font-mono text-[10px] uppercase tracking-[0.2em] text-[#4E6347]/80 mr-1.5">
+                Scroll to explore
+              </span>
+              <button
+                type="button"
+                onClick={() => scrollToFrame(activeIndex - 1)}
+                disabled={activeIndex === 0}
+                aria-label="Scroll to previous photograph"
+                className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white disabled:opacity-40 transition flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToFrame(activeIndex + 1)}
+                disabled={activeIndex === TOTAL_FRAMES - 1}
+                aria-label="Scroll to next photograph"
+                className="h-9 w-9 rounded-full border border-[#1D2B1F]/18 bg-white/70 text-[#1D2B1F] hover:border-[#263D2D] hover:bg-white disabled:opacity-40 transition flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </Container>
+
+        {/* ================= 2. 3D SCROLL-DRIVEN ORBITAL CAROUSEL OVER MONUMENTAL TYPE ================= */}
+        <Container className="relative flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
+          {/* Isolated z-0 backdrop layer prevents preserve-3d Z-buffer clipping with rear orbital cards */}
+          <motion.div
             style={{ x: bgWordmarkX, y: bgWordmarkY }}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-2 sm:bottom-0 flex flex-col items-center justify-end overflow-hidden z-0"
+            className="pointer-events-none absolute inset-x-0 bottom-1 sm:bottom-2 flex flex-col items-center justify-end overflow-hidden z-0"
           >
-            <span className="font-heading text-[3.3rem] sm:text-[5.8rem] md:text-[7.5rem] lg:text-[9.2rem] xl:text-[10.5rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
+            <span className="font-heading text-[3.1rem] sm:text-[5.5rem] md:text-[7.2rem] lg:text-[9rem] xl:text-[10.4rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
               THE CREATORS
             </span>
-          </m.div>
+          </motion.div>
 
-          {/* Floating 3D-Perspective Photographic Carousel Window */}
-          {orbitalSlides.map(({ photo, idx, absOff, inWindow, isCenter, isBackWrap, size, target }) => {
-            if (!inWindow && !isBackWrap) return null;
-
-            return (
-              <m.button
+          {/* True CSS 3D Perspective Stage */}
+          <div
+            className="relative z-10 w-full h-full flex items-center justify-center overflow-visible"
+            style={{ perspective: "1450px", transformStyle: "preserve-3d" }}
+          >
+            {EDITORIAL_FRAMES.map((photo, idx) => (
+              <ScrollCard3D
                 key={photo.id}
-                type="button"
-                aria-label={`View ${photo.index}: ${photo.title}`}
-                aria-current={isCenter ? "true" : undefined}
-                onClick={() => setActiveIndex(idx)}
-                initial={false}
-                animate={{
-                  x: target.x,
-                  y: target.y,
-                  scale: target.scale,
-                  rotateY: target.rotateY,
-                  rotateZ: target.rotateZ,
-                  opacity: target.opacity,
-                  filter: `brightness(${target.brightness})`
-                }}
-                transition={
-                  isBackWrap || shouldReduceMotion
-                    ? { duration: 0 }
-                    : {
-                        duration: 0.85,
-                        ease: [0.22, 1, 0.36, 1]
-                      }
-                }
-                style={{
-                  zIndex: target.zIndex,
-                  width: `${size.width}px`,
-                  height: `${size.height}px`,
-                  aspectRatio: `${photo.width} / ${photo.height}`,
-                  willChange: "transform, opacity",
-                  pointerEvents: absOff <= 2 && target.opacity > 0 ? "auto" : "none"
-                }}
-                className={`absolute origin-center rounded-[2px] overflow-hidden cursor-pointer focus:outline-none ${
-                  isCenter
-                    ? "shadow-[0_30px_64px_-14px_rgba(24,34,20,0.34),0_12px_26px_rgba(24,34,20,0.14)] ring-1 ring-[#1D2B1F]/10"
-                    : "shadow-[0_18px_40px_-12px_rgba(24,34,20,0.24)] hover:ring-1 hover:ring-[#1D2B1F]/25"
-                }`}
-              >
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  width={photo.width}
-                  height={photo.height}
-                  loading={isInView && absOff <= 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  draggable={false}
-                  className="w-full h-full object-cover object-top transition-transform duration-700 ease-out"
-                />
-              </m.button>
-            );
-          })}
-        </div>
+                photo={photo}
+                idx={idx}
+                size={cardSizes[idx]}
+                initPos={initialPositions[idx]}
+                tier={viewportTier}
+                motionProgress={motionProgress}
+                shouldReduceMotion={Boolean(shouldReduceMotion)}
+                isActiveChapter={idx === activeIndex}
+                onSelect={scrollToFrame}
+              />
+            ))}
+          </div>
+        </Container>
 
-        {/* ================= 3. CHOREOGRAPHED EDITORIAL STORY & THUMBNAIL RHYTHM (Reference 00:09–00:24 & 00:48–00:54) ================= */}
-        <div className="mt-6 sm:mt-8 pt-6 border-t border-[#1D2B1F]/12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          {/* Active Slide Animated Editorial Typography */}
-          <div className="lg:col-span-5 min-h-[76px]">
-            <m.div
-              key={activePhoto.id}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-1.5"
-            >
+        {/* ================= 3. EDITORIAL NARRATIVE & FILMSTRIP TRACK ================= */}
+        <Container className="relative z-20 max-w-[1320px] shrink-0">
+          <div className="pt-3 sm:pt-5 border-t border-[#1D2B1F]/12 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center">
+            {/* Active Chapter Narrative */}
+            <div className="lg:col-span-5 space-y-1">
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs font-semibold text-[#4E6347]">{activePhoto.index}</span>
                 <span className="h-[1px] w-4 bg-[#4E6347]/40" aria-hidden="true" />
@@ -498,60 +592,60 @@ export default function EditorialShowcase3DSection() {
                   {activePhoto.chapter}
                 </span>
               </div>
-              <h3 className="font-heading text-xl sm:text-2xl font-normal text-[#1D2B1F] tracking-tight">
+              <h3 className="font-heading text-lg sm:text-2xl font-normal text-[#1D2B1F] tracking-tight">
                 {activePhoto.title}
               </h3>
-              <p className="text-xs sm:text-sm text-[#546050] leading-relaxed max-w-md">
+              <p className="text-xs sm:text-sm text-[#546050] leading-relaxed max-w-md line-clamp-2">
                 {activePhoto.caption}
               </p>
-            </m.div>
-          </div>
-
-          {/* 10-Frame Editorial Filmstrip Navigation */}
-          <div className="lg:col-span-7 flex flex-col gap-3">
-            <div
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-1 no-scrollbar lg:justify-end"
-              role="tablist"
-              aria-label="Editorial photo sequence"
-            >
-              {EDITORIAL_FRAMES.map((frame, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={frame.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`${frame.index}: ${frame.title}`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`group relative shrink-0 rounded-[2px] overflow-hidden transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? "w-11 h-14 sm:w-12 sm:h-16 ring-2 ring-[#1D2B1F] scale-105 shadow-md"
-                        : "w-9 h-12 sm:w-10 sm:h-14 opacity-55 hover:opacity-95 ring-1 ring-[#1D2B1F]/15"
-                    }`}
-                  >
-                    <img
-                      src={frame.src}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-top"
-                    />
-                  </button>
-                );
-              })}
             </div>
 
-            {/* Slim Editorial Auto-Advance Timeline Indicator */}
-            <div className="w-full h-[2px] bg-[#1D2B1F]/10 rounded-full overflow-hidden">
+            {/* 10-Frame Editorial Filmstrip + Scroll-Linked Hairline Bar */}
+            <div className="lg:col-span-7 flex flex-col gap-2.5">
               <div
-                className="h-full bg-[#263D2D] transition-all duration-500 ease-out"
-                style={{ width: `${((activeIndex + 1) / total) * 100}%` }}
-              />
+                className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar lg:justify-end"
+                role="tablist"
+                aria-label="Editorial photo sequence"
+              >
+                {EDITORIAL_FRAMES.map((frame, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`${frame.index}: ${frame.title}`}
+                      onClick={() => scrollToFrame(idx)}
+                      className={`relative shrink-0 rounded-[2px] overflow-hidden transition-all duration-300 cursor-pointer ${
+                        isActive
+                          ? "w-10 h-12 sm:w-11 sm:h-14 ring-2 ring-[#1D2B1F] scale-105 shadow-md"
+                          : "w-8 h-10 sm:w-9 sm:h-12 opacity-55 hover:opacity-95 ring-1 ring-[#1D2B1F]/15"
+                      }`}
+                    >
+                      <img
+                        src={frame.src}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Direct MotionValue scroll progress bar (zero React re-renders) */}
+              <div className="w-full h-[2px] bg-[#1D2B1F]/10 rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full w-full origin-left bg-[#263D2D]"
+                  style={{ scaleX: barScaleX }}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </div>
     </section>
   );
 }
