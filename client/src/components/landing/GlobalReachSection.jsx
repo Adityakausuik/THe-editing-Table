@@ -174,58 +174,42 @@ export default function GlobalReachSection() {
     <section
       id="global-reach"
       aria-label="Global Reach and International Collaborations"
-      className="relative z-10 border-b border-[#D8D2C2]/80 bg-[#EFE9DC] py-12 sm:py-16 lg:py-20 overflow-hidden transition-colors duration-500 scroll-mt-20"
-      style={{
-        background: "radial-gradient(ellipse at 50% 25%, #F6F2E9 0%, #EFE8DC 55%, #E6DEC9 100%)"
-      }}
+      className="relative z-10 border-b border-[#D8D2C2]/80 bg-[#F4EFE6] py-12 sm:py-16 lg:py-20 overflow-hidden transition-colors duration-500 scroll-mt-20"
     >
-      {/* ================= EDITORIAL PAPER TEXTURE & NOISE OVERLAY ================= */}
+      {/* ================= EDITORIAL ROUGH PAINTED-WALL / HANDMADE PAPER TEXTURE ================= */}
       {/* 
-        Creates the warm paper grain and natural texture matching reference image.
-        Uses pure SVG filter turbulence for zero latency and crisp rendering.
+        Creates the warm painted-wall / handmade plaster texture matching approved reference image.
+        Zero latency pure SVG filter + warm ivory plaster base.
       */}
       <svg
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.24] mix-blend-multiply select-none"
+        className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.28] mix-blend-multiply select-none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <filter id="paper-grain-texture">
-          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.84  0 0 0 0 0.78  0 0 0 0.65 0" />
+        <filter id="plaster-wall-texture">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="4" stitchTiles="stitch" />
+          <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.82  0 0 0 0 0.76  0 0 0 0.65 0" />
         </filter>
-        <rect width="100%" height="100%" filter="url(#paper-grain-texture)" />
+        <rect width="100%" height="100%" filter="url(#plaster-wall-texture)" />
       </svg>
 
-      {/* Subtle giant quotation mark watermark in top-right matching reference mockup */}
-      <div
-        className="absolute -right-4 sm:right-6 lg:right-12 top-4 lg:top-8 select-none pointer-events-none text-[150px] sm:text-[190px] lg:text-[240px] font-serif leading-none text-[#5A6D52]/[0.06] font-bold"
-        aria-hidden="true"
-      >
-        “
-      </div>
-
       <Container className="relative z-10 max-w-[1240px]">
-        {/* ================= 1. CENTERED EDITORIAL HEADER ================= */}
-        {/* Matches reference mockup (media_1795855490278_a695d164.jpg) */}
-        <div className="text-center max-w-4xl mx-auto mb-10 sm:mb-12 lg:mb-16 select-none">
-          {/* Eyebrow with horizontal accent lines */}
-          <div className="flex items-center justify-center gap-3 sm:gap-4 select-none mb-3">
-            <span className="h-[1px] w-8 sm:w-16 bg-[#8C9C84]/60" aria-hidden="true" />
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.25em] text-[#4E6347]">
-              {GLOBAL_REACH_CONFIG.eyebrowLabel}
+        {/* ================= CENTERED EDITORIAL HEADER ================= */}
+        {/* Matches approved reference (media_1795932018473_86b6e653.jpg) */}
+        <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8 max-w-4xl mx-auto mb-10 sm:mb-14 lg:mb-16 select-none px-4">
+          <span className="h-[1px] w-8 sm:w-16 md:w-24 bg-[#2C3E27]/40 shrink-0" aria-hidden="true" />
+          <h2 className="flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-3.5 text-center">
+            <span className="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
+              Global Reach &amp;
             </span>
-            <span className="h-[1px] w-8 sm:w-16 bg-[#8C9C84]/60" aria-hidden="true" />
-          </div>
-
-          {/* Bold Serif Heading */}
-          <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] font-normal tracking-tight text-[#1D2B1F] leading-[1.18] uppercase">
-            {heading}
+            <span
+              className="font-lavishly text-3xl sm:text-4xl md:text-5xl lg:text-[3.6rem] font-normal text-[#1D2B1F] leading-none tracking-normal"
+              style={{ fontFamily: "'Alex Brush', 'Lavishly Yours', cursive" }}
+            >
+              Collaborations
+            </span>
           </h2>
-
-          {/* Subtitle / Editorial description */}
-          <p className="mt-3.5 text-xs sm:text-sm md:text-[15px] text-[#5C6757] leading-relaxed max-w-2xl mx-auto">
-            {description}
-          </p>
+          <span className="h-[1px] w-8 sm:w-16 md:w-24 bg-[#2C3E27]/40 shrink-0" aria-hidden="true" />
         </div>
 
         {/* ================= 2. MAIN SHOWCASE: PHOTOS (LEFT) + GLOBE (RIGHT) ================= */}
@@ -241,6 +225,7 @@ export default function GlobalReachSection() {
               activeLocation={activeLocation}
               rotationIndex={selectedIndex}
               isPaused={isPaused}
+              cmsPhotos={cmsConfig?.photos || cmsConfig?.collagePhotos || cmsConfig?.collaborations}
               onPhotoClick={() => {
                 // Pause rotation when user inspects photos
                 setIsPaused(true);

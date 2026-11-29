@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { m, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { m } from "framer-motion";
 import photo1 from "../../assets/global-showcase/photo-1-veil.jpg";
 import photo2 from "../../assets/global-showcase/photo-2-bridal-party.jpg";
 import photo3 from "../../assets/global-showcase/photo-3-ceremony.jpg";
@@ -7,7 +7,11 @@ import photo4 from "../../assets/global-showcase/photo-4-royal-arch.jpg";
 
 /**
  * Editorial Photography Collage Dataset
- * Matches the 4 photographs provided by the user, linked to the global locations.
+ * Matches the 4 photographs provided by the user, ordered to match reference image (media_1795932018473_86b6e653.jpg):
+ * - Slot 0: Top-Left: photo1 (Fine-art outdoor wedding portrait with romantic veil)
+ * - Slot 1: Top-Right: photo2 (Bridal party celebration in soft champagne/pink tones)
+ * - Slot 2: Bottom-Left: photo4 (Royal architectural archway wedding nuptials)
+ * - Slot 3: Bottom-Right: photo3 (Traditional Indian royal wedding ceremony with petal bowl)
  */
 const DEFAULT_COLLAGE_PHOTOS = [
   {
@@ -17,7 +21,6 @@ const DEFAULT_COLLAGE_PHOTOS = [
     country: "Switzerland",
     city: "ZURICH",
     countryCode: "ch",
-    aspect: "portrait",
     alt: "Fine-art outdoor wedding portrait with romantic veil in nature"
   },
   {
@@ -27,18 +30,7 @@ const DEFAULT_COLLAGE_PHOTOS = [
     country: "United Kingdom",
     city: "LONDON",
     countryCode: "gb",
-    aspect: "portrait",
     alt: "Bridal party celebration in soft champagne, peach and pearl tones"
-  },
-  {
-    id: "p3-ceremony",
-    src: photo3,
-    title: "Heritage Anand Karaj",
-    country: "India",
-    city: "CHANDIGARH",
-    countryCode: "in",
-    aspect: "landscape",
-    alt: "Traditional Indian royal wedding ceremony on handcrafted floor rug"
   },
   {
     id: "p4-archway",
@@ -47,43 +39,52 @@ const DEFAULT_COLLAGE_PHOTOS = [
     country: "Canada",
     city: "TORONTO",
     countryCode: "ca",
-    aspect: "landscape",
     alt: "Royal architectural archway wedding nuptials with floral adornment"
+  },
+  {
+    id: "p3-ceremony",
+    src: photo3,
+    title: "Heritage Anand Karaj",
+    country: "India",
+    city: "CHANDIGARH",
+    countryCode: "in",
+    alt: "Traditional Indian royal wedding ceremony with petal bowl"
   }
 ];
 
 /**
  * 4 Slot Layout definitions creating an artistic, overlapping collage
- * resembling photographs naturally pasted onto vintage paper.
+ * exactly matching reference image (media_1795932018473_86b6e653.jpg).
+ * Resembles printed photographs naturally pasted onto textured wall with subtle realistic drop shadows.
  */
 const COLLAGE_SLOTS = [
   {
-    // Slot 0: Top-Left (Hero Landscape / Anchor)
-    className: "top-0 left-0 w-[58%] h-[200px] sm:h-[230px] md:h-[250px] z-10",
-    rotation: -2.5,
-    borderRadius: "2px",
-    shadow: "shadow-[0_14px_28px_-6px_rgba(35,45,30,0.18),0_4px_10px_rgba(35,45,30,0.08)]"
+    // Slot 0: Top-Left (blurred couple outdoors / veil)
+    className: "top-0 left-0 w-[56%] h-[200px] sm:h-[240px] md:h-[265px]",
+    rotation: -2.8,
+    zIndex: 20,
+    shadow: "shadow-[0_16px_36px_-6px_rgba(25,35,22,0.22),0_4px_12px_rgba(25,35,22,0.10)]"
   },
   {
-    // Slot 1: Top-Right (Tall Editorial Portrait, overlapping right edge of slot 0)
-    className: "top-2 right-0 w-[45%] h-[210px] sm:h-[240px] md:h-[265px] z-12",
+    // Slot 1: Top-Right (reception / bridal party in pink/champagne tones)
+    className: "top-1 sm:top-2 right-0 w-[49%] h-[220px] sm:h-[260px] md:h-[285px]",
     rotation: 2.2,
-    borderRadius: "2px",
-    shadow: "shadow-[0_16px_32px_-6px_rgba(35,45,30,0.2),0_6px_12px_rgba(35,45,30,0.08)]"
+    zIndex: 30,
+    shadow: "shadow-[0_18px_38px_-6px_rgba(25,35,22,0.25),0_6px_14px_rgba(25,35,22,0.12)]"
   },
   {
-    // Slot 2: Bottom-Right (Medium Landscape / Accent, overlapping slot 1)
-    className: "bottom-1 right-2 w-[54%] h-[180px] sm:h-[205px] md:h-[225px] z-15",
-    rotation: -1.8,
-    borderRadius: "2px",
-    shadow: "shadow-[0_16px_30px_-6px_rgba(35,45,30,0.22),0_4px_12px_rgba(35,45,30,0.09)]"
+    // Slot 2: Bottom-Left (ceremony under archway)
+    className: "bottom-0 left-2 sm:left-3 w-[50%] h-[185px] sm:h-[220px] md:h-[245px]",
+    rotation: -0.8,
+    zIndex: 10,
+    shadow: "shadow-[0_14px_30px_-6px_rgba(25,35,22,0.18),0_4px_10px_rgba(25,35,22,0.08)]"
   },
   {
-    // Slot 3: Bottom-Left (Portrait, overlapping under slot 0 and over slot 2)
-    className: "bottom-0 left-4 w-[44%] h-[175px] sm:h-[195px] md:h-[215px] z-14",
-    rotation: 1.6,
-    borderRadius: "2px",
-    shadow: "shadow-[0_12px_26px_-6px_rgba(35,45,30,0.18),0_4px_10px_rgba(35,45,30,0.08)]"
+    // Slot 3: Bottom-Right (ceremony around petal bowl)
+    className: "bottom-2 sm:bottom-3 right-1 sm:right-2 w-[54%] h-[195px] sm:h-[230px] md:h-[255px]",
+    rotation: 2.4,
+    zIndex: 25,
+    shadow: "shadow-[0_16px_34px_-6px_rgba(25,35,22,0.22),0_5px_12px_rgba(25,35,22,0.10)]"
   }
 ];
 
@@ -91,28 +92,47 @@ export default function GlobalPhotoCollage({
   activeLocation,
   onPhotoClick,
   rotationIndex = 0,
-  isPaused = false
+  isPaused = false,
+  cmsPhotos = null
 }) {
   const [internalOffset, setInternalOffset] = useState(0);
-  const [hoveredIndex, setHoveredIndex] = useState(null);
+  const [hoveredId, setHoveredId] = useState(null);
+
+  // Dynamic photo management: combine CMS photos or fallback to DEFAULT_COLLAGE_PHOTOS
+  const basePhotos = useMemo(() => {
+    if (Array.isArray(cmsPhotos) && cmsPhotos.length >= 4) {
+      return cmsPhotos.slice(0, 4).map((p, idx) => ({
+        id: p.id || p._id || `cms-${idx}`,
+        src: p.src || p.imageUrl || p.coverImage || p.heroImage || DEFAULT_COLLAGE_PHOTOS[idx].src,
+        title: p.title || p.brandName || DEFAULT_COLLAGE_PHOTOS[idx].title,
+        country: p.country || DEFAULT_COLLAGE_PHOTOS[idx].country,
+        city: p.city || DEFAULT_COLLAGE_PHOTOS[idx].city,
+        countryCode: p.countryCode || DEFAULT_COLLAGE_PHOTOS[idx].countryCode,
+        alt: p.alt || p.title || DEFAULT_COLLAGE_PHOTOS[idx].alt
+      }));
+    }
+    return DEFAULT_COLLAGE_PHOTOS;
+  }, [cmsPhotos]);
 
   // Reorder photos to highlight active location when changed
   const orderedPhotos = useMemo(() => {
-    if (!activeLocation?.country) return DEFAULT_COLLAGE_PHOTOS;
+    if (!activeLocation?.country) return basePhotos;
 
     const countryName = activeLocation.country.toLowerCase();
-    const primaryIdx = DEFAULT_COLLAGE_PHOTOS.findIndex(
-      (p) => p.country.toLowerCase() === countryName || p.countryCode === activeLocation.countryCode?.toLowerCase()
+    const primaryIdx = basePhotos.findIndex(
+      (p) =>
+        p.country?.toLowerCase() === countryName ||
+        p.countryCode?.toLowerCase() === activeLocation.countryCode?.toLowerCase()
     );
 
-    if (primaryIdx === -1) return DEFAULT_COLLAGE_PHOTOS;
+    if (primaryIdx === -1) return basePhotos;
 
-    // Shift array so the active country photo sits at index 0
+    // Shift array so the active country photo sits at index 0 (Top-Left)
     return [
-      ...DEFAULT_COLLAGE_PHOTOS.slice(primaryIdx),
-      ...DEFAULT_COLLAGE_PHOTOS.slice(0, primaryIdx)
+      ...basePhotos.slice(primaryIdx),
+      ...basePhotos.slice(0, primaryIdx)
     ];
-  }, [activeLocation]);
+  }, [activeLocation, basePhotos]);
 
   // Synchronize internal rotation with parent rotationIndex
   useEffect(() => {
@@ -121,8 +141,7 @@ export default function GlobalPhotoCollage({
 
   // Clockwise placement: each photo maps to a slot shifted by internalOffset
   const slotAssignments = useMemo(() => {
-    return orderedPhotos.map((photo, i) => {
-      // Clockwise slot sequence: 0 -> 1 -> 2 -> 3 -> 0
+    return orderedPhotos.slice(0, 4).map((photo, i) => {
       const slotIndex = (i + internalOffset) % 4;
       return {
         photo,
@@ -132,124 +151,55 @@ export default function GlobalPhotoCollage({
     });
   }, [orderedPhotos, internalOffset]);
 
-  // Active highlighted photo (slot 0 hero)
-  const currentHeroPhoto = useMemo(() => {
-    const heroAssignment = slotAssignments.find((a) => a.slotIndex === 0);
-    return heroAssignment ? heroAssignment.photo : orderedPhotos[0];
-  }, [slotAssignments, orderedPhotos]);
-
-  const handleDotClick = (idx) => {
-    setInternalOffset(idx);
-  };
-
   return (
     <div className="w-full flex flex-col items-center select-none">
       {/* ================= COLLAGE FRAME ================= */}
       {/* 
-        Container sized to hold the overlapping photographs naturally
-        with ample padding and safe clearance from the globe.
+        Container sized to hold the overlapping borderless photographs naturally
+        with realistic drop shadows and safe clearance from the globe.
+        Matches reference mockup (media_1795932018473_86b6e653.jpg).
       */}
-      <div className="relative w-full max-w-[500px] h-[360px] sm:h-[400px] md:h-[430px] lg:h-[440px] mx-auto">
-        {slotAssignments.map(({ photo, slot, slotIndex }, i) => {
-          const isHovered = hoveredIndex === photo.id;
-          const isHero = slotIndex === 0;
+      <div className="relative w-full max-w-[500px] sm:max-w-[530px] h-[370px] sm:h-[430px] md:h-[470px] lg:h-[490px] mx-auto">
+        {slotAssignments.map(({ photo, slot }) => {
+          const isHovered = hoveredId === photo.id;
 
           return (
             <m.div
               key={photo.id}
               layout
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: isHovered ? 1.03 : 1 }}
               transition={{
-                layout: { duration: 0.85, ease: [0.25, 1, 0.5, 1] }
+                layout: { duration: 0.75, ease: [0.25, 1, 0.5, 1] },
+                opacity: { duration: 0.5 }
               }}
-              onMouseEnter={() => setHoveredIndex(photo.id)}
-              onMouseLeave={() => setHoveredIndex(null)}
+              onMouseEnter={() => setHoveredId(photo.id)}
+              onMouseLeave={() => setHoveredId(null)}
               onClick={() => onPhotoClick?.(photo)}
               style={{
                 rotate: isHovered ? 0 : `${slot.rotation}deg`,
-                scale: isHovered ? 1.05 : 1,
-                zIndex: isHovered ? 40 : undefined
+                zIndex: isHovered ? 50 : slot.zIndex
               }}
-              className={`absolute cursor-pointer transition-all duration-300 ${slot.className} ${slot.shadow} group`}
+              className={`absolute cursor-pointer transition-shadow duration-300 ${slot.className} ${slot.shadow} group`}
             >
-              {/* 
-                Photographic Print Border:
-                Looks like an authentic fine-art photographic paper print
-                (crisp off-white paper border, subtle paper sheen, NO card box)
-              */}
-              <div className="relative w-full h-full p-1.5 sm:p-2 bg-[#FAF8F5] rounded-[2px] overflow-hidden border border-[#EDE7DC]/70">
-                {/* Photo image */}
-                <div className="relative w-full h-full overflow-hidden rounded-[1px] bg-[#E7E2D8]">
-                  <img
-                    src={photo.src}
-                    alt={photo.alt || photo.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover object-center filter saturate-[1.04] contrast-[1.02] transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
+              {/* Borderless photograph with natural subtle cut edges */}
+              <div className="relative w-full h-full overflow-hidden rounded-[1.5px] bg-[#E7E2D8]">
+                <img
+                  src={photo.src}
+                  alt={photo.alt || photo.title || "Showcase collaboration photograph"}
+                  loading="lazy"
+                  className="w-full h-full object-cover object-center filter saturate-[1.03] contrast-[1.02] transition-transform duration-500 ease-out group-hover:scale-105"
+                />
 
-                  {/* Subtle photographic emulsion gloss reflection */}
-                  <div
-                    className="absolute inset-0 bg-gradient-to-tr from-black/10 via-transparent to-white/15 pointer-events-none opacity-60 group-hover:opacity-30 transition-opacity duration-300"
-                    aria-hidden="true"
-                  />
-
-                  {/* Subtle active glow for active country photo */}
-                  {isHero && (
-                    <div
-                      className="absolute inset-0 border border-white/60 pointer-events-none rounded-[1px]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
+                {/* Subtle photographic emulsion sheen reflection */}
+                <div
+                  className="absolute inset-0 bg-gradient-to-tr from-black/10 via-transparent to-white/10 pointer-events-none opacity-50 group-hover:opacity-20 transition-opacity duration-300"
+                  aria-hidden="true"
+                />
               </div>
             </m.div>
           );
         })}
-      </div>
-
-      {/* ================= EDITORIAL CAPTION & PAGINATION ================= */}
-      {/* 
-        Matches the visual reference (media_1795855490278_a695d164.jpg):
-        Large elegant serif couple/project title + pagination dots underneath.
-      */}
-      <div className="mt-4 sm:mt-5 flex flex-col items-center text-center">
-        <AnimatePresence mode="wait">
-          <m.div
-            key={currentHeroPhoto.id + currentHeroPhoto.title}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.35 }}
-            className="flex flex-col items-center"
-          >
-            <h3 className="font-heading text-lg sm:text-xl md:text-2xl font-normal uppercase tracking-[0.08em] text-[#243526]">
-              {currentHeroPhoto.title}
-            </h3>
-            <p className="text-[11px] sm:text-xs uppercase tracking-[0.16em] text-[#697A62] mt-0.5">
-              {currentHeroPhoto.country} • {currentHeroPhoto.city}
-            </p>
-          </m.div>
-        </AnimatePresence>
-
-        {/* 4 Pagination Indicator Dots matching reference mockup */}
-        <div className="flex items-center gap-2 mt-2.5" role="tablist" aria-label="Photo Showcase Slide Indicators">
-          {[0, 1, 2, 3].map((idx) => {
-            const isActive = internalOffset === idx;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleDotClick(idx)}
-                aria-label={`Jump to showcase photo ${idx + 1}`}
-                aria-selected={isActive}
-                className={`transition-all duration-300 rounded-full cursor-pointer ${
-                  isActive
-                    ? "w-2.5 h-2.5 bg-[#3B4E38] scale-110"
-                    : "w-2 h-2 bg-[#9FB098]/60 hover:bg-[#687C62]"
-                }`}
-              />
-            );
-          })}
-        </div>
       </div>
     </div>
   );
