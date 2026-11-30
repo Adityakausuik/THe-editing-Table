@@ -84,16 +84,7 @@ export default function Navbar() {
                 key={link.href}
                 to={link.href}
                 end={link.href === "/"}
-                onClick={(e) => {
-                  if (link.href === "/portfolio" && location.pathname === "/") {
-                    const el = document.getElementById("portfolio") || document.getElementById("featured-portfolio");
-                    if (el) {
-                      e.preventDefault();
-                      el.scrollIntoView({ behavior: "smooth" });
-                    }
-                  }
-                  closeMenu();
-                }}
+                onClick={closeMenu}
                 className={({ isActive }) =>
                   `group relative inline-flex items-center gap-1 py-1 text-[14px] lg:text-[15px] font-medium no-liquid-control transition-colors duration-200 ${
                     isActive
@@ -157,16 +148,7 @@ export default function Navbar() {
                         : "text-[#2C3B28] hover:text-[#487D48]"
                     }`
                   }
-                  onClick={(e) => {
-                    if (link.href === "/portfolio" && location.pathname === "/") {
-                      const el = document.getElementById("portfolio") || document.getElementById("featured-portfolio");
-                      if (el) {
-                        e.preventDefault();
-                        el.scrollIntoView({ behavior: "smooth" });
-                      }
-                    }
-                    closeMenu();
-                  }}
+                  onClick={closeMenu}
                 >
                   <span>{link.label}</span>
                   {link.hasChevron && <ChevronDown className="h-4 w-4 opacity-60" />}
