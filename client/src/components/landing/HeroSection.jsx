@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
 import HeroFloatingGallery from "./HeroFloatingGallery.jsx";
 import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
+gsap.registerPlugin(ScrollTrigger);
+
 /**
- * The Editing Table – Editorial Hero Section v2.
- * Exact reproduction of user's reference design (media_1795975280248_39b1882b.jpg):
- * - Light green embossed plaster wall texture background
- * - Top line: "You Shoot" (giant italic serif)
- * - Bottom line: "We Edit" (giant italic serif)
+ * The Editing Table – Independent Editorial Hero Section.
+ * Strictly isolated from Global Reach & Collaborations:
+ * - Light green/grey embossed plaster wall texture background
  * - Centered horizontal video frame
- * - Asymmetric editorial photo collage clustered around the video
- * - Initial load: Headline appears first, then photos unfold with staggered depth
- * - Scroll-driven 3D scrub: Scrolling down opens the collage outward in 3D; scrolling up folds it back
+ * - 6-photo asymmetric 3D collage (HeroFloatingGallery)
+ * - Unified single-line headline "You Shoot. We Edit." directly below collage
+ * - Independent one-time page-load reveal & scoped ScrollTrigger scrub timeline
  */
 
 const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,500;1,600;1,700&family=Manrope:wght@400;500;600;700&display=swap');
@@ -26,14 +27,15 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   padding-bottom:env(safe-area-inset-bottom,0px);
   position:relative;
   margin:0;
-  min-height:190svh;
+  min-height:185svh;
+  overflow-x:clip;
   color:#18221a;
   font-family:'Manrope',system-ui,sans-serif;
   background-color:#eae9e5;
 }
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
 
-/* Authentic Light Grey Raised Plaster Wall Texture (matching user texture asset) */
+/* Light Green/Grey Raised Plaster Wall Texture */
 .hero-wall-bg{
   position:absolute;inset:0;
   background-size:cover;background-position:center;background-repeat:no-repeat;
@@ -82,7 +84,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   justify-content:center;
   pointer-events:none;
   user-select:none;
-  z-index:2;
+  z-index:3;
   top:50%;
   transform:translateY(calc(-50% + 275px));
 }
@@ -306,9 +308,16 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 
 @media (prefers-reduced-motion:reduce){
   .et-hero{min-height:auto}
-  .hero{position:relative;height:auto;min-height:74svh}
+  .hero{position:relative;height:auto;min-height:85svh}
   .animate-slide-rise,.animate-slide-fade{animation:none}
 }`;
+
+function getViewportTier() {
+  if (typeof window === "undefined") return "desktop";
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return w < 640 ? "mobile" : w < 1024 ? "tablet" : w < 1360 || h < 800 ? "laptop" : "desktop";
+}
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
@@ -316,50 +325,107 @@ const prefersReducedMotion = () =>
 
 export default function HeroSection() {
   const heroTrackRef = useRef(null);
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const heroHeadlineIntroRef = useRef(null);
+  const heroHeadlineScrollRef = useRef(null);
+  const heroVideoIntroRef = useRef(null);
+  const heroVideoScrollRef = useRef(null);
+  const hasPlayedIntroRef = useRef(false);
+
   const [heroSlides, setHeroSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [viewportTier, setViewportTier] = useState("desktop");
+  const [viewportTier, setViewportTier] = useState(getViewportTier);
 
-  // Responsive viewport tier
+  // Responsive viewport tier listener (updates only when breakpoint crosses)
   useEffect(() => {
     const updateTier = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const next = w < 640 ? "mobile" : w < 1024 ? "tablet" : w < 1360 || h < 800 ? "laptop" : "desktop";
+      const next = getViewportTier();
       setViewportTier((prev) => (prev === next ? prev : next));
     };
-    updateTier();
     window.addEventListener("resize", updateTier, { passive: true });
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // Scroll-linked progress driving the scattered photo choreography
-  const { scrollYProgress } = useScroll({
-    target: heroTrackRef,
-    offset: ["start start", "end end"]
-  });
+  // 1. One-Time Initial Page Load Animation (Headline appears FIRST before photos)
+  useEffect(() => {
+    if (typeof window === "undefined" || !heroTrackRef.current || hasPlayedIntroRef.current) return;
+    hasPlayedIntroRef.current = true;
 
-  const springProgress = useSpring(scrollYProgress, {
-    stiffness: 170,
-    damping: 28,
-    mass: 0.25,
-    restDelta: 0.0005
-  });
+    const reduced = prefersReducedMotion() || window.scrollY > 120;
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        if (heroHeadlineIntroRef.current) gsap.set(heroHeadlineIntroRef.current, { opacity: 1, y: 0 });
+        if (heroVideoIntroRef.current) gsap.set(heroVideoIntroRef.current, { opacity: 1, scale: 1 });
+        return;
+      }
 
-  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+      if (heroHeadlineIntroRef.current) {
+        gsap.fromTo(
+          heroHeadlineIntroRef.current,
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.72, delay: 0.08, ease: "power2.out" }
+        );
+      }
+      if (heroVideoIntroRef.current) {
+        gsap.fromTo(
+          heroVideoIntroRef.current,
+          { opacity: 0, scale: 0.94 },
+          { opacity: 1, scale: 1, duration: 0.75, delay: 0.22, ease: "power2.out" }
+        );
+      }
+    }, heroTrackRef);
 
-  // Parallax subtle scaling on headlines as user scrolls
-  const titleTopY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -50]);
-  const titleBottomY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, 50]);
-  const titleOpacity = useTransform(motionProgress, [0, 0.7, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.8, 0]);
+    return () => ctx.revert();
+  }, [heroSlides.length]);
 
-  // Video container transform during scroll
-  const videoScale = useTransform(motionProgress, [0, 0.45, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.05, 0.9]);
-  const videoOpacity = useTransform(motionProgress, [0, 0.75, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.85, 0]);
+  // 2. Independent Scroll-Controlled Exit/Restore Timeline for Headline & Video (strictly scoped to heroTrackRef)
+  useEffect(() => {
+    if (typeof window === "undefined" || !heroTrackRef.current) return;
 
-  // Fetch published hero slides from Neon PostgreSQL
+    const reduced = prefersReducedMotion();
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        if (heroHeadlineScrollRef.current) gsap.set(heroHeadlineScrollRef.current, { clearProps: "all" });
+        if (heroVideoScrollRef.current) gsap.set(heroVideoScrollRef.current, { clearProps: "all" });
+        return;
+      }
+
+      const heroTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: heroTrackRef.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.85,
+          invalidateOnRefresh: true
+        }
+      });
+
+      // Normalize timeline to full 0..1 Hero track duration
+      heroTl.to({}, { duration: 1 }, 0);
+
+      if (heroHeadlineScrollRef.current) {
+        heroTl.fromTo(
+          heroHeadlineScrollRef.current,
+          { y: 0, opacity: 1 },
+          { y: -26, opacity: 0, duration: 0.34, ease: "power1.inOut" },
+          0.48
+        );
+      }
+
+      if (heroVideoScrollRef.current) {
+        heroTl.fromTo(
+          heroVideoScrollRef.current,
+          { scale: 1, opacity: 1 },
+          { scale: 0.90, opacity: 0, duration: 0.36, ease: "power1.inOut" },
+          0.50
+        );
+      }
+    }, heroTrackRef);
+
+    return () => ctx.revert();
+  }, [heroSlides.length]);
+
+  // Fetch published hero slides from backend CMS
   const fetchHeroSlides = useCallback(async () => {
     try {
       const res = await apiFetch("/api/v1/cms/hero-slides");
@@ -389,7 +455,7 @@ export default function HeroSection() {
     };
   }, [fetchHeroSlides]);
 
-  // 5-Second Carousel Auto-Rotation
+  // 5-Second Carousel Auto-Rotation for CMS slides when published
   useEffect(() => {
     if (heroSlides.length <= 1 || isPaused || prefersReducedMotion()) return;
 
@@ -405,13 +471,15 @@ export default function HeroSection() {
     : null;
 
   return (
-    <div
+    <section
+      id="hero-section"
       ref={heroTrackRef}
+      aria-label="Hero Showcase — You Shoot. We Edit."
       className="et-hero"
     >
       <style>{CSS}</style>
 
-      {/* Raised Plaster Wall Texture Background — covers the entire scroll track */}
+      {/* Raised Plaster Wall Texture Background — covers the entire Hero track */}
       <div
         className="hero-wall-bg"
         style={{ backgroundImage: `url(${heroWallTexture})` }}
@@ -419,20 +487,16 @@ export default function HeroSection() {
       />
       <div className="hero-wall-tint" aria-hidden="true" />
 
-      <main className="hero">
+      <div className="hero">
         <div className="hero-stage">
           {/* Unified Single-Line Headline directly below the complete collage */}
           {!activeSlide && (
             <div className="hero-title-slot">
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                className="hero-title-line"
-                style={{ y: titleBottomY, opacity: titleOpacity }}
-              >
-                You Shoot. We Edit.
-              </motion.div>
+              <div ref={heroHeadlineScrollRef} className="w-full">
+                <div ref={heroHeadlineIntroRef} className="hero-title-line">
+                  You Shoot. We Edit.
+                </div>
+              </div>
             </div>
           )}
 
@@ -496,25 +560,20 @@ export default function HeroSection() {
 
           {/* Center-Framed Video — anchored dead center in CSS */}
           <div className="hero-center-video-anchor">
-            <motion.div
-              className="hero-center-video"
-              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              style={{ scale: videoScale, opacity: videoOpacity }}
-            >
-              <HeroSectionVideo overlayOpacity={0.05} />
-            </motion.div>
+            <div ref={heroVideoScrollRef}>
+              <div ref={heroVideoIntroRef} className="hero-center-video">
+                <HeroSectionVideo overlayOpacity={0.05} />
+              </div>
+            </div>
           </div>
 
-          {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
+          {/* Scroll-Driven Scattered 3D Editorial Photography Layer (Strictly Isolated to Hero) */}
           <HeroFloatingGallery
             viewportTier={viewportTier}
-            motionProgress={motionProgress}
             heroTrackRef={heroTrackRef}
           />
         </div>
-      </main>
-    </div>
+      </div>
+    </section>
   );
 }

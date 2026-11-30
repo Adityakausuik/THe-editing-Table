@@ -13,7 +13,7 @@ import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 export default function LandingPage() {
   return (
     <LazyMotion features={domAnimation}>
-      <div className="relative min-h-dvh overflow-x-hidden text-primary">
+      <div className="relative min-h-dvh overflow-x-clip text-primary">
         <Navbar />
         <m.main
           initial={{ opacity: 0 }}

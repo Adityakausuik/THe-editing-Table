@@ -208,7 +208,8 @@ export default function Interactive3DGlobe({
   locations = GLOBAL_LOCATIONS,
   collaborations = [],
   onSelectLocation,
-  onUserInteractionChange
+  onUserInteractionChange,
+  fillContainer = false
 }) {
   const mountRef = useRef(null);
   const labelRef = useRef(null);
@@ -745,7 +746,7 @@ export default function Interactive3DGlobe({
             const locs = locationsRef.current || GLOBAL_LOCATIONS;
             const hitIdx = locs.findIndex((l) => l.id === hitLocId);
             if (hitIdx !== -1) {
-              onSelectLocation(hitIdx);
+              onSelectLocation(hitIdx, hitLocId);
             }
           }
         } else {
@@ -971,7 +972,13 @@ export default function Interactive3DGlobe({
   };
 
   return (
-    <div className="relative w-full max-w-[420px] mx-auto h-[230px] sm:h-[260px] md:h-[300px] lg:h-[340px] xl:h-[390px] flex items-center justify-center select-none touch-none">
+    <div
+      className={
+        fillContainer
+          ? "relative w-full h-full flex items-center justify-center select-none touch-none"
+          : "relative w-full max-w-[420px] mx-auto h-[230px] sm:h-[260px] md:h-[300px] lg:h-[340px] xl:h-[390px] flex items-center justify-center select-none touch-none"
+      }
+    >
       {/* 3D WebGL Canvas Mount Container */}
       <div
         ref={mountRef}
