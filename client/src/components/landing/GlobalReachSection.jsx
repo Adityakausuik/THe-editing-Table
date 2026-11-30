@@ -553,8 +553,9 @@ export default function GlobalReachSection() {
 
     const ctx = gsap.context(() => {
       const scrubState = { progress: 0 };
+      let tween = null;
 
-      const tween = gsap.fromTo(
+      tween = gsap.fromTo(
         scrubState,
         { progress: 0 },
         {
@@ -570,7 +571,7 @@ export default function GlobalReachSection() {
               applyOrbitProgress(self.progress, false);
             },
             onUpdate: (self) => {
-              if (!tween.isActive()) {
+              if (!tween || !tween.isActive()) {
                 applyOrbitProgress(self.progress, false);
               }
             }
@@ -583,7 +584,7 @@ export default function GlobalReachSection() {
 
       // Immediately sync initial state cleanly (especially if countries loaded mid-scroll)
       ScrollTrigger.refresh();
-      const initialProg = tween.scrollTrigger ? tween.scrollTrigger.progress : 0;
+      const initialProg = tween?.scrollTrigger ? tween.scrollTrigger.progress : 0;
       applyOrbitProgress(initialProg, false);
     }, sectionTrackRef);
 
