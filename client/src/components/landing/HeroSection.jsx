@@ -353,12 +353,13 @@ export default function HeroSection() {
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
 
   // Parallax subtle scaling on headlines as user scrolls
-  const titleTopY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -35]);
-  const titleBottomY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, 35]);
-  const titleOpacity = useTransform(motionProgress, [0, 0.7, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.9, 0.4]);
+  const titleTopY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, -50]);
+  const titleBottomY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [0, 50]);
+  const titleOpacity = useTransform(motionProgress, [0, 0.7, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.8, 0]);
 
   // Video container transform during scroll
-  const videoScale = useTransform(motionProgress, [0, 0.5, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.04, 0.98]);
+  const videoScale = useTransform(motionProgress, [0, 0.45, 1], shouldReduceMotion ? [1, 1, 1] : [1, 1.05, 0.9]);
+  const videoOpacity = useTransform(motionProgress, [0, 0.75, 1], shouldReduceMotion ? [1, 1, 1] : [1, 0.85, 0]);
 
   // Fetch published hero slides from Neon PostgreSQL
   const fetchHeroSlides = useCallback(async () => {
@@ -517,14 +518,18 @@ export default function HeroSection() {
               initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              style={{ scale: videoScale }}
+              style={{ scale: videoScale, opacity: videoOpacity }}
             >
               <HeroSectionVideo overlayOpacity={0.05} />
             </motion.div>
           </div>
 
           {/* Scroll-Driven Scattered 3D Editorial Photography Layer */}
-          <HeroFloatingGallery viewportTier={viewportTier} motionProgress={motionProgress} />
+          <HeroFloatingGallery
+            viewportTier={viewportTier}
+            motionProgress={motionProgress}
+            heroTrackRef={heroTrackRef}
+          />
         </div>
       </main>
     </div>
