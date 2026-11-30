@@ -2,7 +2,6 @@
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import Container from "../ui/Container.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
@@ -150,7 +149,7 @@ export default function GlobalReachSection() {
     if (typeof window === "undefined") return { width: 1200, height: 620 };
     return {
       width: window.innerWidth,
-      height: Math.max(460, window.innerHeight - 170)
+      height: Math.max(500, window.innerHeight - 130)
     };
   });
 
@@ -396,12 +395,6 @@ export default function GlobalReachSection() {
     }, GLOBAL_REACH_CONFIG.userPauseDurationMs);
   }, []);
 
-  const handleCardClick = (index) => {
-    setFocusedOrbitCountry(null);
-    setSelectedIndex(index);
-    pauseAutoRotationTemporarily();
-  };
-
   const handleGlobeSelectLocation = useCallback((idx, locId) => {
     setFocusedOrbitCountry(null);
     if (locId) {
@@ -624,7 +617,7 @@ export default function GlobalReachSection() {
       {/* Sticky 100svh Orbital Viewport Stage strictly contained inside #global-reach */}
       <div
         ref={stickyStageRef}
-        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[76px] sm:pt-[84px] pb-4 sm:pb-6 select-none"
+        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[76px] sm:pt-[84px] pb-6 sm:pb-8 select-none"
       >
         {/* ================= 1. CENTERED EDITORIAL HEADER ================= */}
         <Container className="relative z-30 max-w-4xl mx-auto px-4 shrink-0">
@@ -757,71 +750,6 @@ export default function GlobalReachSection() {
             })}
           </div>
         </div>
-
-        {/* ================= 3. BOTTOM HUBS & LOCATIONS PILL STRIP ================= */}
-        <Container className="relative z-30 w-full max-w-4xl mx-auto px-4 shrink-0">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#466640] animate-pulse" />
-              <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#4E6347]">
-                HUBS &amp; LOCATIONS
-              </span>
-            </div>
-            <span className="text-[10px] sm:text-[11px] font-medium text-[#5A6D53]">
-              {workingCountries.length} Active Countries
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 w-full">
-            {cardLocations.map((loc, idx) => {
-              const isSelected = !focusedOrbitCountry && idx === selectedIndex % cardLocations.length;
-
-              return (
-                <button
-                  key={loc.id || `${loc.country}-${loc.city}-${idx}`}
-                  type="button"
-                  onClick={() => handleCardClick(idx)}
-                  aria-pressed={isSelected}
-                  className={`group relative flex items-center justify-between rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 transition-all duration-200 text-left outline-none cursor-pointer border ${
-                    isSelected
-                      ? "bg-[#D6E2D1] border-[#4F6C47] shadow-[0_3px_12px_rgba(40,65,35,0.14)] scale-[1.01]"
-                      : "bg-[#F7F4EC]/90 border-[#DCD4C2] hover:border-[#839F77] hover:bg-white shadow-2xs"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="relative flex h-4 sm:h-4.5 w-5 sm:w-6 shrink-0 items-center justify-center overflow-hidden rounded-[2.5px] border border-[#C8C0AF] bg-[#EFECE4] shadow-2xs">
-                      <CountryFlag
-                        code={loc.countryCode}
-                        country={loc.country}
-                        flagEmoji={loc.flag}
-                        flagUrl={loc.flagUrl}
-                      />
-                    </span>
-
-                    <div className="min-w-0">
-                      <p className="font-heading text-[11px] sm:text-[12.5px] font-medium text-[#1E2E22] leading-tight truncate">
-                        {loc.country}
-                      </p>
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#4E6347] leading-tight truncate mt-0.5">
-                        {loc.city}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 pl-1">
-                    <ArrowRight
-                      className={`h-3 w-3 transition-transform duration-200 ${
-                        isSelected
-                          ? "text-[#1E2E22] translate-x-0.5"
-                          : "text-[#788870] group-hover:text-[#1E2E22] group-hover:translate-x-0.5"
-                      }`}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </Container>
       </div>
     </section>
   );
