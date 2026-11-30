@@ -353,11 +353,16 @@ export default function Interactive3DGlobe({
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
-    // 5. High-Resolution Local Satellite Earth Textures
+    // 5. High-Resolution Local Satellite Earth Textures with cold-load fallback readiness
     const textureLoader = new THREE.TextureLoader();
     const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    let earthMatRef = null;
 
-    const dayMap = textureLoader.load("/assets/earth_atmos_2048.jpg");
+    const dayMap = textureLoader.load("/assets/earth_atmos_2048.jpg", () => {
+      if (earthMatRef) {
+        earthMatRef.uniforms.uMapReady.value = 1.0;
+      }
+    });
     dayMap.colorSpace = THREE.SRGBColorSpace;
     dayMap.anisotropy = maxAnisotropy;
 
@@ -384,7 +389,8 @@ export default function Interactive3DGlobe({
         uNormalMap: { value: normalMap },
         uSpecularMap: { value: specularMap },
         uCloudMap: { value: cloudMap },
-        uSunDir: { value: sunDirection }
+        uSunDir: { value: sunDirection },
+        uMapReady: { value: dayMap.image && dayMap.image.complete ? 1.0 : 0.0 }
       },
       vertexShader: `
         varying vec2 vUv;
@@ -416,6 +422,7 @@ export default function Interactive3DGlobe({
         uniform sampler2D uSpecularMap;
         uniform sampler2D uCloudMap;
         uniform vec3 uSunDir;
+        uniform float uMapReady;
 
         varying vec2 vUv;
         varying vec3 vPositionView;
@@ -424,7 +431,9 @@ export default function Interactive3DGlobe({
         varying vec3 vBitangentView;
 
         void main() {
-          vec3 dayRaw = texture2D(uDayMap, vUv).rgb;
+          vec3 dayTex = texture2D(uDayMap, vUv).rgb;
+          vec3 fallbackOcean = vec3(0.06, 0.25, 0.56);
+          vec3 dayRaw = mix(fallbackOcean, dayTex, uMapReady);
           vec3 nightRaw = texture2D(uLightsMap, vUv).rgb;
           vec3 mapN = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
           mapN.xy *= 1.15;
@@ -474,6 +483,10 @@ export default function Interactive3DGlobe({
         }
       `
     });
+    earthMatRef = earthMat;
+    if (dayMap.image && dayMap.image.complete) {
+      earthMat.uniforms.uMapReady.value = 1.0;
+    }
     const earthMesh = new THREE.Mesh(sphereGeo, earthMat);
     // Align texture Prime Meridian (lon 0) with mathematical coordinate Z+
     earthMesh.rotation.y = -Math.PI / 2;

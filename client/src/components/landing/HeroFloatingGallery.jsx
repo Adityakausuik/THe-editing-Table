@@ -282,6 +282,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
                 ref={(el) => (entranceCardsRef.current[idx] = el)}
                 className="w-full h-full rounded-[4px] overflow-hidden"
                 style={{
+                  backgroundColor: "#E4E1D8",
                   boxShadow: "0 18px 44px -8px rgba(18,28,19,0.38), 0 6px 16px rgba(18,28,19,0.18)",
                   willChange: "transform, opacity"
                 }}
@@ -292,7 +293,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
                   width={682}
                   height={1024}
                   loading="eager"
-                  decoding="async"
+                  decoding="sync"
                   draggable={false}
                   className="w-full h-full object-cover object-center"
                 />

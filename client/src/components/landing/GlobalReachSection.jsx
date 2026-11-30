@@ -199,6 +199,7 @@ export default function GlobalReachSection() {
 
   useEffect(() => {
     loadCmsData();
+    import("./Interactive3DGlobe.jsx").catch(() => {});
 
     const unsub = typeof subscribeToCmsChanges === "function"
       ? subscribeToCmsChanges((entity) => {
@@ -515,7 +516,7 @@ export default function GlobalReachSection() {
           continue;
         }
 
-        const ringMod = useAlternatingOrbit ? (i % 2 === 0 ? 1.05 : 0.89) : 1.0;
+        const ringMod = useAlternatingOrbit ? (i % 2 === 0 ? 1.06 : 0.85) : 1.0;
         const radiusScale = (0.76 + 0.24 * revealFactor) * ringMod;
 
         const baseAngle = startAngleRad + (i / count) * Math.PI * 2;
