@@ -201,11 +201,9 @@ export default function HeroGlobalExperience() {
   const experienceTrackRef = useRef(null);
   const stickyStageRef = useRef(null);
 
-  // Hero headline slots & video
-  const heroTopSlotRef = useRef(null);
-  const heroBottomSlotRef = useRef(null);
-  const heroTextTopRef = useRef(null);
-  const heroTextBottomRef = useRef(null);
+  // Hero headline slot & video
+  const heroHeadlineSlotRef = useRef(null);
+  const heroHeadlineTextRef = useRef(null);
   const heroVideoRef = useRef(null);
 
   // Photo refs
@@ -368,16 +366,11 @@ export default function HeroGlobalExperience() {
 
     const ctx = gsap.context(() => {
       // 1. Initial Page Load Animation for Hero
-      // Headline appears first on clean canvas
+      // Unified headline "You Shoot. We Edit." appears directly below collage
       gsap.fromTo(
-        heroTextTopRef.current,
-        { opacity: 0, y: -20 },
-        { opacity: 1, y: 0, duration: 0.75, delay: 0.1, ease: "power2.out" }
-      );
-      gsap.fromTo(
-        heroTextBottomRef.current,
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.75, delay: 0.22, ease: "power2.out" }
+        heroHeadlineTextRef.current,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.8, delay: 0.15, ease: "power2.out" }
       );
 
       // Center Video enters smoothly after text
@@ -414,8 +407,8 @@ export default function HeroGlobalExperience() {
       // PHASE A: Transition from Hero to Global Reach (0.12 -> 0.40)
       // ----------------------------------------------------
       masterTl.to(
-        [heroTopSlotRef.current, heroBottomSlotRef.current],
-        { opacity: 0, y: -45, ease: "power1.inOut" },
+        heroHeadlineSlotRef.current,
+        { opacity: 0, y: 35, ease: "power1.inOut" },
         0.14
       );
 
@@ -602,61 +595,46 @@ export default function HeroGlobalExperience() {
         {/* =========================================================================
             LAYER A: HERO SECTION (Headline & Center Video)
            ========================================================================= */}
-        {/* Top Headline Slot: "You Shoot" */}
+        {/* Unified Single-Line Headline directly below the complete collage */}
         <div
-          ref={heroTopSlotRef}
-          className="absolute left-0 right-0 w-full flex justify-center pointer-events-none z-10"
-          style={{
-            top: "50%",
-            transform: `translateY(calc(-50% - ${
-              viewportTier === "mobile" ? "105px" : viewportTier === "tablet" ? "145px" : "185px"
-            }))`
-          }}
-        >
-          <div
-            ref={heroTextTopRef}
-            className="w-full text-center"
-            style={{
-              fontFamily: "'Playfair Display', Georgia, serif",
-              fontStyle: "italic",
-              fontWeight: 500,
-              fontSize: viewportTier === "mobile" ? "clamp(2.7rem, 14vw, 4.4rem)" : "clamp(3.8rem, 11.5vw, 11rem)",
-              lineHeight: 0.92,
-              letterSpacing: "-0.015em",
-              color: "#18221a",
-              textShadow: "0 2px 14px rgba(0,0,0,0.06)"
-            }}
-          >
-            You Shoot
-          </div>
-        </div>
-
-        {/* Bottom Headline Slot: "We Edit" */}
-        <div
-          ref={heroBottomSlotRef}
+          ref={heroHeadlineSlotRef}
           className="absolute left-0 right-0 w-full flex justify-center pointer-events-none z-10"
           style={{
             top: "50%",
             transform: `translateY(calc(-50% + ${
-              viewportTier === "mobile" ? "100px" : viewportTier === "tablet" ? "140px" : "180px"
+              viewportTier === "mobile"
+                ? "140px"
+                : viewportTier === "tablet"
+                ? "185px"
+                : viewportTier === "laptop"
+                ? "235px"
+                : "275px"
             }))`
           }}
         >
           <div
-            ref={heroTextBottomRef}
-            className="w-full text-center"
+            ref={heroHeadlineTextRef}
+            className="w-full text-center px-4"
             style={{
               fontFamily: "'Playfair Display', Georgia, serif",
               fontStyle: "italic",
               fontWeight: 500,
-              fontSize: viewportTier === "mobile" ? "clamp(2.7rem, 14vw, 4.4rem)" : "clamp(3.8rem, 11.5vw, 11rem)",
-              lineHeight: 0.92,
+              fontSize:
+                viewportTier === "mobile"
+                  ? "clamp(1.55rem, 6.4vw, 2.15rem)"
+                  : viewportTier === "tablet"
+                  ? "clamp(2.2rem, 5.2vw, 3.4rem)"
+                  : viewportTier === "laptop"
+                  ? "clamp(2.7rem, 5.0vw, 4.4rem)"
+                  : "clamp(3.2rem, 5.5vw, 5.2rem)",
+              lineHeight: 1.05,
               letterSpacing: "-0.015em",
-              color: "#18221a",
-              textShadow: "0 2px 14px rgba(0,0,0,0.06)"
+              color: "#3f593b",
+              textShadow: "0 2px 14px rgba(35, 55, 33, 0.08)",
+              whiteSpace: "nowrap"
             }}
           >
-            We Edit
+            You Shoot. We Edit.
           </div>
         </div>
 

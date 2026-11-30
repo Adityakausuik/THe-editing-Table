@@ -74,7 +74,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   justify-content:center;
 }
 
-/* Giant Editorial Typography — "You Shoot" (top) / "We Edit" (bottom) */
+/* Unified Single-Line Editorial Typography — "You Shoot. We Edit." directly below collage */
 .hero-title-slot{
   position:absolute;
   left:0;right:0;width:100%;
@@ -83,14 +83,8 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   pointer-events:none;
   user-select:none;
   z-index:2;
-}
-.hero-title-slot-top{
   top:50%;
-  transform:translateY(calc(-50% - clamp(128px, 18vh, 205px)));
-}
-.hero-title-slot-bottom{
-  top:50%;
-  transform:translateY(calc(-50% + clamp(128px, 18vh, 205px)));
+  transform:translateY(calc(-50% + 275px));
 }
 
 .hero-title-line{
@@ -99,11 +93,13 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   font-family:'Playfair Display',Georgia,serif;
   font-style:italic;
   font-weight:500;
-  font-size:clamp(3.8rem,11.5vw,11.2rem);
-  line-height:0.92;
+  font-size:clamp(3.2rem,5.5vw,5.2rem);
+  line-height:1.05;
   letter-spacing:-0.015em;
-  color:#18221a;
-  text-shadow:0 2px 14px rgba(0,0,0,0.06);
+  color:#3f593b;
+  text-shadow:0 2px 14px rgba(35,55,33,0.08);
+  white-space:nowrap;
+  padding:0 16px;
 }
 
 /* Center Video Anchor — always 100% mathematically centered in stage */
@@ -262,18 +258,24 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width:1023px){
+@media (max-width:1360px){
+  .hero-title-slot{
+    transform:translateY(calc(-50% + 235px));
+  }
   .hero-title-line{
-    font-size:clamp(3.4rem,12vw,7.2rem);
+    font-size:clamp(2.7rem,5.0vw,4.4rem);
+  }
+}
+
+@media (max-width:1023px){
+  .hero-title-slot{
+    transform:translateY(calc(-50% + 185px));
+  }
+  .hero-title-line{
+    font-size:clamp(2.2rem,5.2vw,3.4rem);
   }
   .hero-center-video{
     width:clamp(250px,44vw,400px);
-  }
-  .hero-title-slot-top{
-    transform:translateY(calc(-50% - clamp(120px, 17vh, 180px)));
-  }
-  .hero-title-slot-bottom{
-    transform:translateY(calc(-50% + clamp(115px, 16.5vh, 175px)));
   }
 }
 
@@ -285,14 +287,11 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
     height:100svh;
     min-height:560px;
   }
+  .hero-title-slot{
+    transform:translateY(calc(-50% + 140px));
+  }
   .hero-title-line{
-    font-size:clamp(2.8rem,13.5vw,4.8rem);
-  }
-  .hero-title-slot-top{
-    transform:translateY(calc(-50% - clamp(95px, 15vh, 140px)));
-  }
-  .hero-title-slot-bottom{
-    transform:translateY(calc(-50% + clamp(90px, 14.5vh, 135px)));
+    font-size:clamp(1.55rem,6.4vw,2.15rem);
   }
   .hero-center-video{
     width:clamp(210px,58vw,280px);
@@ -301,7 +300,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 
 @media (max-width:360px){
   .hero-title-line{
-    font-size:clamp(2.7rem,14vw,3.6rem);
+    font-size:clamp(1.4rem,6.8vw,1.9rem);
   }
 }
 
@@ -422,32 +421,17 @@ export default function HeroSection() {
 
       <main className="hero">
         <div className="hero-stage">
-          {/* Top Line: "You Shoot" — appears first on page load */}
+          {/* Unified Single-Line Headline directly below the complete collage */}
           {!activeSlide && (
-            <div className="hero-title-slot hero-title-slot-top">
+            <div className="hero-title-slot">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: -24 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-                className="hero-title-line"
-                style={{ y: titleTopY, opacity: titleOpacity }}
-              >
-                You Shoot
-              </motion.div>
-            </div>
-          )}
-
-          {/* Bottom Line: "We Edit" — appears with slight delay on page load */}
-          {!activeSlide && (
-            <div className="hero-title-slot hero-title-slot-bottom">
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.75, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
                 className="hero-title-line"
                 style={{ y: titleBottomY, opacity: titleOpacity }}
               >
-                We Edit
+                You Shoot. We Edit.
               </motion.div>
             </div>
           )}
