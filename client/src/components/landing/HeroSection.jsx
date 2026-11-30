@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
-import HeroFloatingGallery from "./HeroFloatingGallery.jsx";
+import HeroFloatingGallery, { getHeroScrubDistance } from "./HeroFloatingGallery.jsx";
 import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -26,8 +26,9 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
   position:relative;
-  margin:0;
-  min-height:185svh;
+  z-index:1;
+  margin:0 0 calc(-1 * max(100svh,600px)) 0;
+  min-height:calc(148svh + max(100svh,600px));
   overflow-x:clip;
   color:#18221a;
   font-family:'Manrope',system-ui,sans-serif;
@@ -283,7 +284,8 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 
 @media (max-width:640px){
   .et-hero{
-    min-height:170svh;
+    min-height:calc(142svh + max(100svh,560px));
+    margin-bottom:calc(-1 * max(100svh,560px));
   }
   .hero{
     height:100svh;
@@ -307,7 +309,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 }
 
 @media (prefers-reduced-motion:reduce){
-  .et-hero{min-height:auto}
+  .et-hero{min-height:auto;margin-bottom:0}
   .hero{position:relative;height:auto;min-height:85svh}
   .animate-slide-rise,.animate-slide-fade{animation:none}
 }`;
@@ -394,9 +396,14 @@ export default function HeroSection() {
         scrollTrigger: {
           trigger: heroTrackRef.current,
           start: "top top",
-          end: "bottom bottom",
+          end: () => `+=${getHeroScrubDistance()}`,
           scrub: 0.85,
-          invalidateOnRefresh: true
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (heroVideoScrollRef.current) {
+              heroVideoScrollRef.current.style.pointerEvents = self.progress > 0.72 ? "none" : "auto";
+            }
+          }
         }
       });
 
@@ -407,8 +414,8 @@ export default function HeroSection() {
         heroTl.fromTo(
           heroHeadlineScrollRef.current,
           { y: 0, opacity: 1 },
-          { y: -26, opacity: 0, duration: 0.34, ease: "power1.inOut" },
-          0.48
+          { y: -26, opacity: 0, duration: 0.36, ease: "power1.inOut" },
+          0.42
         );
       }
 
@@ -416,8 +423,8 @@ export default function HeroSection() {
         heroTl.fromTo(
           heroVideoScrollRef.current,
           { scale: 1, opacity: 1 },
-          { scale: 0.90, opacity: 0, duration: 0.36, ease: "power1.inOut" },
-          0.50
+          { scale: 0.90, opacity: 0, duration: 0.44, ease: "power1.inOut" },
+          0.54
         );
       }
     }, heroTrackRef);

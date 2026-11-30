@@ -95,6 +95,15 @@ const HERO_SCATTER_FRAMES = [
   }
 ];
 
+export function getHeroScrubDistance() {
+  if (typeof window === "undefined") return 650;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const isMobile = w <= 640;
+  const stickyHeight = Math.max(h, isMobile ? 560 : 600);
+  return Math.round(stickyHeight * (isMobile ? 0.65 : 0.72));
+}
+
 export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrackRef }) {
   const containerRef = useRef(null);
   const scrollLayersRef = useRef([]);
@@ -183,7 +192,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
         scrollTrigger: {
           trigger: triggerTarget,
           start: "top top",
-          end: "bottom bottom",
+          end: () => `+=${getHeroScrubDistance()}`,
           scrub: 0.85,
           invalidateOnRefresh: true
         }
