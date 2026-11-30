@@ -621,8 +621,7 @@ export default function GlobalReachSection() {
       >
         {/* ================= 1. CENTERED EDITORIAL HEADER ================= */}
         <Container className="relative z-30 max-w-4xl mx-auto px-4 shrink-0">
-          <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
-            <span className="h-[1px] w-8 sm:w-16 md:w-24 bg-[#2C3E27]/40 shrink-0" aria-hidden="true" />
+          <div className="flex items-center justify-center">
             <h2 className="flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-3.5 text-center">
               <span className="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-[2.5rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
                 Global Reach &amp;
@@ -634,7 +633,6 @@ export default function GlobalReachSection() {
                 Collaborations
               </span>
             </h2>
-            <span className="h-[1px] w-8 sm:w-16 md:w-24 bg-[#2C3E27]/40 shrink-0" aria-hidden="true" />
           </div>
         </Container>
 
