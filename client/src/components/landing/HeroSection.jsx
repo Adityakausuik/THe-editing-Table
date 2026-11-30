@@ -27,23 +27,22 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   position:relative;
   margin:0;
   min-height:190svh;
-  color:#283C28;
+  color:#18221a;
   font-family:'Manrope',system-ui,sans-serif;
-  background-color:#d5e2d1;
+  background-color:#eae9e5;
 }
 .et-hero *,.et-hero *::before,.et-hero *::after{box-sizing:inherit}
 
-/* Raised plaster wall texture background with authentic light-green editorial tone */
+/* Authentic Light Grey Raised Plaster Wall Texture (matching user texture asset) */
 .hero-wall-bg{
   position:absolute;inset:0;
   background-size:cover;background-position:center;background-repeat:no-repeat;
-  opacity:0.65;
-  mix-blend-mode:luminosity;
+  opacity:0.92;
   z-index:0;
 }
 .hero-wall-tint{
   position:absolute;inset:0;
-  background:radial-gradient(ellipse 85% 75% at 50% 35%,rgba(226,238,222,0.85) 0%,rgba(210,226,206,0.92) 55%,rgba(196,215,192,0.95) 100%);
+  background:radial-gradient(ellipse 90% 80% at 50% 40%,rgba(255,255,255,0.45) 0%,rgba(240,239,235,0.2) 60%,rgba(215,214,208,0.38) 100%);
   pointer-events:none;
   z-index:1;
 }
@@ -103,8 +102,8 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   font-size:clamp(3.8rem,11.5vw,11.2rem);
   line-height:0.92;
   letter-spacing:-0.015em;
-  color:#293F2B;
-  text-shadow:0 2px 14px rgba(35,55,37,0.12);
+  color:#18221a;
+  text-shadow:0 2px 14px rgba(0,0,0,0.06);
 }
 
 /* Center Video Anchor — always 100% mathematically centered in stage */

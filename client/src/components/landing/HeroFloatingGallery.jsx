@@ -10,110 +10,89 @@ import heroPhoto05 from "../../assets/hero-collage/hero-05-shoes-cream.webp";
 import heroPhoto06 from "../../assets/hero-collage/hero-06-mist-silhouette.webp";
 
 /**
- * 6 Editorial Photographs reproduced with 1:1 fidelity to reference video
- * (https://opportunity.waltonfamilyfoundation.org) and reference image (media_1795975280248_39b1882b.jpg):
+ * 6 Editorial Photographs Matching the Exact Visual Composition of the Reference (Image 1: Walton Family Foundation):
  *
- * 1. Card 1 (couple meadow): Overlaps left edge of video
- * 2. Card 2 (bridesmaids candid): Tucked at upper-left behind Card 1
- * 3. Card 3 (bride holding shoe): Foreground lower-left overlapping video & Card 1 & letter 'W'
- * 4. Card 4 (gold silk bride): Overlaps right edge of video
- * 5. Card 5 (gold ceremony): Foreground lower-right overlapping video & Card 4 & letter 'E'
- * 6. Card 6 (mist silhouette): Peeking out behind Card 4 on far right
+ * 1. Mid-Left: Landscape photo (River bend position in reference)
+ * 2. Lower-Left Overlap: Wide landscape photo overlapping lower-left center video (Child writing position)
+ * 3. Far Lower-Left: Small square photo (Person in field position)
+ * 4. Lower-Right Overlap: Medium photo overlapping lower-right center video (Green house position)
+ * 5. Upper-Right: Small landscape photo (Street sign position)
+ * 6. Far Top-Right: Tiny accent photo (Top-right accent position)
  *
- * Multi-Stage Animation:
- * - Stage 1 & 2: Staggered 3D entrance from varied spatial origins onto resting collage
- * - Stage 3: Resting 3D collage tightly framing typography and centered video
- * - Stage 4 & 5: GSAP ScrollTrigger scrubbed 3D fanning & dispersion on scroll, 100% reversible
+ * Top-Left is completely open for the headline "You Shoot".
+ * All photos feature clean rectangular framing (0° tilt) and subtle depth shadows.
  */
 const HERO_SCATTER_FRAMES = [
   {
-    id: "hero-left-overlap",
+    id: "hero-mid-left",
     src: heroPhoto01,
     alt: "Bride and groom standing together in golden meadow",
-    desktop: { w: 160, h: 225, tx: -235, ty: 10 },
-    laptop: { w: 133, h: 187, tx: -196, ty: 8 },
-    tablet: { w: 102, h: 144, tx: -145, ty: 6 },
-    mobile: { w: 66, h: 93, tx: -94, ty: 4 },
-    entrance: { x: -45, y: -20, z: -80, scale: 0.88, rotZ: -3, rotY: 8, delay: 0.38 },
-    scroll3D: {
-      mid: { x: -65, y: -18, z: 60, rotY: 8, rotZ: -2.5, scale: 1.04, opacity: 1 },
-      end: { x: -160, y: -45, z: 120, rotY: 15, rotZ: -5, scale: 0.9, opacity: 0 }
-    },
-    zIdx: 6
-  },
-  {
-    id: "hero-top-left-small",
-    src: heroPhoto03,
-    alt: "Smiling bridesmaids candid moment",
-    desktop: { w: 118, h: 93, tx: -315, ty: -70 },
-    laptop: { w: 98, h: 77, tx: -262, ty: -58 },
-    tablet: { w: 75, h: 59, tx: -195, ty: -43 },
-    mobile: { w: 48, h: 38, tx: -126, ty: -28 },
-    entrance: { x: -40, y: -35, z: -120, scale: 0.82, rotZ: -4, rotY: 10, delay: 0.44 },
-    scroll3D: {
-      mid: { x: -65, y: -40, z: -40, rotY: 12, rotZ: -4, scale: 0.96, opacity: 1 },
-      end: { x: -140, y: -85, z: -80, rotY: 20, rotZ: -8, scale: 0.8, opacity: 0 }
-    },
+    desktop: { w: 168, h: 108, tx: -290, ty: 40 },
+    laptop: { w: 140, h: 90, tx: -240, ty: 33 },
+    tablet: { w: 105, h: 67, tx: -180, ty: 25 },
+    mobile: { w: 70, h: 45, tx: -122, ty: 17 },
+    entrance: { x: -55, y: 0, scale: 0.90, rotZ: 0, delay: 1.15 },
+    retract: { x: -60, y: 0, rotZ: 0, scale: 0.88, startProgress: 0.0, duration: 0.32 },
     zIdx: 4
   },
   {
-    id: "hero-lower-left-foreground",
+    id: "hero-lower-left-overlap",
     src: heroPhoto02,
     alt: "Bride holding decorated wedding shoe with radiant smile",
-    desktop: { w: 155, h: 188, tx: -110, ty: 135 },
-    laptop: { w: 129, h: 157, tx: -92, ty: 112 },
-    tablet: { w: 99, h: 120, tx: -68, ty: 84 },
-    mobile: { w: 64, h: 78, tx: -44, ty: 54 },
-    entrance: { x: -30, y: 45, z: 60, scale: 0.86, rotZ: 2.5, rotY: -6, delay: 0.52 },
-    scroll3D: {
-      mid: { x: -55, y: 55, z: 100, rotY: -8, rotZ: 3, scale: 1.08, opacity: 1 },
-      end: { x: -130, y: 125, z: 170, rotY: -16, rotZ: 6, scale: 0.92, opacity: 0 }
-    },
+    desktop: { w: 220, h: 135, tx: -130, ty: 125 },
+    laptop: { w: 183, h: 112, tx: -108, ty: 104 },
+    tablet: { w: 136, h: 84, tx: -80, ty: 78 },
+    mobile: { w: 92, h: 57, tx: -55, ty: 52 },
+    entrance: { x: -35, y: 45, scale: 0.90, rotZ: 0, delay: 1.35 },
+    retract: { x: -40, y: 50, rotZ: 0, scale: 0.88, startProgress: 0.12, duration: 0.32 },
     zIdx: 8
   },
   {
-    id: "hero-right-overlap",
-    src: heroPhoto04,
-    alt: "Warm editorial portrait in festive golden attire",
-    desktop: { w: 152, h: 210, tx: 315, ty: -8 },
-    laptop: { w: 126, h: 174, tx: 262, ty: -7 },
-    tablet: { w: 97, h: 134, tx: 195, ty: -5 },
-    mobile: { w: 62, h: 86, tx: 126, ty: -3 },
-    entrance: { x: 45, y: -20, z: -70, scale: 0.88, rotZ: 3, rotY: -8, delay: 0.40 },
-    scroll3D: {
-      mid: { x: 65, y: -15, z: 60, rotY: -8, rotZ: 2.5, scale: 1.04, opacity: 1 },
-      end: { x: 160, y: -38, z: 120, rotY: -15, rotZ: 5, scale: 0.9, opacity: 0 }
-    },
-    zIdx: 6
-  },
-  {
-    id: "hero-lower-right-foreground",
-    src: heroPhoto05,
-    alt: "Bridesmaids joyful traditional wedding celebration",
-    desktop: { w: 166, h: 172, tx: 240, ty: 135 },
-    laptop: { w: 138, h: 143, tx: 200, ty: 112 },
-    tablet: { w: 106, h: 110, tx: 148, ty: 84 },
-    mobile: { w: 68, h: 71, tx: 96, ty: 54 },
-    entrance: { x: 35, y: 45, z: 60, scale: 0.86, rotZ: -2.5, rotY: 6, delay: 0.56 },
-    scroll3D: {
-      mid: { x: 55, y: 55, z: 100, rotY: 8, rotZ: -3, scale: 1.08, opacity: 1 },
-      end: { x: 130, y: 125, z: 170, rotY: 16, rotZ: -6, scale: 0.92, opacity: 0 }
-    },
-    zIdx: 8
-  },
-  {
-    id: "hero-top-right-accent",
+    id: "hero-far-lower-left",
     src: heroPhoto06,
     alt: "Romantic wedding couple silhouette beside serene water",
-    desktop: { w: 65, h: 56, tx: 415, ty: 18 },
-    laptop: { w: 54, h: 47, tx: 345, ty: 15 },
-    tablet: { w: 41, h: 36, tx: 256, ty: 11 },
-    mobile: { w: 27, h: 23, tx: 166, ty: 7 },
-    entrance: { x: 30, y: -20, z: -100, scale: 0.80, rotZ: 3, rotY: -10, delay: 0.48 },
-    scroll3D: {
-      mid: { x: 65, y: -28, z: -30, rotY: -10, rotZ: 4, scale: 0.96, opacity: 1 },
-      end: { x: 140, y: -60, z: -60, rotY: -18, rotZ: 8, scale: 0.8, opacity: 0 }
-    },
+    desktop: { w: 80, h: 80, tx: -410, ty: 175 },
+    laptop: { w: 66, h: 66, tx: -340, ty: 145 },
+    tablet: { w: 50, h: 50, tx: -254, ty: 108 },
+    mobile: { w: 34, h: 34, tx: -172, ty: 74 },
+    entrance: { x: -45, y: 35, scale: 0.85, rotZ: 0, delay: 1.55 },
+    retract: { x: -50, y: 40, rotZ: 0, scale: 0.82, startProgress: 0.24, duration: 0.32 },
+    zIdx: 4
+  },
+  {
+    id: "hero-lower-right-overlap",
+    src: heroPhoto05,
+    alt: "Bridesmaids joyful traditional wedding celebration",
+    desktop: { w: 180, h: 165, tx: 195, ty: 120 },
+    laptop: { w: 150, h: 137, tx: 162, ty: 100 },
+    tablet: { w: 112, h: 102, tx: 121, ty: 74 },
+    mobile: { w: 76, h: 69, tx: 82, ty: 50 },
+    entrance: { x: 35, y: 45, scale: 0.90, rotZ: 0, delay: 1.75 },
+    retract: { x: 40, y: 50, rotZ: 0, scale: 0.88, startProgress: 0.38, duration: 0.32 },
+    zIdx: 8
+  },
+  {
+    id: "hero-upper-right",
+    src: heroPhoto03,
+    alt: "Smiling bridesmaids candid moment",
+    desktop: { w: 115, h: 82, tx: 300, ty: -95 },
+    laptop: { w: 96, h: 68, tx: 250, ty: -79 },
+    tablet: { w: 71, h: 51, tx: 186, ty: -59 },
+    mobile: { w: 48, h: 34, tx: 126, ty: -40 },
+    entrance: { x: 45, y: -30, scale: 0.88, rotZ: 0, delay: 1.95 },
+    retract: { x: 50, y: -35, rotZ: 0, scale: 0.85, startProgress: 0.48, duration: 0.32 },
+    zIdx: 4
+  },
+  {
+    id: "hero-far-top-right",
+    src: heroPhoto04,
+    alt: "Warm editorial portrait in festive golden attire",
+    desktop: { w: 52, h: 42, tx: 410, ty: -170 },
+    laptop: { w: 43, h: 35, tx: 340, ty: -141 },
+    tablet: { w: 32, h: 26, tx: 254, ty: -105 },
+    mobile: { w: 22, h: 18, tx: 172, ty: -71 },
+    entrance: { x: 35, y: -30, scale: 0.80, rotZ: 0, delay: 2.15 },
+    retract: { x: 40, y: -35, rotZ: 0, scale: 0.80, startProgress: 0.58, duration: 0.32 },
     zIdx: 4
   }
 ];
@@ -145,40 +124,40 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      // 1. Initial Page Load Animation (Staggered 3D Entrance)
+      // 1. Initial Page Load Animation: Reveal photos ONE BY ONE AFTER the headline
       entranceCardsRef.current.forEach((el, idx) => {
         if (!el) return;
         const frame = HERO_SCATTER_FRAMES[idx];
         const ent = frame.entrance;
 
         if (isReducedMotion) {
-          gsap.set(el, { opacity: 1, scale: 1, x: 0, y: 0, rotation: 0 });
+          gsap.set(el, { opacity: 1, scale: 1, x: 0, y: 0, rotationZ: 0 });
           return;
         }
 
-        gsap.fromTo(
-          el,
-          {
-            opacity: 0,
-            scale: ent.scale,
-            x: ent.x * pathMultiplier,
-            y: ent.y * pathMultiplier,
-            rotationZ: ent.rotZ
-          },
-          {
-            opacity: 1,
-            scale: 1,
-            x: 0,
-            y: 0,
-            rotationZ: 0,
-            duration: 0.85,
-            delay: ent.delay,
-            ease: "power2.out"
-          }
-        );
+        // Start hidden with initial offset
+        gsap.set(el, {
+          opacity: 0,
+          scale: ent.scale,
+          x: ent.x * pathMultiplier,
+          y: ent.y * pathMultiplier,
+          rotationZ: ent.rotZ
+        });
+
+        // Staggered smooth entrance glide into resting position
+        gsap.to(el, {
+          opacity: 1,
+          scale: 1,
+          x: 0,
+          y: 0,
+          rotationZ: 0,
+          duration: 0.75,
+          delay: ent.delay,
+          ease: "power2.out"
+        });
       });
 
-      // 2. Scroll-Driven 3D Scrub Timeline via ScrollTrigger
+      // 2. Scroll-Controlled Retraction & Restoration via ScrollTrigger scrub
       const triggerTarget = heroTrackRef?.current || containerRef.current.closest(".et-hero") || window;
 
       const scrubTimeline = gsap.timeline({
@@ -192,49 +171,24 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
       });
 
       if (!isReducedMotion) {
-        // Phase 1 (0 to 50%): 3D fanning outward and perspective expansion
+        // As user scrolls down, photos progressively retract along their reverse entrance trajectories
         scrollLayersRef.current.forEach((layer, idx) => {
           if (!layer) return;
           const frame = HERO_SCATTER_FRAMES[idx];
-          const mid = frame.scroll3D.mid;
+          const ret = frame.retract;
 
           scrubTimeline.to(
             layer,
             {
-              x: mid.x * pathMultiplier,
-              y: mid.y * pathMultiplier,
-              z: mid.z * pathMultiplier,
-              rotationY: mid.rotY,
-              rotationZ: mid.rotZ,
-              scale: mid.scale,
-              opacity: mid.opacity,
-              duration: 0.5,
-              ease: "none"
+              x: ret.x * pathMultiplier,
+              y: ret.y * pathMultiplier,
+              rotationZ: ret.rotZ,
+              scale: ret.scale,
+              opacity: 0,
+              duration: ret.duration,
+              ease: "power1.inOut"
             },
-            0
-          );
-        });
-
-        // Phase 2 (50% to 100%): Graceful peripheral dispersion & section transition
-        scrollLayersRef.current.forEach((layer, idx) => {
-          if (!layer) return;
-          const frame = HERO_SCATTER_FRAMES[idx];
-          const end = frame.scroll3D.end;
-
-          scrubTimeline.to(
-            layer,
-            {
-              x: end.x * pathMultiplier,
-              y: end.y * pathMultiplier,
-              z: end.z * pathMultiplier,
-              rotationY: end.rotY,
-              rotationZ: end.rotZ,
-              scale: end.scale,
-              opacity: end.opacity,
-              duration: 0.5,
-              ease: "power1.in"
-            },
-            0.5
+            ret.startProgress
           );
         });
       }
@@ -266,7 +220,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
             : frame.desktop;
 
         return (
-          /* Layer 1: Pure CSS Layout Anchor (locked to 50% 50% + exact offset) */
+          /* Layer 1: Fixed CSS Anchor (locked to 50% 50% + exact offset) */
           <div
             key={frame.id}
             className="hero-scatter-card-anchor"
@@ -283,7 +237,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
               pointerEvents: "none"
             }}
           >
-            {/* Layer 2: Scroll-Driven 3D Container (driven by GSAP ScrollTrigger scrub) */}
+            {/* Layer 2: Scroll-Driven Retract/Restore Container (driven by GSAP ScrollTrigger scrub) */}
             <div
               ref={(el) => (scrollLayersRef.current[idx] = el)}
               className="w-full h-full"
@@ -293,7 +247,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
                 willChange: "transform, opacity"
               }}
             >
-              {/* Layer 3: Initial Entrance Card (animated once on page load) */}
+              {/* Layer 3: Sequential Entrance Card (animated once on page load after text) */}
               <div
                 ref={(el) => (entranceCardsRef.current[idx] = el)}
                 className="w-full h-full rounded-[4px] overflow-hidden"
