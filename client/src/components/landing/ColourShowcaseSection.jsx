@@ -1,8 +1,7 @@
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronLeft, ChevronRight, Maximize2, Sparkles, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Container from "../ui/Container.jsx";
-import SectionHeading from "../ui/SectionHeading.jsx";
 
 // Import exact uploaded showcase images
 import champagnePeachPhoto from "../../assets/colour-showcase/colour-grade-champagne-peach.jpg";
@@ -56,17 +55,14 @@ const SHOWCASE_ITEMS = [
 export default function ColourShowcaseSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [activeModalItem, setActiveModalItem] = useState(null);
-  const [direction, setDirection] = useState(1);
 
   const activeItem = SHOWCASE_ITEMS[currentIndex];
 
   const handlePrev = useCallback(() => {
-    setDirection(-1);
     setCurrentIndex((prev) => (prev === 0 ? SHOWCASE_ITEMS.length - 1 : prev - 1));
   }, []);
 
   const handleNext = useCallback(() => {
-    setDirection(1);
     setCurrentIndex((prev) => (prev === SHOWCASE_ITEMS.length - 1 ? 0 : prev + 1));
   }, []);
 
@@ -91,48 +87,27 @@ export default function ColourShowcaseSection() {
       aria-label="Color Grading & Colour Showcase"
       className="py-20 sm:py-28 lg:py-32 bg-[#FAF8F5] text-[#263D2D] relative overflow-hidden border-b border-sage-border/80"
     >
-      <Container className="space-y-12 sm:space-y-16">
-        {/* Header matching site's luxury editorial typography */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-sage-border/80">
-          <SectionHeading
-            align="left"
-            label="COLOR SCIENCE & SIGNATURE GRADING"
-            title="Mastering Mood, Depth & Signature Color"
-            text="Every visual story carries its own emotional language. From deep 35mm velvet saturation to luminous pastel daylight and royal ceremonial warmth, explore our bespoke color science tailored for premiere filmmakers."
-          />
-
-          {/* Carousel Arrows */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous color grade showcase"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#263D2D]/20 bg-white text-[#263D2D] transition-all duration-300 hover:bg-[#263D2D] hover:text-white shadow-xs cursor-pointer"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <span className="text-xs font-semibold tracking-wider text-sage-muted font-sans select-none px-1">
-              0{currentIndex + 1} / 0{SHOWCASE_ITEMS.length}
+      <Container className="space-y-8 sm:space-y-12">
+        {/* Eyebrow Label & Quick Style Filter Pills */}
+        <div className="space-y-4">
+          <m.div
+            className="text-center sm:text-left"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#78866A]">
+              COLOR SCIENCE &amp; SIGNATURE GRADING
             </span>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next color grade showcase"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#263D2D]/20 bg-white text-[#263D2D] transition-all duration-300 hover:bg-[#263D2D] hover:text-white shadow-xs cursor-pointer"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
+          </m.div>
 
-        {/* Quick Style Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
           {SHOWCASE_ITEMS.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               onClick={() => {
-                setDirection(idx > currentIndex ? 1 : -1);
                 setCurrentIndex(idx);
               }}
               className={`filter-pill text-xs sm:text-[13px] px-4 py-1.5 transition-all duration-300 cursor-pointer ${
@@ -143,6 +118,7 @@ export default function ColourShowcaseSection() {
               {item.title}
             </button>
           ))}
+          </div>
         </div>
 
         {/* Featured Showcase Stage (Faithfully reproducing the reference layout) */}
@@ -333,7 +309,7 @@ export default function ColourShowcaseSection() {
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 block mb-1">
                       Client Review
                     </span>
-                    <p className="italic">"{activeModalItem.editorialNote.slice(0, 220)}..."</p>
+                    <p className="italic">&ldquo;{activeModalItem.editorialNote.slice(0, 220)}...&rdquo;</p>
                   </div>
                 </div>
               </div>
