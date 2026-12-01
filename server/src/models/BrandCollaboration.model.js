@@ -9,6 +9,7 @@ const brandCollaborationSchema = new Schema(
     clientName: { type: String, default: "", trim: true },
     clientPhoto: { type: String, default: "", trim: true },
     country: { type: String, default: "", trim: true },
+    countryCode: { type: String, default: "", trim: true, uppercase: true },
     city: { type: String, default: "", trim: true },
     latitude: { type: Number, default: null },
     longitude: { type: Number, default: null },
@@ -21,7 +22,9 @@ const brandCollaborationSchema = new Schema(
     coverImage: { type: String, default: "" },
     gallery: [{ type: String }],
     videoUrl: { type: String, default: "" },
+    collaborationDate: { type: String, default: "", trim: true },
     projectDate: { type: String, default: "2026" },
+    isDemo: { type: Boolean, default: false, index: true },
     featured: { type: Boolean, default: false, index: true },
     published: { type: Boolean, default: true, index: true },
     displayOrder: { type: Number, default: 0 }

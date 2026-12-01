@@ -57,6 +57,7 @@ export const ALLOWED_MODULE_FOLDERS = [
   "portfolio",
   "weddings",
   "brands",
+  "clients",
   "blogs",
   "team",
   "hero",

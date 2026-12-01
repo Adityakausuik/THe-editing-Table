@@ -19,7 +19,9 @@ import {
   createUser,
   deleteUser,
   getGlobalReachSettings,
-  updateGlobalReachSettings
+  updateGlobalReachSettings,
+  seedCollaborationsDemo,
+  clearCollaborationsDemo
 } from "../controllers/cms.controller.js";
 import {
   getPublicAboutMe,
@@ -55,12 +57,18 @@ registerModuleRoutes("services", servicesCMS);
 registerModuleRoutes("portfolio", portfolioCMS);
 
 // Global Reach Countries & Marquee (must precede generic /collaborations/:id)
+router.get("/collaborations/global-reach/admin", authenticate, requireMinimumRole("editor"), getGlobalReachSettings);
 router.get("/collaborations/global-reach", getGlobalReachSettings);
 router.put("/collaborations/global-reach", authenticate, requireMinimumRole("admin"), updateGlobalReachSettings);
 router.post("/collaborations/global-reach", authenticate, requireMinimumRole("admin"), updateGlobalReachSettings);
+router.get("/global-reach/admin", authenticate, requireMinimumRole("editor"), getGlobalReachSettings);
 router.get("/global-reach", getGlobalReachSettings);
 router.put("/global-reach", authenticate, requireMinimumRole("admin"), updateGlobalReachSettings);
 router.post("/global-reach", authenticate, requireMinimumRole("admin"), updateGlobalReachSettings);
+
+// Admin-only Demo Seeding & Safe Removal (must precede generic /collaborations/:id)
+router.post("/collaborations/demo/seed", authenticate, requireMinimumRole("admin"), seedCollaborationsDemo);
+router.delete("/collaborations/demo", authenticate, requireMinimumRole("admin"), clearCollaborationsDemo);
 
 registerModuleRoutes("collaborations", collaborationsCMS);
 registerModuleRoutes("blog", blogCMS);

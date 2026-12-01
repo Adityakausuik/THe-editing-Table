@@ -10,7 +10,7 @@ import AuditLog from "../models/AuditLog.model.js";
 import User from "../models/User.model.js";
 import { deleteUnreferencedMedia, extractMediaPaths } from "../utils/mediaCleanup.js";
 import { env } from "../config/env.js";
-import { isPostgresSelected } from "../config/databaseMode.js";
+import { clearGlobalReachDemoData, seedGlobalReachDemoData } from "../utils/globalReachDemoSeed.js";
 import {
   listAllPostgresSiteSettings,
   listPostgresCmsAuditLogs,
@@ -44,6 +44,38 @@ async function ensureEntitySchema(entityName) {
 
 function isDbConnected() {
   return true;
+}
+
+const COUNTRY_NAME_TO_ISO = {
+  "india": "IN",
+  "united arab emirates": "AE",
+  "uae": "AE",
+  "australia": "AU",
+  "united states": "US",
+  "united states of america": "US",
+  "usa": "US",
+  "united kingdom": "GB",
+  "uk": "GB",
+  "england": "GB",
+  "great britain": "GB",
+  "switzerland": "CH",
+  "canada": "CA",
+  "france": "FR",
+  "italy": "IT",
+  "japan": "JP",
+  "monaco": "MC",
+  "germany": "DE",
+  "singapore": "SG",
+  "spain": "ES",
+  "netherlands": "NL",
+  "new zealand": "NZ"
+};
+
+function normalizeIsoCountryCode(rawCode, rawCountry) {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(code)) return code === "UK" ? "GB" : code;
+  const key = String(rawCountry || "").trim().toLowerCase();
+  return COUNTRY_NAME_TO_ISO[key] || "";
 }
 
 const ENTITY_CONFIG = {
@@ -81,14 +113,24 @@ const ENTITY_CONFIG = {
     publishField: "published",
     normalizePayload(payload = {}) {
       const next = { ...payload };
-      if (next.active !== undefined && next.published === undefined) next.published = Boolean(next.active);
+      if (next.active !== undefined) next.published = Boolean(next.active);
       if (next.order !== undefined && next.displayOrder === undefined) next.displayOrder = Number(next.order);
+      if (next.displayOrder !== undefined && next.displayOrder !== null && next.displayOrder !== "") {
+        const parsedOrder = Number(next.displayOrder);
+        if (!Number.isFinite(parsedOrder)) {
+          throw new Error("Display order must be a valid number.");
+        }
+        next.displayOrder = Math.trunc(parsedOrder);
+      }
       if (!next.brandName && next.companyName) next.brandName = next.companyName;
       if (!next.brandName && next.clientName) next.brandName = next.clientName;
       if (!next.title && (next.brandName || next.clientName)) next.title = next.brandName || next.clientName;
       if (!next.brandName && next.title) next.brandName = next.title;
       if (!next.brandLogo && (next.logo || next.companyLogo)) {
         next.brandLogo = next.logo || next.companyLogo;
+      }
+      if (next.coverImage === undefined && next.portfolioThumbnail !== undefined) {
+        next.coverImage = next.portfolioThumbnail;
       }
       if (!next.coverImage && (next.heroImage || next.brandLogo)) {
         next.coverImage = next.heroImage || next.brandLogo || "";
@@ -105,11 +147,24 @@ const ENTITY_CONFIG = {
         next.testimonial = String(next.testimonial || "").trim();
       }
       if (next.rating !== undefined) {
-        const rawRating = next.rating === "" || next.rating === null ? null : Number(next.rating);
-        next.rating =
-          Number.isFinite(rawRating) && rawRating > 0
-            ? Math.min(5, Math.round(rawRating * 10) / 10)
-            : null;
+        if (next.rating === "" || next.rating === null) {
+          next.rating = null;
+        } else {
+          const rawRating = Number(next.rating);
+          if (!Number.isFinite(rawRating) || rawRating < 0 || rawRating > 5) {
+            throw new Error("Client rating must be between 0 and 5.");
+          }
+          next.rating = rawRating > 0 ? Math.round(rawRating * 10) / 10 : null;
+        }
+      }
+      const rawDate = next.collaborationDate ?? next.startDate ?? next.projectDate;
+      if (rawDate !== undefined) {
+        const cleanDate = String(rawDate || "").trim();
+        next.collaborationDate = cleanDate;
+        next.projectDate = cleanDate || "2026";
+      }
+      if (next.isDemo !== undefined) {
+        next.isDemo = Boolean(next.isDemo);
       }
       if (next.shortDescription === undefined) next.shortDescription = next.description || "";
       if (next.fullDescription === undefined) {
@@ -119,22 +174,43 @@ const ENTITY_CONFIG = {
         next.category = "Production Partner";
       }
       if (next.country !== undefined) next.country = String(next.country || "").trim();
+      if (next.countryCode !== undefined || next.country !== undefined) {
+        const resolvedCode = normalizeIsoCountryCode(next.countryCode, next.country);
+        if (next.countryCode && !/^[A-Za-z]{2}$/.test(String(next.countryCode).trim())) {
+          throw new Error("Country ISO code must be a valid 2-letter ISO code.");
+        }
+        next.countryCode = resolvedCode;
+      }
       if (next.city !== undefined) next.city = String(next.city || "").trim();
 
       const rawLat = next.latitude !== undefined ? next.latitude : next.lat;
       if (rawLat !== undefined) {
-        const parsedLat = rawLat === "" || rawLat === null ? null : Number(rawLat);
-        next.latitude = Number.isFinite(parsedLat) ? parsedLat : null;
+        if (rawLat === "" || rawLat === null) {
+          next.latitude = null;
+        } else {
+          const parsedLat = Number(rawLat);
+          if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90) {
+            throw new Error("Latitude must be between -90 and 90.");
+          }
+          next.latitude = parsedLat;
+        }
       }
 
       const rawLon = next.longitude !== undefined ? next.longitude : (next.lon !== undefined ? next.lon : next.lng);
       if (rawLon !== undefined) {
-        const parsedLon = rawLon === "" || rawLon === null ? null : Number(rawLon);
-        next.longitude = Number.isFinite(parsedLon) ? parsedLon : null;
+        if (rawLon === "" || rawLon === null) {
+          next.longitude = null;
+        } else {
+          const parsedLon = Number(rawLon);
+          if (!Number.isFinite(parsedLon) || parsedLon < -180 || parsedLon > 180) {
+            throw new Error("Longitude must be between -180 and 180.");
+          }
+          next.longitude = parsedLon;
+        }
       }
 
-      if (!next.slug && (next.title || next.brandName)) {
-        next.slug = slugify(next.title || next.brandName);
+      if (!next.slug && (next.title || next.brandName || next.clientName)) {
+        next.slug = slugify(next.title || next.brandName || next.clientName);
       }
       delete next.active;
       delete next.order;
@@ -146,6 +222,8 @@ const ENTITY_CONFIG = {
       delete next.photo;
       delete next.avatar;
       delete next.feedback;
+      delete next.portfolioThumbnail;
+      delete next.startDate;
       delete next.lat;
       delete next.lon;
       delete next.lng;
@@ -307,20 +385,27 @@ function normalizeDocForClient(doc, entityName) {
   if (entityName === "BrandCollaboration") {
     item.active = item.published !== false;
     item.published = item.active;
-    item.order = item.displayOrder ?? 0;
+    item.displayOrder = item.displayOrder ?? 0;
+    item.order = item.displayOrder;
     item.companyName = item.brandName || "";
     item.clientName = item.clientName || "";
     item.clientPhoto = item.clientPhoto || "";
     item.heroImage = item.heroImage || item.coverImage || "";
+    item.coverImage = item.coverImage || item.heroImage || "";
+    item.portfolioThumbnail = item.coverImage;
     item.logo = item.logo || item.brandLogo || "";
     item.brandLogo = item.brandLogo || item.logo || "";
     item.companyLogo = item.brandLogo;
     item.country = item.country || "";
+    item.countryCode = normalizeIsoCountryCode(item.countryCode, item.country);
     item.city = item.city || "";
     item.latitude = item.latitude ?? null;
     item.longitude = item.longitude ?? null;
     item.lat = item.latitude;
     item.lon = item.longitude;
+    item.collaborationDate = item.collaborationDate || (item.projectDate && item.projectDate !== "2026" ? item.projectDate : "");
+    item.projectDate = item.projectDate || item.collaborationDate || "";
+    item.isDemo = Boolean(item.isDemo);
     item.testimonial = item.testimonial || "";
     item.feedback = item.testimonial || item.shortDescription || item.description || "";
     item.rating =
@@ -759,11 +844,12 @@ function createCRUDActions(Model, entityName) {
           const defaults = entityName === "Service" ? DEFAULT_AUTHENTIC_SERVICES :
             entityName === "TeamMember" ? DEFAULT_AUTHENTIC_TEAM :
             entityName === "PortfolioItem" ? DEFAULT_AUTHENTIC_PORTFOLIO :
-            entityName === "BrandCollaboration" ? DEFAULT_AUTHENTIC_COLLABORATIONS :
             entityName === "BlogPost" ? DEFAULT_AUTHENTIC_BLOGS : [];
           const payload = {
             success: true,
-            message: `${entityName} records retrieved (default fallback)`,
+            message: entityName === "BrandCollaboration"
+              ? `${entityName} records retrieved successfully`
+              : `${entityName} records retrieved (default fallback)`,
             data: defaults.map((d) => normalizeDocForClient(d, entityName))
           };
           if (isDefaultList) {
@@ -838,11 +924,12 @@ function createCRUDActions(Model, entityName) {
           const defaults = entityName === "Service" ? DEFAULT_AUTHENTIC_SERVICES :
             entityName === "TeamMember" ? DEFAULT_AUTHENTIC_TEAM :
             entityName === "PortfolioItem" ? DEFAULT_AUTHENTIC_PORTFOLIO :
-            entityName === "BrandCollaboration" ? DEFAULT_AUTHENTIC_COLLABORATIONS :
             entityName === "BlogPost" ? DEFAULT_AUTHENTIC_BLOGS : [];
           return res.json({
             success: true,
-            message: `${entityName} admin records retrieved (default fallback)`,
+            message: entityName === "BrandCollaboration"
+              ? `${entityName} admin records retrieved successfully`
+              : `${entityName} admin records retrieved (default fallback)`,
             data: defaults.map((d) => normalizeDocForClient(d, entityName))
           });
         }
@@ -977,8 +1064,18 @@ function createCRUDActions(Model, entityName) {
           await ensureEntitySchema(entityName);
           const existing = await getPostgresCmsRecord(Model, id);
           if (!existing) return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
+          if (payload.slug && Model.schema.paths.slug && payload.slug !== existing.slug) {
+            const clash = await getPostgresCmsRecord(Model, payload.slug);
+            if (clash && String(clash._id) !== String(id)) {
+              payload.slug = `${payload.slug}-${Date.now().toString(36).slice(-4)}`;
+            }
+          }
           const validated = await validatePostgresUpdate(Model, existing, payload);
           const item = await updatePostgresCmsRecord(Model, id, validated);
+          const oldFiles = extractMediaPaths(existing);
+          const newFiles = extractMediaPaths(item);
+          const removedFiles = oldFiles.filter((file) => !newFiles.includes(file));
+          if (removedFiles.length) await deleteUnreferencedMedia(removedFiles).catch(() => {});
           await invalidateCmsCache(entityName);
           await logAudit(req.user, `UPDATE_${entityName.toUpperCase()}`, entityName, item._id, payload);
           return res.json({ success: true, message: `${entityName} updated successfully`, data: normalizeDocForClient(item, entityName) });
@@ -1112,6 +1209,8 @@ function createCRUDActions(Model, entityName) {
         if (usesPostgres()) {
           const deleted = await deletePostgresCmsRecord(Model, id);
           if (!deleted) return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
+          const files = extractMediaPaths(deleted);
+          if (files.length) await deleteUnreferencedMedia(files).catch(() => {});
           await invalidateCmsCache(entityName);
           await logAudit(req.user, `DELETE_${entityName.toUpperCase()}`, entityName, id);
           return res.json({ success: true, message: `${entityName} deleted successfully`, data: { id } });
@@ -1142,6 +1241,8 @@ function createCRUDActions(Model, entityName) {
         if (usesPostgres()) {
           const result = await bulkDeletePostgresCmsRecords(Model, validIds.map(String));
           if (!result) return res.status(404).json({ success: false, message: "One or more records no longer exist.", data: null });
+          const files = (result.items || []).flatMap(extractMediaPaths);
+          if (files.length) await deleteUnreferencedMedia(files).catch(() => {});
           await invalidateCmsCache(entityName);
           await logAudit(req.user, `BULK_DELETE_${entityName.toUpperCase()}`, entityName, "bulk", { count: result.deletedCount });
           return res.json({ success: true, message: `Selected ${entityName} items deleted successfully`, data: { deletedCount: result.deletedCount } });
@@ -1541,32 +1642,29 @@ export async function getGlobalReachSettings(req, res) {
   try {
     const postgres = usesPostgres();
 
-
-    let globalReach = null;
+    let persisted = null;
     if (postgres) {
       const settings = await listPostgresSiteSettings(["globalReach"]);
-      if (settings?.[0]?.value) globalReach = settings[0].value;
+      if (settings?.[0]?.value && typeof settings[0].value === "object") persisted = settings[0].value;
     } else if (isDbConnected()) {
       const setting = await SiteSetting.findOne({ key: "globalReach" });
-      if (setting?.value) globalReach = setting.value;
+      if (setting?.value && typeof setting.value === "object") persisted = setting.value;
     }
 
-    if (!globalReach || typeof globalReach !== "object") {
-      globalReach = { ...DEFAULT_AUTHENTIC_SETTINGS.globalReach };
-    }
+    const globalReach = persisted
+      ? {
+          ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
+          ...persisted,
+          locations: Array.isArray(persisted.locations)
+            ? persisted.locations
+            : DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations,
+          countries: Array.isArray(persisted.countries)
+            ? persisted.countries
+            : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries
+        }
+      : { ...DEFAULT_AUTHENTIC_SETTINGS.globalReach };
 
-    globalReach = {
-      ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
-      ...globalReach,
-      locations: Array.isArray(globalReach.locations) && globalReach.locations.length > 0
-        ? globalReach.locations
-        : DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations,
-      countries: Array.isArray(globalReach.countries) && globalReach.countries.length > 0
-        ? globalReach.countries
-        : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries
-    };
-
-    const isAdmin = Boolean(req.user && ["admin", "superadmin"].includes(req.user.role));
+    const isAdmin = Boolean(req.user && ["editor", "admin", "superadmin"].includes(req.user.role));
     if (!isAdmin) {
       const activeCountries = (globalReach.countries || [])
         .filter((c) => c.active !== false)
@@ -1612,7 +1710,80 @@ export async function updateGlobalReachSettings(req, res) {
     if (!postgres && !await requireDb(res)) return;
 
     const body = req.body || {};
-    const existing = DEFAULT_AUTHENTIC_SETTINGS.globalReach;
+    let currentPersisted = null;
+    if (postgres) {
+      const rows = await listPostgresSiteSettings(["globalReach"]);
+      if (rows?.[0]?.value && typeof rows[0].value === "object") currentPersisted = rows[0].value;
+    } else {
+      const setting = await SiteSetting.findOne({ key: "globalReach" });
+      if (setting?.value && typeof setting.value === "object") currentPersisted = setting.value;
+    }
+
+    const existing = {
+      ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
+      ...(currentPersisted || {})
+    };
+
+    let normalizedLocations = Array.isArray(existing.locations)
+      ? existing.locations
+      : DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations;
+    if (Array.isArray(body.locations)) {
+      normalizedLocations = body.locations.map((loc, idx) => {
+        const lat = loc.lat === "" || loc.lat === null || loc.lat === undefined ? 0 : Number(loc.lat);
+        const lon = loc.lon === "" || loc.lon === null || loc.lon === undefined ? 0 : Number(loc.lon);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+          throw new Error(`Invalid latitude for ${loc.country || loc.city || `location #${idx + 1}`}.`);
+        }
+        if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
+          throw new Error(`Invalid longitude for ${loc.country || loc.city || `location #${idx + 1}`}.`);
+        }
+        const countryCode = normalizeIsoCountryCode(loc.countryCode, loc.country);
+        return {
+          id: String(loc.id || `loc-${idx + 1}`),
+          country: String(loc.country || "").trim(),
+          city: String(loc.city || "").trim(),
+          label: String(loc.label || `${loc.city || ""}, ${loc.country || ""}`).replace(/^,\s*|\s*,\s*$/g, "").trim(),
+          countryCode,
+          flag: String(loc.flag || "").trim(),
+          flagUrl: String(loc.flagUrl || "").trim(),
+          lat,
+          lon,
+          active: loc.active !== false,
+          featured: loc.featured === true,
+          isDemo: Boolean(loc.isDemo),
+          order: Number.isFinite(Number(loc.order)) ? Number(loc.order) : idx + 1
+        };
+      });
+    }
+
+    let normalizedCountries = Array.isArray(existing.countries)
+      ? existing.countries
+      : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries;
+    if (Array.isArray(body.countries)) {
+      const seenCodes = new Set();
+      normalizedCountries = [];
+      for (let idx = 0; idx < body.countries.length; idx += 1) {
+        const c = body.countries[idx] || {};
+        const name = String(c.name || c.country || "").trim();
+        const rawCode = String(c.code || c.countryCode || "").trim().toUpperCase();
+        const code = rawCode === "UK" ? "GB" : rawCode || normalizeIsoCountryCode("", name);
+        if (!name || !/^[A-Z]{2}$/.test(code)) {
+          throw new Error(`Country entry #${idx + 1} requires both a valid name and 2-letter ISO code.`);
+        }
+        if (seenCodes.has(code)) continue;
+        seenCodes.add(code);
+        normalizedCountries.push({
+          id: String(c.id || code),
+          code,
+          name,
+          flag: String(c.flag || "").trim(),
+          flagUrl: String(c.flagUrl || "").trim(),
+          active: c.active !== false,
+          isDemo: Boolean(c.isDemo),
+          order: Number.isFinite(Number(c.order)) ? Number(c.order) : normalizedCountries.length + 1
+        });
+      }
+    }
 
     const updated = {
       enabled: typeof body.enabled === "boolean" ? body.enabled : existing.enabled,
@@ -1621,32 +1792,8 @@ export async function updateGlobalReachSettings(req, res) {
       speed: Number(body.speed) > 0 ? Number(body.speed) : existing.speed,
       direction: ["left", "right"].includes(body.direction) ? body.direction : existing.direction,
       pauseOnHover: typeof body.pauseOnHover === "boolean" ? body.pauseOnHover : existing.pauseOnHover,
-      locations: Array.isArray(body.locations)
-        ? body.locations.map((loc, idx) => ({
-            id: String(loc.id || `loc-${idx + 1}`),
-            country: String(loc.country || "").trim(),
-            city: String(loc.city || "").trim(),
-            label: String(loc.label || `${loc.city || ""}, ${loc.country || ""}`).trim(),
-            countryCode: String(loc.countryCode || "").toUpperCase(),
-            flag: String(loc.flag || "").trim(),
-            flagUrl: String(loc.flagUrl || "").trim(),
-            lat: typeof loc.lat === "number" ? loc.lat : Number(loc.lat) || 0,
-            lon: typeof loc.lon === "number" ? loc.lon : Number(loc.lon) || 0,
-            active: loc.active !== false,
-            featured: loc.featured === true,
-            order: Number(loc.order ?? idx + 1)
-          }))
-        : existing.locations || DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations,
-      countries: Array.isArray(body.countries)
-        ? body.countries.map((c, idx) => ({
-            id: String(c.id || c.code || `country-${idx + 1}`),
-            code: String(c.code || "").toUpperCase(),
-            name: String(c.name || "").trim(),
-            flag: String(c.flag || "").trim(),
-            active: c.active !== false,
-            order: Number(c.order ?? idx + 1)
-          }))
-        : existing.countries
+      locations: normalizedLocations,
+      countries: normalizedCountries
     };
 
     if (postgres) {
@@ -1672,15 +1819,58 @@ export async function updateGlobalReachSettings(req, res) {
       );
     }
 
+    await invalidateCmsCache("BrandCollaboration");
+    await logAudit(req.user, "UPDATE_GLOBAL_REACH", "SiteSetting", "globalReach", {
+      countriesCount: normalizedCountries.length,
+      locationsCount: normalizedLocations.length
+    });
+
     return res.json({
       success: true,
       message: "Global reach settings updated successfully",
       data: updated
     });
   } catch (error) {
+    const status = /invalid|requires/i.test(error?.message || "") ? 400 : 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || "Failed to update global reach settings.",
+      data: null
+    });
+  }
+}
+
+export async function seedCollaborationsDemo(req, res) {
+  try {
+    const summary = await seedGlobalReachDemoData(req.user?.id || null);
+    await logAudit(req.user, "SEED_COLLABORATIONS_DEMO", "BrandCollaboration", "demo", summary);
+    return res.status(201).json({
+      success: true,
+      message: `Demo data ready (${summary.seededCount} client records added, ${summary.skippedCount} already present).`,
+      data: summary
+    });
+  } catch (error) {
     return res.status(500).json({
       success: false,
-      message: `Failed to update global reach settings: ${error.message}`,
+      message: `Failed to seed demo data: ${error.message}`,
+      data: null
+    });
+  }
+}
+
+export async function clearCollaborationsDemo(req, res) {
+  try {
+    const summary = await clearGlobalReachDemoData(req.user?.id || null);
+    await logAudit(req.user, "CLEAR_COLLABORATIONS_DEMO", "BrandCollaboration", "demo", summary);
+    return res.json({
+      success: true,
+      message: `Removed ${summary.deletedCollaborations} demo collaboration(s) and ${summary.removedDemoCountries} demo country entry(ies).`,
+      data: summary
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: `Failed to clear demo data: ${error.message}`,
       data: null
     });
   }

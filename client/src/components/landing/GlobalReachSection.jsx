@@ -37,13 +37,23 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
     if (!id) return;
     const rawName = String(item.clientName || item.brandName || item.title || "").trim();
     const rawBrand = String(item.brandName || "").trim();
+    const primaryPhoto = String(item.clientPhoto || item.brandLogo || item.logo || "").trim();
+    const portfolioThumb = String(item.portfolioThumbnail || item.coverImage || item.heroImage || "").trim();
+    const collabDate = String(
+      item.collaborationDate || (item.projectDate && item.projectDate !== "2026" ? item.projectDate : "")
+    ).trim();
+
     appendClient(item.countryCode, item.country, {
       id: `collab-${id}`,
       name: rawName,
       company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
-      photo: String(item.clientPhoto || item.coverImage || item.heroImage || item.brandLogo || item.logo || "").trim(),
+      photo: primaryPhoto || portfolioThumb,
+      portfolioThumbnail: portfolioThumb,
+      videoUrl: String(item.videoUrl || "").trim(),
+      collaborationDate: collabDate,
       testimonial: String(item.testimonial || item.feedback || item.shortDescription || item.description || "").trim(),
-      rating: parseFiniteRating(item.rating)
+      rating: parseFiniteRating(item.rating),
+      displayOrder: Number(item.displayOrder ?? item.order ?? 999)
     });
   });
 
@@ -58,9 +68,19 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
       name: rawName,
       company: review.name && rawCompany && rawCompany !== rawName ? rawCompany : "",
       photo: String(review.profileImage || review.projectImage || "").trim(),
+      portfolioThumbnail: String(review.projectImage || "").trim(),
+      collaborationDate: review.createdAt ? String(review.createdAt).slice(0, 10) : "",
       testimonial: String(review.message || review.title || "").trim(),
-      rating: parseFiniteRating(review.rating)
+      rating: parseFiniteRating(review.rating),
+      displayOrder: 1000
     });
+  });
+
+  byCountry.forEach((list, code) => {
+    byCountry.set(
+      code,
+      list.slice().sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
+    );
   });
 
   return byCountry;
@@ -276,7 +296,8 @@ export default function GlobalReachSection() {
     import("./Interactive3DGlobe.jsx").catch(() => {});
 
     const unsub = typeof subscribeToCmsChanges === "function"
-      ? subscribeToCmsChanges((entity) => {
+      ? subscribeToCmsChanges((eventPayload) => {
+          const entity = typeof eventPayload === "string" ? eventPayload : eventPayload?.key;
           if (
             ["globalReach", "collaborations", "BrandCollaboration", "reviews", "sitesettings", "settings"].includes(entity)
           ) {
@@ -403,11 +424,26 @@ export default function GlobalReachSection() {
         });
       });
 
+    // Track explicitly disabled countries/locations so collaboration fallback never re-enables disabled countries
+    const disabledIsoCodes = new Set();
+    (Array.isArray(cmsConfig?.countries) ? cmsConfig.countries : []).forEach((c) => {
+      if (c && c.active === false) {
+        const iso = resolveIsoCode(c.code || c.id, c.name);
+        if (iso) disabledIsoCodes.add(iso);
+      }
+    });
+    (Array.isArray(cmsConfig?.locations) ? cmsConfig.locations : []).forEach((loc) => {
+      if (loc && loc.active === false) {
+        const iso = resolveIsoCode(loc.countryCode, loc.country);
+        if (iso) disabledIsoCodes.add(iso);
+      }
+    });
+
     // Also incorporate any unique active countries from published brand collaborations
     collaborations.forEach((collab, idx) => {
-      if (!collab?.country) return;
+      if (!collab?.country && !collab?.countryCode) return;
       const code = resolveIsoCode(collab.countryCode, collab.country);
-      if (!code || byCode.has(code)) return;
+      if (!code || byCode.has(code) || disabledIsoCodes.has(code)) return;
       const geoPreset = COUNTRY_COORDINATE_LOOKUP[code];
       const lat = Number.isFinite(Number(collab.latitude ?? collab.lat))
         ? Number(collab.latitude ?? collab.lat)
@@ -528,7 +564,7 @@ export default function GlobalReachSection() {
     const targetRx = isMobile ? 148 : isTablet ? 255 : isLaptop ? 315 : 360;
     const targetRy = isMobile ? 182 : isTablet ? 200 : isLaptop ? 195 : 225;
 
-    const padX = isMobile ? 60 : isTablet ? 74 : 96;
+    const padX = isMobile ? 74 : isTablet ? 86 : 96;
     const padY = isMobile ? 24 : 30;
 
     const orbitRx = Math.round(Math.max(115, Math.min(targetRx, width / 2 - padX)));
@@ -549,7 +585,6 @@ export default function GlobalReachSection() {
 
       const { orbitRx, orbitRy, isMobile } = orbitGeometry;
       const startAngleRad = Math.PI * 0.46; // Front-center focal point for India once section locks cleanly in view
-      const zDepthMax = isMobile ? 26 : 56;
 
       // Balanced orbital rotation synced cleanly once section settles onscreen (prevents bottom-fold clipping on initial reveal)
       const orbitT = reducedMotion ? 0 : smoothstep(0.26, 0.9, p);
@@ -592,7 +627,7 @@ export default function GlobalReachSection() {
         if (finalAlphaBase <= 0.002) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
-          el.style.transform = "translate3d(-50%, -50%, -20px) scale(0.68)";
+          el.style.transform = "translate3d(-50%, -50%, 0px) scale(0.68)";
           continue;
         }
 
@@ -601,7 +636,6 @@ export default function GlobalReachSection() {
 
         const x = cosA * orbitRx * radiusScale;
         const y = sinA * orbitRy * radiusScale;
-        const zPx = depth * zDepthMax;
 
         const depthScale = 0.88 + (depth + 1) * 0.095;
         const entryScale = 0.72 + 0.28 * revealFactor;
@@ -611,7 +645,7 @@ export default function GlobalReachSection() {
         const rotYDeg = -cosA * 10;
         const depthOpacityMod = 0.86 + (depth + 1) * 0.07;
 
-        el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), ${zPx.toFixed(1)}px) perspective(900px) rotateY(${rotYDeg.toFixed(1)}deg) scale(${totalScale.toFixed(3)})`;
+        el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0px) perspective(900px) rotateY(${rotYDeg.toFixed(1)}deg) scale(${totalScale.toFixed(3)})`;
         el.style.opacity = (finalAlphaBase * depthOpacityMod).toFixed(3);
         el.style.zIndex = String(depth > 0.1 ? 32 : 21);
         el.style.pointerEvents = finalAlphaBase > 0.35 ? "auto" : "none";
@@ -738,7 +772,6 @@ export default function GlobalReachSection() {
           <div
             ref={orbitStageRef}
             className="relative flex-1 min-h-[250px] md:h-full w-full flex items-center justify-center"
-            style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
           >
             {/* Centered Realistic 3D Earth Globe */}
             <div
@@ -766,7 +799,7 @@ export default function GlobalReachSection() {
             </div>
 
             {/* Dynamic 3D Orbiting Country Badges (Fetched exclusively from Global Reach CMS) */}
-            <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: "preserve-3d" }}>
+            <div className="absolute inset-0 pointer-events-none">
               {workingCountries.map((country, idx) => {
                 const activeIso = resolveIsoCode(
                   globeActiveLocation?.countryCode,
@@ -795,7 +828,7 @@ export default function GlobalReachSection() {
                     }`}
                     style={{
                       opacity: 0,
-                      transform: "translate3d(-50%, -50%, -20px) scale(0.68)",
+                      transform: "translate3d(-50%, -50%, 0px) scale(0.68)",
                       willChange: "transform, opacity",
                       backdropFilter: "blur(6px)"
                     }}
