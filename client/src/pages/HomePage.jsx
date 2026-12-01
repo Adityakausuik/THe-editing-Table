@@ -7,7 +7,6 @@ import GlobalReachSection from "../components/landing/GlobalReachSection.jsx";
 import HeroSection from "../components/landing/HeroSection.jsx";
 import ProcessSection from "../components/landing/ProcessSection.jsx";
 import StatsSection from "../components/landing/StatsSection.jsx";
-import TestimonialsSection from "../components/landing/TestimonialsSection.jsx";
 import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 
 const HOME_SECTIONS = [
@@ -19,7 +18,6 @@ const HOME_SECTIONS = [
   { key: "process", name: "Process", Component: ProcessSection },
   { key: "stats", name: "Stats", Component: StatsSection },
   { key: "why-us", name: "Why Choose Us", Component: WhyChooseUsSection },
-  { key: "testimonials", name: "Testimonials", Component: TestimonialsSection },
   { key: "contact", name: "Contact", Component: ContactSection }
 ];
 

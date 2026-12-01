@@ -7,7 +7,6 @@ import GlobalReachSection from "../components/landing/GlobalReachSection.jsx";
 import HeroSection from "../components/landing/HeroSection.jsx";
 import ProcessSection from "../components/landing/ProcessSection.jsx";
 import StatsSection from "../components/landing/StatsSection.jsx";
-import TestimonialsSection from "../components/landing/TestimonialsSection.jsx";
 import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 
 export default function LandingPage() {
@@ -27,7 +26,6 @@ export default function LandingPage() {
           <ProcessSection />
           <StatsSection />
           <WhyChooseUsSection />
-          <TestimonialsSection />
           <ContactSection />
         </m.main>
         <Footer />
