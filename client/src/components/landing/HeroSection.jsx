@@ -77,7 +77,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   justify-content:center;
 }
 
-/* Unified Single-Line Editorial Typography — "You Shoot. We Edit." directly below collage */
+/* Unified Single-Line Editorial Typography — "YOU SHOOT. WE EDIT." directly below collage */
 .hero-title-slot{
   position:absolute;
   left:0;right:0;width:100%;
@@ -87,7 +87,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   user-select:none;
   z-index:3;
   top:50%;
-  transform:translateY(calc(-50% + 275px));
+  transform:translateY(calc(-50% + 286px));
 }
 
 .hero-title-line{
@@ -96,13 +96,29 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   font-family:'Playfair Display',Georgia,serif;
   font-style:italic;
   font-weight:500;
-  font-size:clamp(3.2rem,5.5vw,5.2rem);
-  line-height:1.05;
-  letter-spacing:-0.015em;
-  color:#3f593b;
-  text-shadow:0 2px 14px rgba(35,55,33,0.08);
+  text-transform:uppercase;
+  font-size:clamp(2.4rem,7.1vw,7.1rem);
+  line-height:1.02;
+  letter-spacing:-0.01em;
   white-space:nowrap;
   padding:0 16px;
+  perspective:900px;
+}
+
+.hero-title-word{
+  display:inline-block;
+  will-change:transform,opacity;
+  transform-origin:50% 65%;
+}
+
+.hero-word-shoot{
+  color:rgba(255,255,255,0.96);
+  text-shadow:0 2px 22px rgba(28,36,30,0.22),0 1px 4px rgba(20,28,22,0.14);
+}
+
+.hero-word-edit{
+  color:rgba(150,158,151,0.92);
+  text-shadow:0 1px 10px rgba(255,255,255,0.34),0 2px 16px rgba(30,38,32,0.10);
 }
 
 /* Center Video Anchor — always 100% mathematically centered in stage */
@@ -263,19 +279,19 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 
 @media (max-width:1360px){
   .hero-title-slot{
-    transform:translateY(calc(-50% + 235px));
+    transform:translateY(calc(-50% + 240px));
   }
   .hero-title-line{
-    font-size:clamp(2.7rem,5.0vw,4.4rem);
+    font-size:clamp(2.2rem,6.7vw,5.6rem);
   }
 }
 
 @media (max-width:1023px){
   .hero-title-slot{
-    transform:translateY(calc(-50% + 185px));
+    transform:translateY(calc(-50% + 188px));
   }
   .hero-title-line{
-    font-size:clamp(2.2rem,5.2vw,3.4rem);
+    font-size:clamp(2.1rem,7.2vw,4.4rem);
   }
   .hero-center-video{
     width:clamp(250px,44vw,400px);
@@ -295,7 +311,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
     transform:translateY(calc(-50% + 140px));
   }
   .hero-title-line{
-    font-size:clamp(1.55rem,6.4vw,2.15rem);
+    font-size:clamp(1.6rem,7.6vw,2.75rem);
   }
   .hero-center-video{
     width:clamp(210px,58vw,280px);
@@ -304,7 +320,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
 
 @media (max-width:360px){
   .hero-title-line{
-    font-size:clamp(1.4rem,6.8vw,1.9rem);
+    font-size:clamp(1.4rem,7.3vw,1.9rem);
   }
 }
 
@@ -325,9 +341,17 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const HERO_HEADLINE_WORDS = [
+  { text: "YOU", toneClass: "hero-word-shoot" },
+  { text: "SHOOT.", toneClass: "hero-word-shoot" },
+  { text: "WE", toneClass: "hero-word-edit" },
+  { text: "EDIT.", toneClass: "hero-word-edit" }
+];
+
 export default function HeroSection() {
   const heroTrackRef = useRef(null);
   const heroHeadlineIntroRef = useRef(null);
+  const heroHeadlineWordRefs = useRef([]);
   const heroHeadlineScrollRef = useRef(null);
   const heroVideoIntroRef = useRef(null);
   const heroVideoScrollRef = useRef(null);
@@ -348,24 +372,42 @@ export default function HeroSection() {
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // 1. One-Time Initial Page Load Animation (Headline appears FIRST before photos)
+  // 1. One-Time Initial Page Load Animation (Word-by-word headline appears FIRST before photos)
   useEffect(() => {
     if (typeof window === "undefined" || !heroTrackRef.current || hasPlayedIntroRef.current) return;
     hasPlayedIntroRef.current = true;
 
+    const wordEls = heroHeadlineWordRefs.current.filter(Boolean);
     const reduced = prefersReducedMotion() || window.scrollY > 120;
     const ctx = gsap.context(() => {
       if (reduced) {
-        if (heroHeadlineIntroRef.current) gsap.set(heroHeadlineIntroRef.current, { opacity: 1, y: 0 });
+        if (heroHeadlineIntroRef.current) gsap.set(heroHeadlineIntroRef.current, { opacity: 1 });
+        if (wordEls.length) gsap.set(wordEls, { opacity: 1, y: 0, z: 0, scale: 1 });
         if (heroVideoIntroRef.current) gsap.set(heroVideoIntroRef.current, { opacity: 1, scale: 1 });
         return;
       }
 
-      if (heroHeadlineIntroRef.current) {
+      if (wordEls.length) {
+        gsap.fromTo(
+          wordEls,
+          { opacity: 0, y: 20, z: -18, scale: 0.965 },
+          {
+            opacity: 1,
+            y: 0,
+            z: 0,
+            scale: 1,
+            duration: 1.0,
+            delay: 0.08,
+            stagger: 0.14,
+            ease: "power3.out",
+            clearProps: "transform"
+          }
+        );
+      } else if (heroHeadlineIntroRef.current) {
         gsap.fromTo(
           heroHeadlineIntroRef.current,
-          { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 0.72, delay: 0.08, ease: "power2.out" }
+          { opacity: 0, y: 18, scale: 0.97 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.95, delay: 0.08, ease: "power3.out" }
         );
       }
       if (heroVideoIntroRef.current) {
@@ -411,10 +453,18 @@ export default function HeroSection() {
       heroTl.to({}, { duration: 1 }, 0);
 
       if (heroHeadlineScrollRef.current) {
+        // Gentle text-only scroll parallax across Hero travel
         heroTl.fromTo(
           heroHeadlineScrollRef.current,
-          { y: 0, opacity: 1 },
-          { y: -26, opacity: 0, duration: 0.36, ease: "power1.inOut" },
+          { y: 0 },
+          { y: -32, duration: 0.78, ease: "none" },
+          0
+        );
+        // Smooth opacity & subtle depth scale fade cleanly reversed on upward scroll
+        heroTl.fromTo(
+          heroHeadlineScrollRef.current,
+          { opacity: 1, scale: 1 },
+          { opacity: 0, scale: 0.985, duration: 0.36, ease: "power1.inOut" },
           0.42
         );
       }
@@ -500,8 +550,24 @@ export default function HeroSection() {
           {!activeSlide && (
             <div className="hero-title-slot">
               <div ref={heroHeadlineScrollRef} className="w-full">
-                <div ref={heroHeadlineIntroRef} className="hero-title-line">
-                  You Shoot. We Edit.
+                <div
+                  ref={heroHeadlineIntroRef}
+                  className="hero-title-line"
+                  aria-label="YOU SHOOT. WE EDIT."
+                >
+                  {HERO_HEADLINE_WORDS.map((word, idx) => (
+                    <span key={word.text}>
+                      {idx > 0 ? " " : null}
+                      <span
+                        ref={(el) => {
+                          heroHeadlineWordRefs.current[idx] = el;
+                        }}
+                        className={`hero-title-word ${word.toneClass}`}
+                      >
+                        {word.text}
+                      </span>
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
