@@ -136,7 +136,6 @@ export default function GlobalReachSection() {
   const sectionTrackRef = useRef(null);
   const stickyStageRef = useRef(null);
   const orbitStageRef = useRef(null);
-  const orbitRingRef = useRef(null);
   const countryItemRefs = useRef([]);
   const pauseTimerRef = useRef(null);
 
@@ -480,13 +479,8 @@ export default function GlobalReachSection() {
       const orbitT = reducedMotion ? 0 : smoothstep(0.08, 0.88, p);
       const orbitSweepRad = orbitT * (Math.PI * 1.18); // ~212 deg continuous 3D circular sweep
 
-      // Graceful fade-in for orbital track guide ring + fade-out cleanly before section ends
-      const ringReveal = reducedMotion ? 0.45 : easeOutCubic(clamp01((p - 0.06) / 0.16));
+      // Smooth fade-out cleanly before section ends
       const exitFade = reducedMotion ? 1 : 1 - smoothstep(0.88, 0.99, p);
-
-      if (orbitRingRef.current) {
-        orbitRingRef.current.style.opacity = (ringReveal * exitFade * 0.58).toFixed(3);
-      }
 
       const revealSpan = 0.24; // Stagger window from India (0.06) to final country (0.30)
       const revealDur = 0.11;
@@ -639,31 +633,6 @@ export default function GlobalReachSection() {
           className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
           style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
         >
-          {/* Architectural True Elliptical 3D Orbital Track around the Globe */}
-          <svg
-            ref={orbitRingRef}
-            aria-hidden="true"
-            viewBox={`0 0 ${orbitGeometry.orbitRx * 2 + 4} ${orbitGeometry.orbitRy * 2 + 4}`}
-            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{
-              width: `${orbitGeometry.orbitRx * 2 + 4}px`,
-              height: `${orbitGeometry.orbitRy * 2 + 4}px`,
-              opacity: 0,
-              zIndex: 15
-            }}
-          >
-            <ellipse
-              cx={orbitGeometry.orbitRx + 2}
-              cy={orbitGeometry.orbitRy + 2}
-              rx={orbitGeometry.orbitRx}
-              ry={orbitGeometry.orbitRy}
-              fill="none"
-              stroke="rgba(79, 108, 71, 0.34)"
-              strokeWidth="1.2"
-              strokeDasharray="4 6"
-            />
-          </svg>
-
           {/* Centered Realistic 3D Earth Globe */}
           <div
             className="relative z-25 flex items-center justify-center shrink-0"
