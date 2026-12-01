@@ -139,6 +139,10 @@ export const BRAND_COLLABORATIONS_LOCATION_MIGRATION_SQL = `
   ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "city" TEXT DEFAULT '';
   ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION;
   ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION;
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "client_name" TEXT DEFAULT '';
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "client_photo" TEXT DEFAULT '';
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "testimonial" TEXT DEFAULT '';
+  ALTER TABLE "brandcollaborations" ADD COLUMN IF NOT EXISTS "rating" DOUBLE PRECISION;
   ALTER TABLE "brandcollaborations" ALTER COLUMN "short_description" DROP NOT NULL;
   ALTER TABLE "brandcollaborations" ALTER COLUMN "short_description" SET DEFAULT '';
   ALTER TABLE "brandcollaborations" ALTER COLUMN "full_description" DROP NOT NULL;

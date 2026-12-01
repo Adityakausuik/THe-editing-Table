@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import {
   approveReview,
   bulkReviewAction,
+  createAdminReview,
   deleteReview,
   exportReviewsCsv,
   getAdminReviewById,
@@ -42,6 +43,7 @@ router.get("/featured", asyncHandler(getFeaturedReviews));
 router.get("/admin/stats", authenticate, asyncHandler(getAdminReviewStats));
 router.get("/admin/export-csv", authenticate, asyncHandler(exportReviewsCsv));
 router.post("/admin/bulk-action", authenticate, requireMinimumRole("editor"), asyncHandler(bulkReviewAction));
+router.post("/admin", authenticate, requireMinimumRole("editor"), asyncHandler(createAdminReview));
 router.get("/admin", authenticate, asyncHandler(getAdminReviews));
 
 // ADMIN GENERIC PARAMETER ENDPOINTS

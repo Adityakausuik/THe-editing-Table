@@ -151,7 +151,7 @@ export async function getPublicReviews(req, res) {
   try {
     const { page = 1, limit = 9, rating, sort = "newest", projectType } = req.query;
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 9));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 9));
 
     const result = await listPostgresPublicReviews({ page: pageNum, limit: limitNum, rating, sort, projectType });
     const reviews = result.reviews || result.items || [];
@@ -237,6 +237,43 @@ export async function getReviewById(req, res) {
 }
 
 export const getAdminReviewById = getReviewById;
+
+export async function createAdminReview(req, res) {
+  try {
+    const cleanName = sanitizeText(req.body.name);
+    const cleanMessage = sanitizeText(req.body.message);
+    if (!cleanName || !cleanMessage) {
+      return res.status(400).json({ success: false, message: "Client name and feedback message are required.", data: null });
+    }
+    const rawRating = Number(req.body.rating);
+    const safeRating = Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 5
+      ? Math.round(rawRating * 10) / 10
+      : 5;
+    const payload = {
+      name: cleanName,
+      email: sanitizeText(req.body.email || "client@theeditingtable.com").toLowerCase(),
+      phone: sanitizeText(req.body.phone),
+      company: sanitizeText(req.body.company),
+      projectType: sanitizeText(req.body.projectType || "Post-Production"),
+      rating: safeRating,
+      title: sanitizeText(req.body.title || cleanName),
+      message: cleanMessage,
+      country: sanitizeText(req.body.country),
+      city: sanitizeText(req.body.city),
+      profileImage: sanitizeText(req.body.profileImage),
+      projectImage: sanitizeText(req.body.projectImage),
+      verified: req.body.verified !== false,
+      featured: Boolean(req.body.featured),
+      status: ["pending", "approved", "rejected", "hidden"].includes(req.body.status) ? req.body.status : "approved",
+      ipAddress: req.ip || ""
+    };
+    const created = await createPostgresReview(createId(), payload);
+    const saved = await getPostgresReviewById(created._id);
+    return res.status(201).json({ success: true, message: "Client review created", data: saved || { _id: created._id, ...payload } });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message || "Failed to create review", data: null });
+  }
+}
 
 export async function approveReview(req, res) {
   const review = await updatePostgresReviewOrFail(req.params.id, { status: "approved" }, res);

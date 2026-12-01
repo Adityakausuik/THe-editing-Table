@@ -3,8 +3,11 @@ import {
   BadgeCheck,
   Check,
   Download,
+  Edit3,
   Filter,
+  MapPin,
   MessageSquare,
+  Plus,
   RefreshCw,
   Search,
   Star,
@@ -12,7 +15,9 @@ import {
   X
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch, apiFetchBlob } from "../../lib/api.js";
+import { apiFetch, apiFetchBlob, mediaUrl } from "../../lib/api.js";
+import { WORLD_COUNTRIES } from "../data/countries.js";
+import MediaUploadDropzone from "../components/MediaUploadDropzone.jsx";
 
 export default function ReviewsCMS() {
   const [reviews, setReviews] = useState([]);
@@ -26,6 +31,22 @@ export default function ReviewsCMS() {
   // Modals state
   const [replyReview, setReplyReview] = useState(null);
   const [replyMessage, setReplyMessage] = useState("");
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState(null);
+  const [savingReview, setSavingReview] = useState(false);
+  const [reviewForm, setReviewForm] = useState({
+    name: "",
+    company: "",
+    country: "",
+    city: "",
+    rating: "5",
+    projectType: "Post-Production",
+    title: "",
+    message: "",
+    profileImage: "",
+    status: "approved",
+    verified: true
+  });
 
   const recalculateStats = (items) => {
     const total = items.length;
@@ -47,17 +68,21 @@ export default function ReviewsCMS() {
       if (selectedRating !== "all") url += `&rating=${selectedRating}`;
 
       const data = await apiFetch(url);
-      const records = Array.isArray(data.data?.items) ? data.data.items : [];
+      const records = Array.isArray(data.data)
+        ? data.data
+        : Array.isArray(data.data?.items)
+          ? data.data.items
+          : [];
       setReviews(records);
       recalculateStats(records);
     } catch (err) {
       console.warn("Fetch reviews admin failed, attempting public endpoint:", err.message);
       try {
         const pubData = await apiFetch("/api/v1/reviews?limit=100");
-        const pubRecords = Array.isArray(pubData.data?.items)
-          ? pubData.data.items
-          : Array.isArray(pubData.data)
-            ? pubData.data
+        const pubRecords = Array.isArray(pubData.data)
+          ? pubData.data
+          : Array.isArray(pubData.data?.items)
+            ? pubData.data.items
             : [];
         if (pubRecords.length > 0) {
           setReviews(pubRecords);
@@ -194,6 +219,69 @@ export default function ReviewsCMS() {
     }
   };
 
+  const openReviewEditor = (item = null) => {
+    setEditingReview(item);
+    if (item) {
+      setReviewForm({
+        name: item.name || "",
+        company: item.company || "",
+        country: item.country || "",
+        city: item.city || "",
+        rating: String(item.rating ?? 5),
+        projectType: item.projectType || "Post-Production",
+        title: item.title || "",
+        message: item.message || "",
+        profileImage: item.profileImage || "",
+        status: item.status || "approved",
+        verified: Boolean(item.verified)
+      });
+    } else {
+      setReviewForm({
+        name: "",
+        company: "",
+        country: "",
+        city: "",
+        rating: "5",
+        projectType: "Post-Production",
+        title: "",
+        message: "",
+        profileImage: "",
+        status: "approved",
+        verified: true
+      });
+    }
+    setIsEditorOpen(true);
+  };
+
+  const handleSaveReview = async (e) => {
+    e.preventDefault();
+    setSavingReview(true);
+    try {
+      const payload = {
+        ...reviewForm,
+        rating: Number(reviewForm.rating) || 5
+      };
+      if (editingReview?._id) {
+        await apiFetch(`/api/v1/reviews/admin/${editingReview._id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await apiFetch("/api/v1/reviews/admin", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+      }
+      setIsEditorOpen(false);
+      await fetchReviews();
+      await fetchStats();
+    } catch (err) {
+      alert(err.message || "Failed to save client endorsement.");
+    } finally {
+      setSavingReview(false);
+    }
+  };
+
   const handleBulkAction = async (action) => {
     if (selectedIds.length === 0) return;
     if (action === "delete" && !confirm(`Permanently delete ${selectedIds.length} selected reviews?`)) {
@@ -312,6 +400,13 @@ export default function ReviewsCMS() {
             title="Refresh list"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-site" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => openReviewEditor()}
+            className="inline-flex items-center gap-2 rounded-full bg-[rgb(72,125,72)] text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#7C9B69] transition cursor-pointer shadow-soft"
+          >
+            <Plus className="h-4 w-4" /> Add Client Review
           </button>
           <button
             type="button"
@@ -492,9 +587,26 @@ export default function ReviewsCMS() {
                       />
                     </td>
                     <td className="p-4 font-medium">
-                      <p className="text-sm font-semibold text-forest">{r.name}</p>
-                      <p className="text-[11px] text-sage-muted">{r.email}</p>
-                      {r.company && <p className="text-[10px] text-site font-semibold">{r.company}</p>}
+                      <div className="flex items-start gap-2.5">
+                        {r.profileImage && (
+                          <img
+                            src={mediaUrl(r.profileImage)}
+                            alt={r.name}
+                            className="h-9 w-9 rounded-lg object-cover border border-sage-border shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-forest">{r.name}</p>
+                          <p className="text-[11px] text-sage-muted">{r.email}</p>
+                          {r.company && <p className="text-[10px] text-site font-semibold">{r.company}</p>}
+                          {(r.city || r.country) && (
+                            <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-forest/80 mt-0.5">
+                              <MapPin className="h-2.5 w-2.5 text-site shrink-0" />
+                              {[r.city, r.country].filter(Boolean).join(", ")}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="p-4 max-w-xs">
                       <div className="flex items-center gap-1 text-site mb-1">
@@ -577,6 +689,14 @@ export default function ReviewsCMS() {
                         )}
                         <button
                           type="button"
+                          onClick={() => openReviewEditor(r)}
+                          className="p-1.5 rounded-lg border border-sage-border text-forest hover:border-[rgb(72,125,72)] transition cursor-pointer"
+                          title="Edit Review & Country"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setReplyReview(r);
                             setReplyMessage(r.adminReply?.message || "");
@@ -637,6 +757,149 @@ export default function ReviewsCMS() {
                 className="w-full rounded-full bg-[rgb(72,125,72)] text-white px-6 py-3 text-xs font-semibold hover:bg-[#7C9B69] transition cursor-pointer shadow-soft"
               >
                 Save Admin Reply
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Country-Linked Review Modal */}
+      {isEditorOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-md">
+          <div className="relative max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-3xl border border-sage-light/40 bg-sage-card p-6 space-y-4 shadow-deep">
+            <button
+              type="button"
+              onClick={() => setIsEditorOpen(false)}
+              className="absolute top-4 right-4 text-sage-muted hover:text-forest p-1 rounded-full cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h2 className="font-serif text-2xl text-forest">
+              {editingReview ? "Edit Client Review" : "Add Client Review"}
+            </h2>
+
+            <form onSubmit={handleSaveReview} className="space-y-3.5">
+              <MediaUploadDropzone
+                folder="reviews"
+                value={reviewForm.profileImage}
+                onChange={(url) => setReviewForm({ ...reviewForm, profileImage: url })}
+                label="Client Photo (Thumbnail)"
+                description="Square photo shown in the Global Reach showcase panel"
+              />
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    Client Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={reviewForm.name}
+                    onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
+                    className="field-luxury text-sm"
+                    placeholder="e.g. Rohan Kapoor"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    Studio / Company
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewForm.company}
+                    onChange={(e) => setReviewForm({ ...reviewForm, company: e.target.value })}
+                    className="field-luxury text-sm"
+                    placeholder="e.g. Kapoor Films"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    Country
+                  </label>
+                  <select
+                    value={reviewForm.country}
+                    onChange={(e) => setReviewForm({ ...reviewForm, country: e.target.value })}
+                    className="field-luxury text-xs"
+                  >
+                    <option value="">Select Country...</option>
+                    {WORLD_COUNTRIES.map((wc) => (
+                      <option key={wc.code} value={wc.name}>
+                        {wc.flag} {wc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewForm.city}
+                    onChange={(e) => setReviewForm({ ...reviewForm, city: e.target.value })}
+                    className="field-luxury text-sm"
+                    placeholder="e.g. Mumbai"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    Rating (1.0 – 5.0)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="0.1"
+                    required
+                    value={reviewForm.rating}
+                    onChange={(e) => setReviewForm({ ...reviewForm, rating: e.target.value })}
+                    className="field-luxury text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={reviewForm.status}
+                    onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })}
+                    className="field-luxury text-xs"
+                  >
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="hidden">Hidden</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-sage-muted mb-1">
+                  Client Testimonial / Feedback *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reviewForm.message}
+                  onChange={(e) => setReviewForm({ ...reviewForm, message: e.target.value })}
+                  className="field-luxury text-xs"
+                  placeholder="Short client testimonial displayed beside the globe..."
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingReview}
+                className="w-full rounded-full bg-[rgb(72,125,72)] text-white px-6 py-3 text-xs font-semibold hover:bg-[#7C9B69] transition cursor-pointer shadow-soft disabled:opacity-50"
+              >
+                {savingReview ? "Saving..." : editingReview ? "Update Endorsement" : "Publish Endorsement"}
               </button>
             </form>
           </div>

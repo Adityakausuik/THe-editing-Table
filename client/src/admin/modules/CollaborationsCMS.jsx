@@ -11,12 +11,14 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Star,
   Trash2,
   X
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
 import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
+import { WORLD_COUNTRIES } from "../data/countries.js";
 import MediaUploadDropzone from "../components/MediaUploadDropzone.jsx";
 import CmsOrderControls from "../components/CmsOrderControls.jsx";
 import { CollectionPagination, CollectionStatusFilter, useAdminCollectionView } from "../components/AdminCollectionView.jsx";
@@ -34,9 +36,12 @@ export default function CollaborationsCMS() {
   const [editingItem, setEditingItem] = useState(null);
   const [saving, setSaving] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [countryFilter, setCountryFilter] = useState("All");
   const [formData, setFormData] = useState({
     title: "",
     brandName: "",
+    clientName: "",
+    clientPhoto: "",
     category: "Production Partner",
     heroImage: "",
     logo: "",
@@ -44,6 +49,8 @@ export default function CollaborationsCMS() {
     city: "",
     latitude: "",
     longitude: "",
+    rating: "",
+    testimonial: "",
     description: "",
     active: true
   });
@@ -94,6 +101,8 @@ export default function CollaborationsCMS() {
       setFormData({
         title: item.title || "",
         brandName: item.brandName || item.companyName || item.brand || "",
+        clientName: item.clientName || "",
+        clientPhoto: item.clientPhoto || "",
         category: item.category || "Production Partner",
         heroImage: item.heroImage || item.coverImage || "",
         logo: item.logo || item.brandLogo || "",
@@ -101,6 +110,8 @@ export default function CollaborationsCMS() {
         city: item.city || "",
         latitude: item.latitude ?? item.lat ?? "",
         longitude: item.longitude ?? item.lon ?? "",
+        rating: item.rating ?? "",
+        testimonial: item.testimonial || "",
         description: item.description || item.shortDescription || "",
         active: item.active !== undefined ? item.active : item.published !== false
       });
@@ -108,18 +119,35 @@ export default function CollaborationsCMS() {
       setFormData({
         title: "",
         brandName: "",
+        clientName: "",
+        clientPhoto: "",
         category: "Production Partner",
         heroImage: "",
         logo: "",
-        country: "",
+        country: countryFilter !== "All" ? countryFilter : "",
         city: "",
         latitude: "",
         longitude: "",
+        rating: "",
+        testimonial: "",
         description: "",
         active: true
       });
     }
     setIsModalOpen(true);
+  };
+
+  const handleCountryPresetChange = (e) => {
+    const selectedCountry = e.target.value;
+    if (!selectedCountry) return;
+    const hub = hubLocations.find((l) => String(l.country || "").toLowerCase() === selectedCountry.toLowerCase());
+    setFormData((prev) => ({
+      ...prev,
+      country: selectedCountry,
+      city: hub?.city || prev.city,
+      latitude: hub?.lat ?? prev.latitude,
+      longitude: hub?.lon ?? prev.longitude
+    }));
   };
 
   const handleHubPresetChange = (e) => {
@@ -149,13 +177,17 @@ export default function CollaborationsCMS() {
 
       const payload = {
         ...formData,
-        title: (formData.title || "").trim() || (formData.brandName || "").trim(),
-        brandName: (formData.brandName || "").trim() || (formData.title || "").trim(),
+        title: (formData.title || "").trim() || (formData.brandName || "").trim() || (formData.clientName || "").trim(),
+        brandName: (formData.brandName || "").trim() || (formData.clientName || "").trim() || (formData.title || "").trim(),
+        clientName: (formData.clientName || "").trim(),
+        clientPhoto: formData.clientPhoto || "",
         brandLogo: formData.logo || "",
         country: (formData.country || "").trim(),
         city: (formData.city || "").trim(),
         latitude: formData.latitude === "" || formData.latitude === null ? null : Number(formData.latitude),
-        longitude: formData.longitude === "" || formData.longitude === null ? null : Number(formData.longitude)
+        longitude: formData.longitude === "" || formData.longitude === null ? null : Number(formData.longitude),
+        rating: formData.rating === "" || formData.rating === null ? null : Number(formData.rating),
+        testimonial: (formData.testimonial || "").trim()
       };
 
       await apiFetch(url, {
@@ -227,6 +259,12 @@ export default function CollaborationsCMS() {
     }
   };
 
+  const countryOptions = [...new Set(items.map((item) => String(item.country || "").trim()).filter(Boolean))].sort();
+
+  const itemsForCountry = countryFilter === "All"
+    ? items
+    : items.filter((item) => String(item.country || "").trim().toLowerCase() === countryFilter.toLowerCase());
+
   const {
     pageItems: filtered,
     totalItems,
@@ -236,9 +274,9 @@ export default function CollaborationsCMS() {
     setPage,
     totalPages
   } = useAdminCollectionView(
-    items,
+    itemsForCountry,
     search,
-    (item) => `${item.title || ""} ${item.brandName || ""} ${item.city || ""} ${item.country || ""}`,
+    (item) => `${item.title || ""} ${item.brandName || ""} ${item.clientName || ""} ${item.city || ""} ${item.country || ""} ${item.testimonial || ""}`,
     (item) => item.active
   );
 
@@ -331,17 +369,35 @@ export default function CollaborationsCMS() {
             </div>
           )}
 
-          <div className="relative max-w-md w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-muted z-10 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search brand collaborations..."
-              value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ paddingLeft: "2.75rem" }}
-          className="field-luxury text-sm"
-        />
-      </div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="relative max-w-md w-full">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-muted z-10 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search clients, brands, cities, or countries..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{ paddingLeft: "2.75rem" }}
+                className="field-luxury text-sm"
+              />
+            </div>
+
+            {countryOptions.length > 0 && (
+              <select
+                value={countryFilter}
+                onChange={(e) => setCountryFilter(e.target.value)}
+                aria-label="Filter by country"
+                className="field-luxury text-xs sm:w-52"
+              >
+                <option value="All">All Countries ({items.length})</option>
+                {countryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c} ({items.filter((i) => String(i.country || "").trim().toLowerCase() === c.toLowerCase()).length})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
       <CollectionStatusFilter value={statusFilter} onChange={setStatusFilter} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -376,17 +432,38 @@ export default function CollaborationsCMS() {
 
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  {(item.logo || item.brandLogo) && (
-                    <div className="h-10 w-10 rounded-xl border border-sage-border bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
-                      <img src={mediaUrl(item.logo || item.brandLogo)} alt={item.brandName || ""} className="h-full w-full object-contain" />
+                  {(item.clientPhoto || item.logo || item.brandLogo) && (
+                    <div className="h-10 w-10 rounded-xl border border-sage-border bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={mediaUrl(item.clientPhoto || item.logo || item.brandLogo)}
+                        alt={item.clientName || item.brandName || ""}
+                        className="h-full w-full rounded-lg object-cover"
+                      />
                     </div>
                   )}
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
-                      {item.category || "Brand Collaboration"}
-                    </span>
-                    <h3 className="font-serif text-xl text-forest font-semibold mt-1 truncate">{item.brandName || item.title}</h3>
-                    <p className="text-xs text-sage-muted truncate">{item.title !== item.brandName ? item.title : ""}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
+                        {item.category || "Brand Collaboration"}
+                      </span>
+                      {Number(item.rating) > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                          <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
+                          {Number(item.rating).toFixed(1)}/5
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif text-xl text-forest font-semibold mt-1 truncate">
+                      {item.clientName || item.brandName || item.title}
+                    </h3>
+                    {item.brandName && item.clientName && (
+                      <p className="text-xs text-sage-muted truncate">{item.brandName}</p>
+                    )}
+                    {(item.testimonial || item.description) && (
+                      <p className="text-[11px] text-sage-muted/90 line-clamp-2 mt-1">
+                        {item.testimonial || item.description}
+                      </p>
+                    )}
                     {(item.city || item.country) && (
                       <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-site mt-1">
                         <MapPin className="h-3 w-3 shrink-0" />
@@ -456,7 +533,14 @@ export default function CollaborationsCMS() {
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden min-h-0">
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 no-scrollbar bg-sage-card text-left">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <MediaUploadDropzone
+                    folder="clients"
+                    value={formData.clientPhoto}
+                    onChange={(url) => setFormData({ ...formData, clientPhoto: url })}
+                    label="Client Photo (Thumbnail)"
+                    description="Square client portrait shown in the Global Reach showcase panel"
+                  />
                   <MediaUploadDropzone
                     folder="brands"
                     value={formData.logo}
@@ -476,7 +560,50 @@ export default function CollaborationsCMS() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                      Company Name *
+                      Client Name (For Country Showcase)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.clientName}
+                      onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
+                      placeholder="e.g. Aarav Mehta"
+                      className="field-luxury text-sm font-serif"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                      Client Rating (0.0 – 5.0)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="5"
+                      value={formData.rating}
+                      onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
+                      placeholder="e.g. 4.8"
+                      className="field-luxury text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                    Client Testimonial / Short Feedback (1–2 lines)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.testimonial}
+                    onChange={(e) => setFormData({ ...formData, testimonial: e.target.value })}
+                    placeholder="Concise client feedback displayed in the Global Reach side card..."
+                    className="field-luxury text-xs"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
+                      Company / Studio Name *
                     </label>
                     <input
                       type="text"
@@ -506,18 +633,32 @@ export default function CollaborationsCMS() {
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest">
                       <MapPin className="h-3.5 w-3.5 text-site" /> Globe Location Assignment
                     </span>
-                    <select
-                      onChange={handleHubPresetChange}
-                      defaultValue=""
-                      className="rounded-xl border border-sage-border bg-white px-3 py-1.5 text-xs text-forest focus:border-site outline-none"
-                    >
-                      <option value="" disabled>Quick-fill from Globe Hub...</option>
-                      {hubLocations.map((hub) => (
-                        <option key={hub.id || `${hub.city}-${hub.country}`} value={hub.id || `${hub.city}-${hub.country}`}>
-                          {hub.city}, {hub.country} ({Number(hub.lat).toFixed(2)}, {Number(hub.lon).toFixed(2)})
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        onChange={handleCountryPresetChange}
+                        value=""
+                        className="rounded-xl border border-sage-border bg-white px-3 py-1.5 text-xs text-forest focus:border-site outline-none"
+                      >
+                        <option value="" disabled>Select Country...</option>
+                        {WORLD_COUNTRIES.map((wc) => (
+                          <option key={wc.code} value={wc.name}>
+                            {wc.flag} {wc.name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        onChange={handleHubPresetChange}
+                        defaultValue=""
+                        className="rounded-xl border border-sage-border bg-white px-3 py-1.5 text-xs text-forest focus:border-site outline-none"
+                      >
+                        <option value="" disabled>Quick-fill from Globe Hub...</option>
+                        {hubLocations.map((hub) => (
+                          <option key={hub.id || `${hub.city}-${hub.country}`} value={hub.id || `${hub.city}-${hub.country}`}>
+                            {hub.city}, {hub.country} ({Number(hub.lat).toFixed(2)}, {Number(hub.lon).toFixed(2)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">

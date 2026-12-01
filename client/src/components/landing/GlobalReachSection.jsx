@@ -1,13 +1,71 @@
-/* global BroadcastChannel, ResizeObserver, clearInterval, clearTimeout, setInterval */
+/* global BroadcastChannel, ResizeObserver */
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import MonumentalBackdropWordmark from "../ui/MonumentalBackdropWordmark.jsx";
+import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
 
 const GLOBAL_REACH_WORDMARK_LINES = ["GLOBAL REACH &", "COLLABORATIONS"];
-import { GLOBAL_LOCATIONS, GLOBAL_REACH_CONFIG } from "../../data/globalLocations.js";
+
+function parseFiniteRating(rawValue) {
+  if (rawValue === null || rawValue === undefined || rawValue === "") return null;
+  const num = Number(rawValue);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.min(5, Math.round(num * 10) / 10);
+}
+
+function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
+  const byCountry = new Map();
+  const seenIds = new Set();
+
+  const appendClient = (rawCode, rawCountry, client) => {
+    const code = resolveIsoCode(rawCode, rawCountry);
+    if (!code) return;
+    if (!client.name && !client.testimonial && !client.photo) return;
+    if (client.id && seenIds.has(`${code}:${client.id}`)) return;
+    if (client.id) seenIds.add(`${code}:${client.id}`);
+    const list = byCountry.get(code) || [];
+    list.push(client);
+    byCountry.set(code, list);
+  };
+
+  collaborations.forEach((item) => {
+    if (!item || item.published === false || item.active === false || item.isFallback) return;
+    const id = item._id || item.id;
+    if (!id) return;
+    const rawName = String(item.clientName || item.brandName || item.title || "").trim();
+    const rawBrand = String(item.brandName || "").trim();
+    appendClient(item.countryCode, item.country, {
+      id: `collab-${id}`,
+      name: rawName,
+      company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
+      photo: String(item.clientPhoto || item.coverImage || item.heroImage || item.brandLogo || item.logo || "").trim(),
+      testimonial: String(item.testimonial || item.feedback || item.shortDescription || item.description || "").trim(),
+      rating: parseFiniteRating(item.rating)
+    });
+  });
+
+  approvedReviews.forEach((review) => {
+    if (!review || (review.status && review.status !== "approved")) return;
+    const id = review._id || review.id;
+    if (!id) return;
+    const rawName = String(review.name || review.company || "").trim();
+    const rawCompany = String(review.company || "").trim();
+    appendClient(review.countryCode, review.country, {
+      id: `review-${id}`,
+      name: rawName,
+      company: review.name && rawCompany && rawCompany !== rawName ? rawCompany : "",
+      photo: String(review.profileImage || review.projectImage || "").trim(),
+      testimonial: String(review.message || review.title || "").trim(),
+      rating: parseFiniteRating(review.rating)
+    });
+  });
+
+  return byCountry;
+}
+import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
 import { WORLD_COUNTRIES, getFlagEmoji } from "../../admin/data/countries.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -137,14 +195,18 @@ export default function GlobalReachSection() {
   const stickyStageRef = useRef(null);
   const orbitStageRef = useRef(null);
   const countryItemRefs = useRef([]);
-  const pauseTimerRef = useRef(null);
+  const activeScrollCodeRef = useRef(null);
+  const scrollVisibleRef = useRef(false);
+  const lastOrbitProgressRef = useRef(0);
+  const manualAnchorProgressRef = useRef(null);
 
   const [cmsConfig, setCmsConfig] = useState(null);
   const [cmsLoaded, setCmsLoaded] = useState(false);
   const [collaborations, setCollaborations] = useState([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [approvedReviews, setApprovedReviews] = useState([]);
+  const [scrollActiveCountry, setScrollActiveCountry] = useState(null);
+  const [orbitStageVisible, setOrbitStageVisible] = useState(false);
   const [focusedOrbitCountry, setFocusedOrbitCountry] = useState(null);
-  const [isPaused, setIsPaused] = useState(false);
 
   const [stageDims, setStageDims] = useState(() => {
     if (typeof window === "undefined") return { width: 1200, height: 620 };
@@ -154,12 +216,13 @@ export default function GlobalReachSection() {
     };
   });
 
-  // Dynamically sync Global Reach configuration & collaborations exclusively from Global Reach endpoints
+  // Dynamically sync Global Reach configuration, collaborations & country reviews from CMS endpoints
   const loadCmsData = useCallback(async () => {
     try {
-      const [reachRes, collabRes] = await Promise.allSettled([
+      const [reachRes, collabRes, reviewRes] = await Promise.allSettled([
         apiFetch("/api/v1/cms/collaborations/global-reach"),
-        apiFetch("/api/v1/cms/collaborations")
+        apiFetch("/api/v1/cms/collaborations"),
+        apiFetch("/api/v1/reviews?limit=100")
       ]);
 
       if (reachRes.status === "fulfilled" && reachRes.value?.data) {
@@ -171,7 +234,9 @@ export default function GlobalReachSection() {
         const realPublishedCompanies = collabRes.value.data.filter((item) => {
           const isRealRecord = Boolean(item._id || item.id);
           const isPublished = item.published !== false && item.active !== false;
-          const hasCompanyName = Boolean(item.brandName || item.companyName || item.title);
+          const hasClientOrBrand = Boolean(
+            item.clientName || item.brandName || item.companyName || item.title
+          );
           const rawLat = item.latitude ?? item.lat;
           const rawLon = item.longitude ?? item.lon;
           const hasCoords =
@@ -188,9 +253,18 @@ export default function GlobalReachSection() {
             (item.country && String(item.country).trim()) ||
             hasCoords
           );
-          return isRealRecord && isPublished && hasCompanyName && hasGeoInfo;
+          return isRealRecord && isPublished && hasClientOrBrand && hasGeoInfo;
         });
         setCollaborations(realPublishedCompanies);
+      }
+
+      if (reviewRes.status === "fulfilled" && reviewRes.value?.data) {
+        const incomingReviews = Array.isArray(reviewRes.value.data)
+          ? reviewRes.value.data
+          : Array.isArray(reviewRes.value.data?.items)
+            ? reviewRes.value.data.items
+            : [];
+        setApprovedReviews(incomingReviews);
       }
     } catch {
       setCmsLoaded(true);
@@ -204,7 +278,7 @@ export default function GlobalReachSection() {
     const unsub = typeof subscribeToCmsChanges === "function"
       ? subscribeToCmsChanges((entity) => {
           if (
-            ["globalReach", "collaborations", "BrandCollaboration", "sitesettings", "settings"].includes(entity)
+            ["globalReach", "collaborations", "BrandCollaboration", "reviews", "sitesettings", "settings"].includes(entity)
           ) {
             loadCmsData();
           }
@@ -216,7 +290,7 @@ export default function GlobalReachSection() {
       try {
         channel = new BroadcastChannel("editing-table-cms");
         channel.onmessage = (e) => {
-          if (e.data?.key === "globalReach" || e.data?.key === "collaborations") {
+          if (e.data?.key === "globalReach" || e.data?.key === "collaborations" || e.data?.key === "reviews") {
             loadCmsData();
           }
         };
@@ -236,13 +310,6 @@ export default function GlobalReachSection() {
       }
     };
   }, [loadCmsData]);
-
-  // Cleanup any interactive pause timers on unmount
-  useEffect(() => {
-    return () => {
-      if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
-    };
-  }, []);
 
   const isEnabled = cmsConfig?.enabled !== false;
 
@@ -272,12 +339,13 @@ export default function GlobalReachSection() {
     return raw.filter((l) => l.active !== false);
   }, [cmsConfig?.locations]);
 
-  // Featured 4 locations for bottom strip
-  const cardLocations = useMemo(() => {
-    const featured = allLocations.filter((l) => l.featured);
-    const chosen = featured.length >= 4 ? featured.slice(0, 4) : allLocations.slice(0, 4);
-    return chosen.length > 0 ? chosen : GLOBAL_LOCATIONS.slice(0, 4);
-  }, [allLocations]);
+  // Country -> Client records map built strictly from real persisted Collaborations & Approved Reviews
+  const countryClientsMap = useMemo(
+    () => buildCountryClientsMap(collaborations, approvedReviews),
+    [collaborations, approvedReviews]
+  );
+
+  const hasAnyCountryClients = countryClientsMap.size > 0;
 
   // 2. Complete Dynamic List of Configured Working Countries (India FIRST, then all CMS working countries)
   const workingCountries = useMemo(() => {
@@ -375,86 +443,93 @@ export default function GlobalReachSection() {
     return merged;
   }, [cmsConfig?.locations, cmsConfig?.countries, cmsLoaded, collaborations]);
 
-  const cardLocationActive = cardLocations[selectedIndex % cardLocations.length] || cardLocations[0];
-  const globeActiveLocation = focusedOrbitCountry || cardLocationActive;
+  const activeCountry = useMemo(() => {
+    if (focusedOrbitCountry) {
+      const code = resolveIsoCode(focusedOrbitCountry.countryCode, focusedOrbitCountry.country);
+      const match = workingCountries.find((c) => c.code === code);
+      return (
+        match || {
+          id: focusedOrbitCountry.id,
+          code,
+          name: focusedOrbitCountry.country,
+          flag: focusedOrbitCountry.flag || getFlagEmoji(code),
+          flagUrl: focusedOrbitCountry.flagUrl || ""
+        }
+      );
+    }
+    return scrollActiveCountry || workingCountries[0] || null;
+  }, [focusedOrbitCountry, scrollActiveCountry, workingCountries]);
 
-  // Automatic sequential hub rotation (paused when user interacts)
-  useEffect(() => {
-    if (isPaused || cardLocations.length === 0) return;
-    const interval = setInterval(() => {
-      setFocusedOrbitCountry(null);
-      setSelectedIndex((prev) => (prev + 1) % cardLocations.length);
-    }, GLOBAL_REACH_CONFIG.rotationIntervalMs);
-    return () => clearInterval(interval);
-  }, [isPaused, cardLocations.length]);
+  const activeCountryClients = useMemo(() => {
+    if (!activeCountry?.code) return [];
+    return countryClientsMap.get(activeCountry.code) || [];
+  }, [countryClientsMap, activeCountry?.code]);
 
-  const pauseAutoRotationTemporarily = useCallback(() => {
-    setIsPaused(true);
-    if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
-    pauseTimerRef.current = setTimeout(() => {
-      setIsPaused(false);
-    }, GLOBAL_REACH_CONFIG.userPauseDurationMs);
-  }, []);
+  const globeActiveLocation = useMemo(() => {
+    if (focusedOrbitCountry) return focusedOrbitCountry;
+    const targetCountry = scrollActiveCountry || workingCountries[0];
+    if (targetCountry) {
+      const matchedHub = allLocations.find(
+        (loc) => resolveIsoCode(loc.countryCode, loc.country) === targetCountry.code
+      );
+      if (matchedHub) return matchedHub;
+      return {
+        id: targetCountry.locationId || targetCountry.id,
+        country: targetCountry.name,
+        city: targetCountry.city || targetCountry.name,
+        label: targetCountry.label || targetCountry.name,
+        countryCode: targetCountry.code.toLowerCase(),
+        lat: targetCountry.lat,
+        lon: targetCountry.lon
+      };
+    }
+    return allLocations[0] || GLOBAL_LOCATIONS[0];
+  }, [focusedOrbitCountry, scrollActiveCountry, workingCountries, allLocations]);
 
   const handleGlobeSelectLocation = useCallback((idx, locId) => {
-    setFocusedOrbitCountry(null);
-    if (locId) {
-      const cardIdx = cardLocations.findIndex((c) => c.id === locId);
-      if (cardIdx !== -1) {
-        setSelectedIndex(cardIdx);
-      } else {
-        const matchLoc = allLocations.find((l) => l.id === locId);
-        if (matchLoc) setFocusedOrbitCountry(matchLoc);
-      }
-    } else if (cardLocations.length > 0) {
-      setSelectedIndex(idx % cardLocations.length);
+    const matchLoc = locId
+      ? allLocations.find((l) => l.id === locId)
+      : allLocations[idx % Math.max(1, allLocations.length)];
+    if (matchLoc) {
+      setFocusedOrbitCountry(matchLoc);
+      manualAnchorProgressRef.current = lastOrbitProgressRef.current;
     }
-    pauseAutoRotationTemporarily();
-  }, [cardLocations, allLocations, pauseAutoRotationTemporarily]);
+  }, [allLocations]);
 
   const handleOrbitCountryClick = (country) => {
-    const matchCardIdx = cardLocations.findIndex(
-      (c) => resolveIsoCode(c.countryCode, c.country) === country.code
+    const matchedHub = allLocations.find(
+      (loc) => resolveIsoCode(loc.countryCode, loc.country) === country.code
     );
-    if (matchCardIdx !== -1) {
-      setFocusedOrbitCountry(null);
-      setSelectedIndex(matchCardIdx);
-    } else {
-      setFocusedOrbitCountry({
+    setFocusedOrbitCountry(
+      matchedHub || {
         id: country.locationId || country.id,
         country: country.name,
         city: country.city || country.name,
         label: country.label || country.name,
         countryCode: country.code.toLowerCase(),
+        flag: country.flag,
+        flagUrl: country.flagUrl,
         lat: country.lat,
         lon: country.lon
-      });
-    }
-    pauseAutoRotationTemporarily();
+      }
+    );
+    manualAnchorProgressRef.current = lastOrbitProgressRef.current;
   };
-
-  const handleGlobeInteraction = useCallback((interacting) => {
-    if (interacting) {
-      setIsPaused(true);
-      if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
-    } else {
-      pauseAutoRotationTemporarily();
-    }
-  }, [pauseAutoRotationTemporarily]);
 
   // Proportional responsive geometry fitted safely inside measured stage dimensions
   const orbitGeometry = useMemo(() => {
     const { width, height } = stageDims;
-    const isMobile = width < 640;
-    const isTablet = width >= 640 && width < 1024;
-    const isLaptop = width >= 1024 && (width < 1360 || height < 560);
+    const viewportW = typeof window !== "undefined" ? window.innerWidth : width;
+    const isMobile = viewportW < 640;
+    const isTablet = viewportW >= 640 && viewportW < 1024;
+    const isLaptop = viewportW >= 1024 && (width < 1180 || height < 560);
 
-    const targetGlobe = isMobile ? 168 : isTablet ? 235 : isLaptop ? 255 : 290;
-    const targetRx = isMobile ? 148 : isTablet ? 275 : isLaptop ? 315 : 360;
-    const targetRy = isMobile ? 182 : isTablet ? 205 : isLaptop ? 195 : 225;
+    const targetGlobe = isMobile ? 168 : isTablet ? 225 : isLaptop ? 255 : 290;
+    const targetRx = isMobile ? 148 : isTablet ? 255 : isLaptop ? 315 : 360;
+    const targetRy = isMobile ? 182 : isTablet ? 200 : isLaptop ? 195 : 225;
 
-    const padX = isMobile ? 60 : isTablet ? 86 : 98;
-    const padY = isMobile ? 28 : 30;
+    const padX = isMobile ? 60 : isTablet ? 74 : 96;
+    const padY = isMobile ? 24 : 30;
 
     const orbitRx = Math.round(Math.max(115, Math.min(targetRx, width / 2 - padX)));
     const orbitRy = Math.round(Math.max(120, Math.min(targetRy, height / 2 - padY)));
@@ -463,20 +538,21 @@ export default function GlobalReachSection() {
     return { globeDim, orbitRx, orbitRy, isMobile };
   }, [stageDims]);
 
-  // GPU-accelerated 3D orbital frame update (zero React re-renders during scroll)
+  // GPU-accelerated 3D orbital frame update (syncs React active country only when center country changes)
   const applyOrbitProgress = useCallback(
     (progressVal, reducedMotion = false) => {
       const p = clamp01(progressVal);
+      lastOrbitProgressRef.current = p;
 
       const count = workingCountries.length;
       if (count === 0) return;
 
       const { orbitRx, orbitRy, isMobile } = orbitGeometry;
-      const startAngleRad = Math.PI * 0.42; // Front-lower-right visual focal point for India
+      const startAngleRad = Math.PI * 0.46; // Front-center focal point for India once section locks cleanly in view
       const zDepthMax = isMobile ? 26 : 56;
 
-      // Balanced orbital rotation across section scroll (zero jerky snap on tiny scroll)
-      const orbitT = reducedMotion ? 0 : smoothstep(0.08, 0.88, p);
+      // Balanced orbital rotation synced cleanly once section settles onscreen (prevents bottom-fold clipping on initial reveal)
+      const orbitT = reducedMotion ? 0 : smoothstep(0.26, 0.9, p);
       const orbitSweepRad = orbitT * (Math.PI * 1.18); // ~212 deg continuous 3D circular sweep
 
       // Smooth fade-out cleanly before section ends
@@ -487,8 +563,23 @@ export default function GlobalReachSection() {
       // On narrow mobile screens with 8+ countries, alternate orbital radius subtly so adjacent crest labels never graze
       const useAlternatingOrbit = isMobile && count >= 8;
 
+      let frontMostCountry = null;
+      let frontMostDepth = -2;
+
       for (let i = 0; i < count; i++) {
         const el = countryItemRefs.current[i];
+        const baseAngle = startAngleRad + (i / count) * Math.PI * 2;
+        const theta = baseAngle + orbitSweepRad;
+
+        const cosA = Math.cos(theta);
+        const sinA = Math.sin(theta);
+        const depth = sinA; // -1 (far top arc) -> +1 (near front arc)
+
+        if (depth > frontMostDepth) {
+          frontMostDepth = depth;
+          frontMostCountry = workingCountries[i];
+        }
+
         if (!el) continue;
 
         let revealFactor = 1;
@@ -508,15 +599,8 @@ export default function GlobalReachSection() {
         const ringMod = useAlternatingOrbit ? (i % 2 === 0 ? 1.06 : 0.85) : 1.0;
         const radiusScale = (0.76 + 0.24 * revealFactor) * ringMod;
 
-        const baseAngle = startAngleRad + (i / count) * Math.PI * 2;
-        const theta = baseAngle + orbitSweepRad;
-
-        const cosA = Math.cos(theta);
-        const sinA = Math.sin(theta);
-
         const x = cosA * orbitRx * radiusScale;
         const y = sinA * orbitRy * radiusScale;
-        const depth = sinA; // -1 (far top arc) -> +1 (near front arc)
         const zPx = depth * zDepthMax;
 
         const depthScale = 0.88 + (depth + 1) * 0.095;
@@ -532,8 +616,24 @@ export default function GlobalReachSection() {
         el.style.zIndex = String(depth > 0.1 ? 32 : 21);
         el.style.pointerEvents = finalAlphaBase > 0.35 ? "auto" : "none";
       }
+
+      if (manualAnchorProgressRef.current !== null && Math.abs(p - manualAnchorProgressRef.current) >= 0.04) {
+        manualAnchorProgressRef.current = null;
+        setFocusedOrbitCountry(null);
+      }
+
+      const nextVisible = reducedMotion || (p >= 0.05 && p <= 0.94);
+      if (scrollVisibleRef.current !== nextVisible) {
+        scrollVisibleRef.current = nextVisible;
+        setOrbitStageVisible(nextVisible);
+      }
+
+      if (nextVisible && frontMostCountry && frontMostCountry.code !== activeScrollCodeRef.current) {
+        activeScrollCodeRef.current = frontMostCountry.code;
+        setScrollActiveCountry(frontMostCountry);
+      }
     },
-    [workingCountries.length, orbitGeometry]
+    [workingCountries, orbitGeometry]
   );
 
   // Isolated GSAP ScrollTrigger Timeline strictly scoped to #global-reach
@@ -585,7 +685,7 @@ export default function GlobalReachSection() {
     }, sectionTrackRef);
 
     return () => ctx.revert();
-  }, [isEnabled, workingCountries.length, orbitGeometry, applyOrbitProgress]);
+  }, [isEnabled, workingCountries, orbitGeometry, applyOrbitProgress]);
 
   if (!isEnabled) {
     return null;
@@ -627,92 +727,121 @@ export default function GlobalReachSection() {
           positionClassName="top-[80px] sm:top-[92px] lg:top-[102px]"
         />
 
-        {/* ================= 2. CENTERED 3D GLOBE + 3D COUNTRY ORBIT RING ================= */}
+        {/* ================= 2. 3D GLOBE + 3D COUNTRY ORBIT RING + COUNTRY CLIENTS PANEL ================= */}
         <div
-          ref={orbitStageRef}
-          className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
-          style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
+          className={
+            hasAnyCountryClients
+              ? "relative z-10 flex-1 min-h-0 w-full flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_252px] lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_356px] md:items-center md:pr-5 lg:pr-8 xl:pr-10"
+              : "relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
+          }
         >
-          {/* Centered Realistic 3D Earth Globe */}
           <div
-            className="relative z-25 flex items-center justify-center shrink-0"
-            style={{
-              width: `${orbitGeometry.globeDim}px`,
-              height: `${orbitGeometry.globeDim}px`
-            }}
+            ref={orbitStageRef}
+            className="relative flex-1 min-h-[250px] md:h-full w-full flex items-center justify-center"
+            style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
           >
-            <Suspense
-              fallback={
-                <div className="h-full w-full flex items-center justify-center">
-                  <div className="h-8 w-8 rounded-full border-2 border-[#CBD6C5] border-t-[#263D2D] animate-spin" />
-                </div>
-              }
+            {/* Centered Realistic 3D Earth Globe */}
+            <div
+              className="relative z-25 flex items-center justify-center shrink-0"
+              style={{
+                width: `${orbitGeometry.globeDim}px`,
+                height: `${orbitGeometry.globeDim}px`
+              }}
             >
-              <Interactive3DGlobe
-                activeLocation={globeActiveLocation}
-                locations={allLocations}
-                collaborations={collaborations}
-                onSelectLocation={handleGlobeSelectLocation}
-                onUserInteractionChange={handleGlobeInteraction}
-                fillContainer={true}
-              />
-            </Suspense>
-          </div>
+              <Suspense
+                fallback={
+                  <div className="h-full w-full flex items-center justify-center">
+                    <div className="h-8 w-8 rounded-full border-2 border-[#CBD6C5] border-t-[#263D2D] animate-spin" />
+                  </div>
+                }
+              >
+                <Interactive3DGlobe
+                  activeLocation={globeActiveLocation}
+                  locations={allLocations}
+                  collaborations={collaborations}
+                  onSelectLocation={handleGlobeSelectLocation}
+                  fillContainer={true}
+                />
+              </Suspense>
+            </div>
 
-          {/* Dynamic 3D Orbiting Country Badges (Fetched exclusively from Global Reach CMS) */}
-          <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: "preserve-3d" }}>
-            {workingCountries.map((country, idx) => {
-              const activeIso = resolveIsoCode(
-                globeActiveLocation?.countryCode,
-                globeActiveLocation?.country
-              );
-              const isSelected = Boolean(activeIso && activeIso === country.code);
+            {/* Dynamic 3D Orbiting Country Badges (Fetched exclusively from Global Reach CMS) */}
+            <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: "preserve-3d" }}>
+              {workingCountries.map((country, idx) => {
+                const activeIso = resolveIsoCode(
+                  globeActiveLocation?.countryCode,
+                  globeActiveLocation?.country
+                );
+                const isSelected = Boolean(activeIso && activeIso === country.code);
 
-              return (
-                <button
-                  key={country.id}
-                  ref={(el) => {
-                    countryItemRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  onClick={() => handleOrbitCountryClick(country)}
-                  data-country-code={country.code}
-                  data-country-name={country.name}
-                  className={`global-reach-orbit-country absolute left-1/2 top-1/2 flex items-center gap-1 sm:gap-2 rounded-full border cursor-pointer transition-colors duration-200 whitespace-nowrap ${
-                    orbitGeometry.isMobile
-                      ? "px-1.5 py-[2.5px] text-[9.5px]"
-                      : "px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs"
-                  } ${
-                    isSelected
-                      ? "bg-[#D8E5D3] border-[#44663B] text-[#152417] shadow-[0_6px_18px_rgba(38,61,45,0.22)] ring-1 ring-[#44663B]/25"
-                      : "bg-[#FBF9F4]/95 border-[#D6CEC0] text-[#1E2E22] hover:bg-white hover:border-[#6C8862] shadow-[0_4px_14px_rgba(25,35,22,0.09)]"
-                  }`}
-                  style={{
-                    opacity: 0,
-                    transform: "translate3d(-50%, -50%, -20px) scale(0.68)",
-                    willChange: "transform, opacity",
-                    backdropFilter: "blur(6px)"
-                  }}
-                >
-                  <span
-                    className={`relative flex shrink-0 overflow-hidden rounded-[2px] border border-[#C6BEAE] ${
-                      orbitGeometry.isMobile ? "h-2.5 w-3.5" : "h-3.5 w-5"
+                return (
+                  <button
+                    key={country.id}
+                    ref={(el) => {
+                      countryItemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={() => handleOrbitCountryClick(country)}
+                    data-country-code={country.code}
+                    data-country-name={country.name}
+                    className={`global-reach-orbit-country absolute left-1/2 top-1/2 flex items-center gap-1 sm:gap-2 rounded-full border cursor-pointer transition-colors duration-200 whitespace-nowrap ${
+                      orbitGeometry.isMobile
+                        ? "px-1.5 py-[2.5px] text-[9.5px]"
+                        : "px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs"
+                    } ${
+                      isSelected
+                        ? "bg-[#D8E5D3] border-[#44663B] text-[#152417] shadow-[0_6px_18px_rgba(38,61,45,0.22)] ring-1 ring-[#44663B]/25"
+                        : "bg-[#FBF9F4]/95 border-[#D6CEC0] text-[#1E2E22] hover:bg-white hover:border-[#6C8862] shadow-[0_4px_14px_rgba(25,35,22,0.09)]"
                     }`}
+                    style={{
+                      opacity: 0,
+                      transform: "translate3d(-50%, -50%, -20px) scale(0.68)",
+                      willChange: "transform, opacity",
+                      backdropFilter: "blur(6px)"
+                    }}
                   >
-                    <CountryFlag
-                      code={country.code}
-                      country={country.name}
-                      flagEmoji={country.flag}
-                      flagUrl={country.flagUrl}
-                    />
-                  </span>
-                  <span className="font-heading font-semibold tracking-tight leading-none">
-                    {country.name}
-                  </span>
-                </button>
-              );
-            })}
+                    <span
+                      className={`relative flex shrink-0 overflow-hidden rounded-[2px] border border-[#C6BEAE] ${
+                        orbitGeometry.isMobile ? "h-2.5 w-3.5" : "h-3.5 w-5"
+                      }`}
+                    >
+                      <CountryFlag
+                        code={country.code}
+                        country={country.name}
+                        flagEmoji={country.flag}
+                        flagUrl={country.flagUrl}
+                      />
+                    </span>
+                    <span className="font-heading font-semibold tracking-tight leading-none">
+                      {country.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {hasAnyCountryClients && (
+            <div className="shrink-0 w-full px-3 pb-1 md:p-0 min-h-[144px] md:min-h-0 flex items-center justify-center">
+              <CountryClientsShowcase
+                country={activeCountry}
+                clients={activeCountryClients}
+                visible={orbitStageVisible || Boolean(focusedOrbitCountry)}
+                flagElement={
+                  activeCountry ? (
+                    <span className="relative flex h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] border border-[#C6BEAE]">
+                      <CountryFlag
+                        code={activeCountry.code}
+                        country={activeCountry.name}
+                        flagEmoji={activeCountry.flag}
+                        flagUrl={activeCountry.flagUrl}
+                      />
+                    </span>
+                  ) : null
+                }
+              />
+            </div>
+          )}
         </div>
       </div>
     </section>

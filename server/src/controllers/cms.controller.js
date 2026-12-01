@@ -84,7 +84,8 @@ const ENTITY_CONFIG = {
       if (next.active !== undefined && next.published === undefined) next.published = Boolean(next.active);
       if (next.order !== undefined && next.displayOrder === undefined) next.displayOrder = Number(next.order);
       if (!next.brandName && next.companyName) next.brandName = next.companyName;
-      if (!next.title && next.brandName) next.title = next.brandName;
+      if (!next.brandName && next.clientName) next.brandName = next.clientName;
+      if (!next.title && (next.brandName || next.clientName)) next.title = next.brandName || next.clientName;
       if (!next.brandName && next.title) next.brandName = next.title;
       if (!next.brandLogo && (next.logo || next.companyLogo)) {
         next.brandLogo = next.logo || next.companyLogo;
@@ -93,6 +94,23 @@ const ENTITY_CONFIG = {
         next.coverImage = next.heroImage || next.brandLogo || "";
       }
       if (next.coverImage === undefined) next.coverImage = "";
+      if (next.clientName !== undefined) next.clientName = String(next.clientName || "").trim();
+      if (next.clientPhoto === undefined && (next.photo || next.avatar)) {
+        next.clientPhoto = next.photo || next.avatar || "";
+      }
+      if (next.clientPhoto !== undefined) next.clientPhoto = String(next.clientPhoto || "").trim();
+      if (next.testimonial === undefined && next.feedback !== undefined) {
+        next.testimonial = String(next.feedback || "").trim();
+      } else if (next.testimonial !== undefined) {
+        next.testimonial = String(next.testimonial || "").trim();
+      }
+      if (next.rating !== undefined) {
+        const rawRating = next.rating === "" || next.rating === null ? null : Number(next.rating);
+        next.rating =
+          Number.isFinite(rawRating) && rawRating > 0
+            ? Math.min(5, Math.round(rawRating * 10) / 10)
+            : null;
+      }
       if (next.shortDescription === undefined) next.shortDescription = next.description || "";
       if (next.fullDescription === undefined) {
         next.fullDescription = next.description || next.shortDescription || "";
@@ -125,6 +143,9 @@ const ENTITY_CONFIG = {
       delete next.companyName;
       delete next.companyLogo;
       delete next.description;
+      delete next.photo;
+      delete next.avatar;
+      delete next.feedback;
       delete next.lat;
       delete next.lon;
       delete next.lng;
@@ -288,6 +309,8 @@ function normalizeDocForClient(doc, entityName) {
     item.published = item.active;
     item.order = item.displayOrder ?? 0;
     item.companyName = item.brandName || "";
+    item.clientName = item.clientName || "";
+    item.clientPhoto = item.clientPhoto || "";
     item.heroImage = item.heroImage || item.coverImage || "";
     item.logo = item.logo || item.brandLogo || "";
     item.brandLogo = item.brandLogo || item.logo || "";
@@ -298,6 +321,12 @@ function normalizeDocForClient(doc, entityName) {
     item.longitude = item.longitude ?? null;
     item.lat = item.latitude;
     item.lon = item.longitude;
+    item.testimonial = item.testimonial || "";
+    item.feedback = item.testimonial || item.shortDescription || item.description || "";
+    item.rating =
+      Number.isFinite(Number(item.rating)) && Number(item.rating) > 0
+        ? Math.min(5, Math.round(Number(item.rating) * 10) / 10)
+        : null;
     item.description = item.description || item.shortDescription || item.fullDescription || "";
   }
   if (entityName === "BlogPost") {
@@ -905,6 +934,12 @@ function createCRUDActions(Model, entityName) {
 
         if (usesPostgres()) {
           await ensureEntitySchema(entityName);
+          if (payload.slug && Model.schema.paths.slug) {
+            const clash = await getPostgresCmsRecord(Model, payload.slug);
+            if (clash) {
+              payload.slug = `${payload.slug}-${Date.now().toString(36).slice(-4)}`;
+            }
+          }
           if (payload[config.orderField] === undefined && config.orderField !== "publishedAt") {
             const docs = await listPostgresCmsRecords(Model, { orderField: config.orderField, admin: true });
             payload[config.orderField] = Math.max(0, ...docs.map((doc) => Number(doc[config.orderField]) || 0)) + 1;
