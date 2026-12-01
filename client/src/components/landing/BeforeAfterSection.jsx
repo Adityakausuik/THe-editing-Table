@@ -1,9 +1,10 @@
 import { m } from "framer-motion";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CheckCircle2, SlidersHorizontal } from "lucide-react";
 import { mediaUrl } from "../../lib/api.js";
 import { useSiteSettings } from "../../lib/useSiteSettings.js";
 import Container from "../ui/Container.jsx";
+import MonumentalBackdropWordmark from "../ui/MonumentalBackdropWordmark.jsx";
 import SectionHeading from "../ui/SectionHeading.jsx";
 
 const DEFAULT_BEFORE_AFTER_IMPROVEMENTS = [
@@ -16,9 +17,12 @@ const DEFAULT_BEFORE_AFTER_IMPROVEMENTS = [
 const DEFAULT_BEFORE_AFTER_IMAGE =
   "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=85";
 
+const WORDMARK_LINES = ["INTERACTIVE", "COMPARISON"];
+
 export default function BeforeAfterSection() {
   const [position, setPosition] = useState(54);
   const sliderId = useId();
+  const sectionRef = useRef(null);
   const { settings } = useSiteSettings();
   const content = settings.publicContent?.beforeAfter || {};
   const cmsImprovements = content.improvements;
@@ -31,12 +35,23 @@ export default function BeforeAfterSection() {
   const afterImage = content.afterImage ? mediaUrl(content.afterImage) : beforeImage;
 
   return (
-    <section data-theme="gallery" className="section-pad">
-      <Container className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
+    <section
+      ref={sectionRef}
+      id="interactive-comparison"
+      data-theme="gallery"
+      aria-label="Interactive Comparison"
+      className="relative overflow-hidden pt-36 pb-16 sm:pt-52 sm:pb-20 md:pt-60 lg:pt-[18rem] lg:pb-24 xl:pt-[20rem]"
+    >
+      {/* Monumental Scroll-Driven Backdrop Wordmark matching The Creators */}
+      <MonumentalBackdropWordmark
+        targetRef={sectionRef}
+        lines={WORDMARK_LINES}
+      />
+
+      <Container className="relative z-10 grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-6">
           <SectionHeading
             align="left"
-            label="Interactive Comparison"
             title="Raw Footage vs. Editorial Master Grade"
             text="Drag the interactive slider to experience the dramatic depth, skin-tone precision, and color refinement delivered by our master suites."
           />
