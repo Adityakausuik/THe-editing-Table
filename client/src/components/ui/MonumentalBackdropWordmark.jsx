@@ -14,7 +14,8 @@ export default function MonumentalBackdropWordmark({
   targetRef,
   lines,
   sizeClassName = "text-[2.65rem] sm:text-[4.5rem] md:text-[5.5rem] lg:text-[7.2rem] xl:text-[8.4rem]",
-  positionClassName = "top-12 sm:top-14 lg:top-16"
+  positionClassName = "top-12 sm:top-14 lg:top-16",
+  layoutClassName = "flex-col"
 }) {
   const shouldReduceMotion = useReducedMotion();
 
@@ -48,7 +49,7 @@ export default function MonumentalBackdropWordmark({
         scale: wordmarkScale
       }}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 ${positionClassName} flex flex-col items-center justify-start overflow-hidden z-0 select-none`}
+      className={`pointer-events-none absolute inset-x-0 ${positionClassName} flex ${layoutClassName} items-center justify-center overflow-hidden z-0 select-none`}
     >
       {lines.map((line) => (
         <span

@@ -3,8 +3,10 @@ import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } fro
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
-import Container from "../ui/Container.jsx";
+import MonumentalBackdropWordmark from "../ui/MonumentalBackdropWordmark.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
+
+const GLOBAL_REACH_WORDMARK_LINES = ["GLOBAL REACH &", "COLLABORATIONS"];
 import { GLOBAL_LOCATIONS, GLOBAL_REACH_CONFIG } from "../../data/globalLocations.js";
 import { WORLD_COUNTRIES, getFlagEmoji } from "../../admin/data/countries.js";
 
@@ -618,29 +620,23 @@ export default function GlobalReachSection() {
       {/* Sticky 100svh Orbital Viewport Stage strictly contained inside #global-reach */}
       <div
         ref={stickyStageRef}
-        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[76px] sm:pt-[84px] pb-6 sm:pb-8 select-none"
+        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[134px] sm:pt-[144px] lg:pt-[156px] pb-6 sm:pb-8 select-none"
       >
-        {/* ================= 1. CENTERED EDITORIAL HEADER ================= */}
-        <Container className="relative z-30 max-w-4xl mx-auto px-4 shrink-0">
-          <div className="flex items-center justify-center">
-            <h2 className="flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-3.5 text-center">
-              <span className="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-[2.5rem] font-normal tracking-tight text-[#1D2B1F] leading-tight">
-                Global Reach &amp;
-              </span>
-              <span
-                className="font-lavishly text-3xl sm:text-4xl md:text-5xl lg:text-[3.2rem] font-normal text-[#1D2B1F] leading-none tracking-normal"
-                style={{ fontFamily: "'Alex Brush', 'Lavishly Yours', cursive" }}
-              >
-                Collaborations
-              </span>
-            </h2>
-          </div>
-        </Container>
+        <h2 className="sr-only">Global Reach &amp; Collaborations</h2>
+
+        {/* Monumental Scroll-Driven Backdrop Wordmark matching The Creators */}
+        <MonumentalBackdropWordmark
+          targetRef={sectionTrackRef}
+          lines={GLOBAL_REACH_WORDMARK_LINES}
+          layoutClassName="flex-col sm:flex-row sm:gap-2.5 md:gap-3 lg:gap-4 xl:gap-5"
+          sizeClassName="text-[2.05rem] sm:text-[1.85rem] md:text-[2.25rem] lg:text-[3.05rem] xl:text-[4.05rem] 2xl:text-[4.45rem]"
+          positionClassName="top-[80px] sm:top-[92px] lg:top-[102px]"
+        />
 
         {/* ================= 2. CENTERED 3D GLOBE + 3D COUNTRY ORBIT RING ================= */}
         <div
           ref={orbitStageRef}
-          className="relative flex-1 min-h-0 w-full flex items-center justify-center"
+          className="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
           style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
         >
           {/* Architectural True Elliptical 3D Orbital Track around the Globe */}
