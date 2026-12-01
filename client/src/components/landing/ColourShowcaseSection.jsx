@@ -114,7 +114,7 @@ export default function ColourShowcaseSection() {
       id="colour-grading-showcase"
       data-section="colour-grading"
       aria-label="Color Grading & Colour Showcase"
-      className="pt-32 pb-20 sm:pt-40 sm:pb-28 lg:pt-44 lg:pb-32 bg-[#FAF8F5] text-[#263D2D] relative overflow-hidden border-b border-sage-border/80"
+      className="pt-36 pb-20 sm:pt-48 sm:pb-28 md:pt-52 lg:pt-60 lg:pb-32 xl:pt-64 bg-[#FAF8F5] text-[#263D2D] relative overflow-hidden border-b border-sage-border/80"
     >
       {/* Monumental Scroll-Driven Backdrop Wordmark matching The Creators */}
       <m.div
@@ -134,26 +134,7 @@ export default function ColourShowcaseSection() {
         </span>
       </m.div>
 
-      <Container className="relative z-10 space-y-8 sm:space-y-12">
-        {/* Quick Style Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-          {SHOWCASE_ITEMS.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setCurrentIndex(idx);
-              }}
-              className={`filter-pill text-xs sm:text-[13px] px-4 py-1.5 transition-all duration-300 cursor-pointer ${
-                currentIndex === idx ? "is-active" : ""
-              }`}
-            >
-              <span className="inline-block w-2 h-2 rounded-full mr-2" style={{ backgroundColor: item.palette[0].hex }} />
-              {item.title}
-            </button>
-          ))}
-        </div>
-
+      <Container className="relative z-10">
         {/* Featured Showcase Stage (Faithfully reproducing the reference layout) */}
         <div className="relative min-h-[440px] sm:min-h-[500px] flex items-center justify-center">
           <AnimatePresence mode="wait">
