@@ -1,6 +1,6 @@
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { Maximize2, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Container from "../ui/Container.jsx";
 
 // Import exact uploaded showcase images
@@ -53,10 +53,38 @@ const SHOWCASE_ITEMS = [
 ];
 
 export default function ColourShowcaseSection() {
+  const sectionRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [activeModalItem, setActiveModalItem] = useState(null);
 
   const activeItem = SHOWCASE_ITEMS[currentIndex];
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"]
+  });
+
+  const springProgress = useSpring(scrollYProgress, {
+    stiffness: 185,
+    damping: 30,
+    mass: 0.25,
+    restDelta: 0.0005
+  });
+
+  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+  const bgWordmarkY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [22, -22]);
+  const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
+  const bgWordmarkOpacity = useTransform(
+    motionProgress,
+    [0.05, 0.26, 0.78, 0.96],
+    shouldReduceMotion ? [1, 1, 1, 1] : [0, 1, 1, 0]
+  );
+  const bgWordmarkScale = useTransform(
+    motionProgress,
+    [0.05, 0.26, 0.80, 0.96],
+    shouldReduceMotion ? [1, 1, 1, 1] : [0.96, 1, 1, 0.985]
+  );
 
   const handlePrev = useCallback(() => {
     setCurrentIndex((prev) => (prev === 0 ? SHOWCASE_ITEMS.length - 1 : prev - 1));
@@ -82,27 +110,33 @@ export default function ColourShowcaseSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="colour-grading-showcase"
       data-section="colour-grading"
       aria-label="Color Grading & Colour Showcase"
-      className="py-20 sm:py-28 lg:py-32 bg-[#FAF8F5] text-[#263D2D] relative overflow-hidden border-b border-sage-border/80"
+      className="pt-32 pb-20 sm:pt-40 sm:pb-28 lg:pt-44 lg:pb-32 bg-[#FAF8F5] text-[#263D2D] relative overflow-hidden border-b border-sage-border/80"
     >
-      <Container className="space-y-8 sm:space-y-12">
-        {/* Eyebrow Label & Quick Style Filter Pills */}
-        <div className="space-y-4">
-          <m.div
-            className="text-center sm:text-left"
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#78866A]">
-              COLOR SCIENCE &amp; SIGNATURE GRADING
-            </span>
-          </m.div>
+      {/* Monumental Scroll-Driven Backdrop Wordmark matching The Creators */}
+      <m.div
+        style={{
+          x: bgWordmarkX,
+          y: bgWordmarkY,
+          opacity: bgWordmarkOpacity,
+          scale: bgWordmarkScale
+        }}
+        className="pointer-events-none absolute inset-x-0 top-14 sm:top-16 lg:top-16 flex flex-col items-center justify-start overflow-hidden z-0 select-none"
+      >
+        <span className="font-heading text-[1.95rem] sm:text-[3.4rem] md:text-[4.2rem] lg:text-[5.5rem] xl:text-[6.8rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] text-center whitespace-nowrap">
+          COLOR SCIENCE &amp;
+        </span>
+        <span className="font-heading text-[1.95rem] sm:text-[3.4rem] md:text-[4.2rem] lg:text-[5.5rem] xl:text-[6.8rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] text-center whitespace-nowrap">
+          SIGNATURE GRADING
+        </span>
+      </m.div>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+      <Container className="relative z-10 space-y-8 sm:space-y-12">
+        {/* Quick Style Filter Pills */}
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
           {SHOWCASE_ITEMS.map((item, idx) => (
             <button
               key={item.id}
@@ -118,7 +152,6 @@ export default function ColourShowcaseSection() {
               {item.title}
             </button>
           ))}
-          </div>
         </div>
 
         {/* Featured Showcase Stage (Faithfully reproducing the reference layout) */}
