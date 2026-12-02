@@ -30,11 +30,11 @@ function ClientAvatar({ photo, name }) {
   if (!photo || failed) return null;
 
   return (
-    <div className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-xl border border-[#D6CEC0]/85 bg-[#EFE9DD]">
+    <div className="h-6 w-6 sm:h-10 sm:w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-lg">
       <img
         src={mediaUrl(photo)}
         alt={name ? `${name} portrait` : "Client portrait"}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"
@@ -50,19 +50,19 @@ function PortfolioThumb({ src, alt, hasVideo }) {
   return (
     <div
       data-portfolio-thumb="true"
-      className="relative h-10 w-14 sm:h-11 sm:w-16 shrink-0 overflow-hidden rounded-lg border border-[#D6CEC0]/85 bg-[#EFE9DD]"
+      className="relative h-5 w-8 sm:h-9 sm:w-13 lg:h-11 lg:w-16 shrink-0 overflow-hidden rounded-md"
     >
       <img
         src={mediaUrl(src)}
         alt={alt ? `${alt} project thumbnail` : "Portfolio thumbnail"}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"
       />
       {hasVideo && (
-        <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#152417]/80 text-[#FBF9F4]">
-          <Play className="h-2.5 w-2.5 fill-current" />
+        <span className="absolute bottom-0.5 right-0.5 flex h-3.5 w-3.5 sm:h-4 sm:w-4 items-center justify-center rounded-full bg-[#152417]/75 text-[#FBF9F4]">
+          <Play className="h-2 w-2 sm:h-2.5 sm:w-2.5 fill-current" />
         </span>
       )}
     </div>
@@ -75,26 +75,26 @@ function RatingStars({ rating }) {
   const clamped = Math.min(5, Math.max(0, num));
 
   return (
-    <div className="inline-flex items-center gap-1.5 shrink-0" aria-label={`Rated ${clamped.toFixed(1)} out of 5`}>
+    <div className="inline-flex items-center gap-1 sm:gap-1.5 shrink-0" aria-label={`Rated ${clamped.toFixed(1)} out of 5`}>
       <div className="flex items-center gap-0.5">
         {Array.from({ length: 5 }).map((_, i) => {
           const fillRatio = Math.max(0, Math.min(1, clamped - i));
           return (
-            <span key={i} className="relative inline-flex h-3 w-3 shrink-0">
-              <Star className="h-3 w-3 text-[#C9C2B2]" />
+            <span key={i} className="relative inline-flex h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0">
+              <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C9C2B2]" />
               {fillRatio > 0 && (
                 <span
                   className="absolute inset-0 overflow-hidden"
                   style={{ width: `${Math.round(fillRatio * 100)}%` }}
                 >
-                  <Star className="h-3 w-3 fill-[#C07A3B] text-[#C07A3B]" />
+                  <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-[#C07A3B] text-[#C07A3B]" />
                 </span>
               )}
             </span>
           );
         })}
       </div>
-      <span className="text-[11px] font-semibold text-[#1D2B1F] tabular-nums">
+      <span className="text-[9.5px] sm:text-[11px] font-semibold text-[#1D2B1F] tabular-nums">
         {formatRating(clamped)}
       </span>
     </div>
@@ -102,7 +102,7 @@ function RatingStars({ rating }) {
 }
 
 /**
- * Scroll-synced side/bottom showcase panel displaying real/seeded clients for the active country.
+ * Scroll-synced borderless client showcase panel rendered beside the globe across desktop and mobile.
  */
 export default function CountryClientsShowcase({ country, clients, visible, flagElement }) {
   const shouldReduceMotion = useReducedMotion();
@@ -121,19 +121,19 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
           transition={{ duration: shouldReduceMotion ? 0.01 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="pointer-events-auto w-full select-text"
         >
-          <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="mb-2 sm:mb-3 flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               {flagElement}
-              <h3 className="font-heading text-sm sm:text-base font-medium tracking-tight text-[#1D2B1F] truncate">
+              <h3 className="font-heading text-[11.5px] sm:text-sm lg:text-base font-medium tracking-tight text-[#1D2B1F] truncate">
                 {country.name}
               </h3>
             </div>
-            <span className="shrink-0 rounded-full border border-[#D6CEC0] bg-[#FBF9F4]/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#486843]">
+            <span className="shrink-0 text-[8.5px] sm:text-[10px] font-semibold uppercase tracking-wider text-[#486843]">
               {clients.length} {clients.length === 1 ? "Client" : "Clients"}
             </span>
           </div>
 
-          <div className="flex flex-row md:flex-col gap-2.5 overflow-x-auto md:overflow-x-visible md:overflow-y-auto no-scrollbar md:max-h-[520px] lg:max-h-[470px] snap-x snap-mandatory py-0.5">
+          <div className="flex flex-col gap-3 sm:gap-4 lg:gap-5 overflow-y-auto no-scrollbar max-h-[calc(100svh-185px)] sm:max-h-[480px] lg:max-h-[470px] py-0.5">
             {clients.map((client, idx) => {
               const formattedDate = formatCollabDate(client.collaborationDate);
               const hasSeparatePortfolioThumb =
@@ -142,7 +142,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
               return (
                 <m.article
                   key={client.id || `${country.code}-${idx}`}
-                  data-client-card="true"
+                  data-client-item="true"
                   initial={{
                     opacity: 0,
                     x: shouldReduceMotion ? 0 : 14,
@@ -158,20 +158,20 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                     delay: shouldReduceMotion ? 0 : idx * 0.045,
                     ease: [0.22, 1, 0.36, 1]
                   }}
-                  className="min-w-[260px] max-w-[288px] sm:min-w-[272px] md:min-w-0 md:max-w-none shrink-0 snap-start rounded-2xl border border-[#D6CEC0]/90 bg-[#FBF9F4]/95 backdrop-blur-md p-2.5 sm:p-3 shadow-[0_8px_24px_rgba(25,35,22,0.08)]"
+                  className="w-full min-w-0"
                 >
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2 sm:gap-2.5">
                     <ClientAvatar photo={client.photo} name={client.name} />
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                         <div className="min-w-0 flex-1">
                           {client.name && (
-                            <h4 className="font-heading text-[13.5px] sm:text-[14.5px] font-semibold text-[#1D2B1F] leading-snug truncate">
+                            <h4 className="font-heading text-[11px] sm:text-[13.5px] lg:text-[14.5px] font-semibold text-[#1D2B1F] leading-tight">
                               {client.name}
                             </h4>
                           )}
                           {client.company && (
-                            <p className="text-[10.5px] font-medium text-[#526B55] leading-tight truncate">
+                            <p className="text-[9px] sm:text-[10.5px] font-medium text-[#526B55] leading-tight mt-0.5">
                               {client.company}
                             </p>
                           )}
@@ -185,12 +185,12 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-0.5 pt-0.5">
                         <RatingStars rating={client.rating} />
                         {formattedDate && (
                           <span
                             data-collab-date="true"
-                            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#5E6E5F] tabular-nums"
+                            className="inline-flex items-center gap-0.5 sm:gap-1 text-[8.5px] sm:text-[10px] font-medium text-[#5E6E5F] tabular-nums"
                           >
                             <Calendar className="h-2.5 w-2.5 shrink-0 text-[#486843]" />
                             {formattedDate}
@@ -200,7 +200,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                     </div>
                   </div>
                   {client.testimonial && (
-                    <p className="mt-1.5 text-[11px] sm:text-[11.5px] text-[#3C4A3E] leading-relaxed line-clamp-2">
+                    <p className="mt-1 sm:mt-1.5 text-[9.5px] sm:text-[11px] lg:text-[11.5px] text-[#3C4A3E] leading-[1.35] sm:leading-relaxed line-clamp-3 sm:line-clamp-2">
                       {client.testimonial}
                     </p>
                   )}
