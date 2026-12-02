@@ -104,7 +104,130 @@ export function getHeroScrubDistance() {
   return Math.round(stickyHeight * (isMobile ? 0.65 : 0.72));
 }
 
-export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrackRef }) {
+export function computeHeroLayout(rawW, rawH) {
+  const vw = Math.max(320, Number(rawW) || 1440);
+  const vh = Math.max(540, Number(rawH) || 900);
+  const isMobile = vw < 640;
+  const isTablet = vw >= 640 && vw < 1024;
+  const tier = isMobile ? "mobile" : isTablet ? "tablet" : vw < 1360 || vh < 800 ? "laptop" : "desktop";
+
+  const navH = isMobile ? 64 : 72;
+  const usableH = Math.max(460, vh - navH);
+
+  if (isMobile) {
+    const edgePad = vw <= 360 ? 12 : 14;
+    const availW = vw - edgePad * 2;
+    const mw = Math.min(availW / 362, 1.28);
+    const mh = Math.min(Math.max(usableH / 640, 0.82), 1.24);
+
+    const videoW = Math.round(Math.min(availW * 0.78, 286 * mw));
+    const videoH = Math.round((videoW * 9) / 16);
+
+    const mobileFrames = [
+      { w: Math.round(104 * mw), h: Math.round(68 * mw), tx: Math.round(-124 * mw), ty: Math.round(24 * mh) },
+      { w: Math.round(140 * mw), h: Math.round(88 * mw), tx: Math.round(-50 * mw), ty: Math.round(92 * mh) },
+      { w: Math.round(58 * mw), h: Math.round(58 * mw), tx: Math.round(-150 * mw), ty: Math.round(144 * mh) },
+      { w: Math.round(120 * mw), h: Math.round(108 * mw), tx: Math.round(88 * mw), ty: Math.round(92 * mh) },
+      { w: Math.round(84 * mw), h: Math.round(60 * mw), tx: Math.round(116 * mw), ty: Math.round(-94 * mh) },
+      { w: Math.round(44 * mw), h: Math.round(36 * mw), tx: Math.round(152 * mw), ty: Math.round(-152 * mh) }
+    ].map((f) => {
+      const halfW = f.w / 2;
+      const minTx = -(vw / 2 - edgePad - halfW);
+      const maxTx = vw / 2 - edgePad - halfW;
+      return { ...f, tx: Math.round(Math.max(minTx, Math.min(maxTx, f.tx))) };
+    });
+
+    const minTop = Math.min(-videoH / 2, ...mobileFrames.map((f) => f.ty - f.h / 2));
+    const maxBot = Math.max(videoH / 2, ...mobileFrames.map((f) => f.ty + f.h / 2));
+
+    const titleFontPx = Math.round(Math.max(34, Math.min(54, vw * 0.11)));
+    const titleBlockH = Math.round(titleFontPx * 2.12);
+    const titleGap = Math.round(Math.max(20, Math.min(34, 24 * mh)));
+
+    const totalH = (maxBot - minTop) + titleGap + titleBlockH;
+    const desiredTop = navH + Math.max(20, (usableH - totalH) / 2);
+    const stageCenterY = desiredTop - minTop;
+    const centerShiftY = Math.round(stageCenterY - vh / 2);
+    const titleOffsetFromCenter = Math.round(maxBot + titleGap + titleBlockH / 2);
+
+    return {
+      tier,
+      isMobile: true,
+      pathMultiplier: 0.56,
+      videoW,
+      videoH,
+      centerShiftY,
+      titleFontPx,
+      titleOffsetFromCenter,
+      frames: mobileFrames
+    };
+  }
+
+  const baseVideoW = 480;
+  const edgePad = isTablet ? 34 : vw < 1360 ? 64 : 112;
+  const stageMaxW = Math.min(vw, 1600);
+  const availW = stageMaxW - edgePad * 2;
+  const titleFontPx = Math.round(
+    isTablet
+      ? Math.max(40, Math.min(68, vw * 0.077))
+      : Math.max(48, Math.min(124, vw * 0.076))
+  );
+  const titleBlockH = Math.round(titleFontPx * 1.05);
+  const titleGap = Math.round(isTablet ? 26 : Math.max(20, Math.min(34, vh * 0.03)));
+  const minVertPad = isTablet ? 44 : 34;
+
+  const availCollageH = Math.max(240, usableH - minVertPad * 2 - titleGap - titleBlockH);
+  const maxScaleW = availW / 886;
+  const maxScaleH = availCollageH / 406;
+
+  const scaleX = isTablet
+    ? Math.min(maxScaleW, 0.94)
+    : Math.min(maxScaleW, maxScaleH, 1.48);
+  const scaleY = isTablet
+    ? Math.min(maxScaleH, 1.38)
+    : scaleX;
+  const cardScale = isTablet
+    ? Math.min(maxScaleW * 1.05, (scaleX + scaleY) * 0.5)
+    : scaleX;
+
+  const videoW = Math.round(baseVideoW * (isTablet ? Math.max(scaleX, cardScale * 0.96) : scaleX));
+  const videoH = Math.round((videoW * 9) / 16);
+
+  const scaledFrames = HERO_SCATTER_FRAMES.map((frame) => {
+    const f = frame.desktop;
+    const w = Math.round(f.w * cardScale);
+    const h = Math.round(f.h * cardScale);
+    const tx = Math.round(f.tx * scaleX);
+    const ty = Math.round(f.ty * scaleY);
+    const halfW = w / 2;
+    const minTx = -(stageMaxW / 2 - edgePad - halfW);
+    const maxTx = stageMaxW / 2 - edgePad - halfW;
+    return { w, h, tx: Math.round(Math.max(minTx, Math.min(maxTx, tx))), ty };
+  });
+
+  const minTop = Math.min(-videoH / 2, ...scaledFrames.map((f) => f.ty - f.h / 2));
+  const maxBot = Math.max(videoH / 2, ...scaledFrames.map((f) => f.ty + f.h / 2));
+
+  const totalH = (maxBot - minTop) + titleGap + titleBlockH;
+  const desiredTop = navH + Math.max(20, (usableH - totalH) / 2);
+  const stageCenterY = desiredTop - minTop;
+  const centerShiftY = Math.round(stageCenterY - vh / 2);
+  const titleOffsetFromCenter = Math.round(maxBot + titleGap + titleBlockH / 2);
+
+  return {
+    tier,
+    isMobile: false,
+    pathMultiplier: isTablet ? 0.76 : scaleX < 1.05 ? 0.92 : 1.05,
+    videoW,
+    videoH,
+    centerShiftY,
+    titleFontPx,
+    titleOffsetFromCenter,
+    frames: scaledFrames
+  };
+}
+
+export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrackRef, heroLayout = null }) {
   const containerRef = useRef(null);
   const scrollLayersRef = useRef([]);
   const entranceCardsRef = useRef([]);
@@ -115,17 +238,18 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
   }, []);
 
   const pathMultiplier = useMemo(() => {
+    if (heroLayout?.pathMultiplier) return heroLayout.pathMultiplier;
     switch (viewportTier) {
       case "mobile":
-        return 0.45;
+        return 0.56;
       case "tablet":
-        return 0.72;
+        return 0.76;
       case "laptop":
-        return 0.88;
+        return 0.92;
       default:
-        return 1.0;
+        return 1.05;
     }
-  }, [viewportTier]);
+  }, [viewportTier, heroLayout?.pathMultiplier]);
 
   // 1. One-time progressive entrance animation on initial mount (strictly isolated from scroll & resize)
   useEffect(() => {
@@ -250,13 +374,15 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
     >
       {HERO_SCATTER_FRAMES.map((frame, idx) => {
         const geo =
-          viewportTier === "mobile"
+          heroLayout?.frames?.[idx] ||
+          (viewportTier === "mobile"
             ? frame.mobile
             : viewportTier === "tablet"
             ? frame.tablet
             : viewportTier === "laptop"
             ? frame.laptop
-            : frame.desktop;
+            : frame.desktop);
+        const shiftY = heroLayout?.centerShiftY || 0;
 
         return (
           /* Layer 1: Fixed CSS Anchor */
@@ -266,7 +392,7 @@ export default function HeroFloatingGallery({ viewportTier = "desktop", heroTrac
             style={{
               position: "absolute",
               left: "50%",
-              top: "50%",
+              top: `calc(50% + ${shiftY}px)`,
               marginLeft: `${geo.tx - geo.w / 2}px`,
               marginTop: `${geo.ty - geo.h / 2}px`,
               width: `${geo.w}px`,

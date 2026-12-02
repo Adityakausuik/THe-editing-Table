@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
-import HeroFloatingGallery, { getHeroScrubDistance } from "./HeroFloatingGallery.jsx";
+import HeroFloatingGallery, { computeHeroLayout, getHeroScrubDistance } from "./HeroFloatingGallery.jsx";
 import heroWallTexture from "../../assets/hero-wall-texture.webp";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -97,12 +97,16 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   font-style:italic;
   font-weight:500;
   text-transform:uppercase;
-  font-size:clamp(2.4rem,7.1vw,7.1rem);
+  font-size:clamp(2.4rem,7.6vw,7.75rem);
   line-height:1.02;
   letter-spacing:-0.01em;
   white-space:nowrap;
-  padding:0 16px;
+  padding:0 clamp(14px,3vw,36px);
   perspective:900px;
+}
+
+.hero-title-group{
+  display:inline;
 }
 
 .hero-title-word{
@@ -298,29 +302,21 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   }
 }
 
-@media (max-width:640px){
+@media (max-width:639px){
   .et-hero{
-    min-height:calc(142svh + max(100svh,560px));
-    margin-bottom:calc(-1 * max(100svh,560px));
+    min-height:calc(142svh + max(100svh,540px));
+    margin-bottom:calc(-1 * max(100svh,540px));
   }
   .hero{
     height:100svh;
-    min-height:560px;
-  }
-  .hero-title-slot{
-    transform:translateY(calc(-50% + 140px));
+    min-height:540px;
   }
   .hero-title-line{
-    font-size:clamp(1.6rem,7.6vw,2.75rem);
+    white-space:normal;
+    line-height:1.04;
   }
-  .hero-center-video{
-    width:clamp(210px,58vw,280px);
-  }
-}
-
-@media (max-width:360px){
-  .hero-title-line{
-    font-size:clamp(1.4rem,7.3vw,1.9rem);
+  .hero-title-group{
+    display:block;
   }
 }
 
@@ -329,13 +325,6 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   .hero{position:relative;height:auto;min-height:85svh}
   .animate-slide-rise,.animate-slide-fade{animation:none}
 }`;
-
-function getViewportTier() {
-  if (typeof window === "undefined") return "desktop";
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  return w < 640 ? "mobile" : w < 1024 ? "tablet" : w < 1360 || h < 800 ? "laptop" : "desktop";
-}
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
@@ -360,16 +349,30 @@ export default function HeroSection() {
   const [heroSlides, setHeroSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [viewportTier, setViewportTier] = useState(getViewportTier);
+  const [heroLayout, setHeroLayout] = useState(() =>
+    typeof window === "undefined"
+      ? computeHeroLayout(1440, 900)
+      : computeHeroLayout(window.innerWidth, window.innerHeight)
+  );
+  const viewportTier = heroLayout.tier;
 
-  // Responsive viewport tier listener (updates only when breakpoint crosses)
+  // Responsive viewport layout listener (updates smoothly on resize without replaying intro)
   useEffect(() => {
-    const updateTier = () => {
-      const next = getViewportTier();
-      setViewportTier((prev) => (prev === next ? prev : next));
+    const updateLayout = () => {
+      const next = computeHeroLayout(window.innerWidth, window.innerHeight);
+      setHeroLayout((prev) =>
+        prev.videoW === next.videoW &&
+        prev.centerShiftY === next.centerShiftY &&
+        prev.titleFontPx === next.titleFontPx &&
+        prev.titleOffsetFromCenter === next.titleOffsetFromCenter &&
+        prev.tier === next.tier
+          ? prev
+          : next
+      );
     };
-    window.addEventListener("resize", updateTier, { passive: true });
-    return () => window.removeEventListener("resize", updateTier);
+    updateLayout();
+    window.addEventListener("resize", updateLayout, { passive: true });
+    return () => window.removeEventListener("resize", updateLayout);
   }, []);
 
   // 1. One-Time Initial Page Load Animation (Word-by-word headline appears FIRST before photos)
@@ -546,28 +549,52 @@ export default function HeroSection() {
 
       <div className="hero">
         <div className="hero-stage">
-          {/* Unified Single-Line Headline directly below the complete collage */}
+          {/* Unified Headline positioned cleanly below the complete collage */}
           {!activeSlide && (
-            <div className="hero-title-slot">
+            <div
+              className="hero-title-slot"
+              style={{
+                top: `calc(50% + ${heroLayout.centerShiftY + heroLayout.titleOffsetFromCenter}px)`,
+                transform: "translateY(-50%)"
+              }}
+            >
               <div ref={heroHeadlineScrollRef} className="w-full">
                 <div
                   ref={heroHeadlineIntroRef}
                   className="hero-title-line"
+                  style={{ fontSize: `${heroLayout.titleFontPx}px` }}
                   aria-label="YOU SHOOT. WE EDIT."
                 >
-                  {HERO_HEADLINE_WORDS.map((word, idx) => (
-                    <span key={word.text}>
-                      {idx > 0 ? " " : null}
-                      <span
-                        ref={(el) => {
-                          heroHeadlineWordRefs.current[idx] = el;
-                        }}
-                        className={`hero-title-word ${word.toneClass}`}
-                      >
-                        {word.text}
+                  <span className="hero-title-group">
+                    {HERO_HEADLINE_WORDS.slice(0, 2).map((word, idx) => (
+                      <span key={word.text}>
+                        {idx > 0 ? " " : null}
+                        <span
+                          ref={(el) => {
+                            heroHeadlineWordRefs.current[idx] = el;
+                          }}
+                          className={`hero-title-word ${word.toneClass}`}
+                        >
+                          {word.text}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    ))}
+                  </span>{" "}
+                  <span className="hero-title-group">
+                    {HERO_HEADLINE_WORDS.slice(2, 4).map((word, idx) => (
+                      <span key={word.text}>
+                        {idx > 0 ? " " : null}
+                        <span
+                          ref={(el) => {
+                            heroHeadlineWordRefs.current[idx + 2] = el;
+                          }}
+                          className={`hero-title-word ${word.toneClass}`}
+                        >
+                          {word.text}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
                 </div>
               </div>
             </div>
@@ -631,10 +658,17 @@ export default function HeroSection() {
             </div>
           )}
 
-          {/* Center-Framed Video — anchored dead center in CSS */}
-          <div className="hero-center-video-anchor">
+          {/* Center-Framed Video — anchored proportionally inside Hero composition */}
+          <div
+            className="hero-center-video-anchor"
+            style={{ top: `calc(50% + ${heroLayout.centerShiftY}px)` }}
+          >
             <div ref={heroVideoScrollRef}>
-              <div ref={heroVideoIntroRef} className="hero-center-video">
+              <div
+                ref={heroVideoIntroRef}
+                className="hero-center-video"
+                style={{ width: `${heroLayout.videoW}px` }}
+              >
                 <HeroSectionVideo overlayOpacity={0.05} />
               </div>
             </div>
@@ -644,6 +678,7 @@ export default function HeroSection() {
           <HeroFloatingGallery
             viewportTier={viewportTier}
             heroTrackRef={heroTrackRef}
+            heroLayout={heroLayout}
           />
         </div>
       </div>
