@@ -7,6 +7,17 @@ import {
   useReducedMotion
 } from "framer-motion";
 import Container from "../ui/Container.jsx";
+import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
+import {
+  EDITORIAL_CARD_FRAME_CLASS,
+  EDITORIAL_IMAGE_GRADE_CLASS,
+  EDITORIAL_PERSPECTIVE,
+  EDITORIAL_PROGRESS_STOPS,
+  EDITORIAL_SPRING,
+  buildInitialHorizontalRow,
+  computeEditorialOrbitSamples,
+  getResponsiveCardSize
+} from "../../lib/editorial3DMotion.js";
 
 import img01 from "../../assets/editorial-3d/01-creators-before.webp";
 import img02 from "../../assets/editorial-3d/02-desk-craft.webp";
@@ -141,180 +152,6 @@ const ORBIT_START = 0.13;
 const ORBIT_END = 0.85;
 const ORBIT_SPAN = ORBIT_END - ORBIT_START;
 
-// Dense keyframe sampling [0.00 -> 1.00] so MotionValue useTransform evaluates smoothly at every scroll pixel
-const PROGRESS_STOPS = Array.from({ length: 41 }, (_, idx) => Number((idx / 40).toFixed(3)));
-
-function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
-}
-
-function smoothstep(edge0, edge1, x) {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-/**
- * Computes base natural pixel dimensions per responsive tier while preserving
- * exact photo aspect ratio (no stretching or cropping).
- */
-function getBaseCardSize(width, height, tier) {
-  const ratio = width / height;
-  const maxH = tier === "mobile" ? 172 : tier === "tablet" ? 215 : 262;
-  const maxW = tier === "mobile" ? 215 : tier === "tablet" ? 280 : 350;
-
-  let cardH = maxH;
-  let cardW = cardH * ratio;
-  if (cardW > maxW) {
-    cardW = maxW;
-    cardH = cardW / ratio;
-  }
-  return {
-    width: Math.round(cardW),
-    height: Math.round(cardH)
-  };
-}
-
-/**
- * Computes initial flat horizontal showcase positions (matching reference frame 00:00–00:01)
- * using gap-aware row packing so mixed portrait/landscape photographs never overlap or clip.
- */
-function buildInitialHorizontalRow(sizes, tier) {
-  const scale = tier === "mobile" ? 0.30 : tier === "tablet" ? 0.40 : 0.39;
-  const gap = tier === "mobile" ? 11 : tier === "tablet" ? 16 : 16;
-
-  if (tier === "desktop") {
-    const widths = sizes.map((s) => s.width * scale);
-    const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (sizes.length - 1);
-    let cursorX = -totalW / 2;
-    return widths.map((w) => {
-      const centerX = cursorX + w / 2;
-      cursorX += w + gap;
-      return { x: centerX, y: -48, scale };
-    });
-  }
-
-  // Two clean horizontal rows of 5 for tablet & mobile so every image stays legible without overflow
-  const rows = [sizes.slice(0, 5), sizes.slice(5, 10)];
-  const rowYs = tier === "tablet" ? [-86, 46] : [-58, 34];
-  const positions = [];
-
-  rows.forEach((rowItems, rIdx) => {
-    const widths = rowItems.map((s) => s.width * scale);
-    const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (rowItems.length - 1);
-    let cursorX = -totalW / 2;
-    widths.forEach((w) => {
-      const centerX = cursorX + w / 2;
-      cursorX += w + gap;
-      positions.push({ x: centerX, y: rowYs[rIdx], scale });
-    });
-  });
-
-  return positions;
-}
-
-/**
- * Computes the complete scroll-driven 3D orbital curve table for card index `idx`
- * across all 41 scroll stops:
- *   1. 0.00 -> 0.13 : Smooth 3D breakout from flat horizontal row into orbital ring
- *   2. 0.13 -> 0.85 : Parametric 3D cylindrical/helical rotation centering every card in turn
- *   3. 0.85 -> 1.00 : Background cards dissolve into depth as hero showcase settles & releases
- */
-function computeCardCurveSamples(idx, initPos, tier, shouldReduceMotion) {
-  const cfg =
-    tier === "mobile"
-      ? { rx: 128, rz: 145, yWave: 32, maxYRot: 30, backScale: 0.40, frontScale: 1.04 }
-      : tier === "tablet"
-      ? { rx: 255, rz: 165, yWave: 40, maxYRot: 36, backScale: 0.48, frontScale: 1.08 }
-      : { rx: 410, rz: 215, yWave: 54, maxYRot: 42, backScale: 0.50, frontScale: 1.18 };
-
-  const xs = [];
-  const ys = [];
-  const zs = [];
-  const scales = [];
-  const rotateYs = [];
-  const rotateXs = [];
-  const rotateZs = [];
-  const opacities = [];
-  const zIndexes = [];
-
-  for (const p of PROGRESS_STOPS) {
-    // Active focus index smoothly advances from 0 to 9 across the central orbital scroll span
-    const orbitProgress = clamp01((p - ORBIT_START) / ORBIT_SPAN);
-    const focusCard = orbitProgress * (TOTAL_FRAMES - 1);
-
-    // Circular angular coordinate (infinite continuity across wraparound via trig)
-    const theta = ((idx - focusCard) * 2 * Math.PI) / TOTAL_FRAMES;
-    const s = Math.sin(theta);
-    const c = Math.cos(theta);
-    const depthNorm = (c + 1) / 2; // 1 = front center, 0 = far rear
-    const frontness = Math.pow(depthNorm, 1.85);
-
-    let ox = s * cfg.rx;
-    let oz = shouldReduceMotion ? 0 : c * cfg.rz;
-    // Vertical helical arc settles flat onto focal center as a card reaches foreground frontness = 1
-    let oy = -10 + (1 - frontness) * (cfg.yWave * Math.sin(theta + idx * 1.1) - 10 * c);
-    let oScale = lerp(cfg.backScale, cfg.frontScale, Math.pow(depthNorm, 1.45));
-    let oRotY = shouldReduceMotion ? 0 : -s * cfg.maxYRot;
-    let oRotX = shouldReduceMotion ? 0 : (1 - frontness) * Math.cos(theta + idx * 0.7) * 9;
-    let oRotZ = shouldReduceMotion ? 0 : (1 - frontness) * s * 4.5;
-    let oOpacity = lerp(0.36, 1.0, Math.pow(depthNorm, 0.85));
-    let oZ = Math.round(12 + 48 * depthNorm);
-
-    // Blend Phase 1: Initial horizontal row -> 3D orbital volume
-    const enterMix = smoothstep(0.0, ORBIT_START, p);
-    let x = lerp(initPos.x, ox, enterMix);
-    let y = lerp(initPos.y, oy, enterMix);
-    let z = lerp(0, oz, enterMix);
-    let scale = lerp(initPos.scale, oScale, enterMix);
-    let rotY = lerp(0, oRotY, enterMix);
-    let rotX = lerp(0, oRotX, enterMix);
-    let rotZ = lerp(0, oRotZ, enterMix);
-    let opacity = lerp(1, oOpacity, enterMix);
-    let zIndex = enterMix < 0.05 ? 20 : oZ;
-
-    // Blend Phase 3: Closing showcase convergence before sticky release (reference 00:05–00:07)
-    if (p > ORBIT_END) {
-      const finaleMix = smoothstep(ORBIT_END, 0.93, p);
-      const settleMix = smoothstep(0.92, 1.0, p);
-
-      if (idx === TOTAL_FRAMES - 1) {
-        // Signature final frame swells briefly at center, then gracefully settles for clean section exit
-        x = lerp(x, 0, finaleMix);
-        y = lerp(y, -10, finaleMix);
-        z = lerp(z, 190 * (1 - 0.55 * settleMix), finaleMix);
-        rotY = lerp(rotY, 0, finaleMix);
-        rotX = lerp(rotX, 0, finaleMix);
-        rotZ = lerp(rotZ, 0, finaleMix);
-        scale = lerp(scale, lerp(cfg.frontScale * 1.05, cfg.frontScale * 0.72, settleMix), finaleMix);
-        opacity = 1;
-        zIndex = 65;
-      } else {
-        // Supporting cards recede into 3D space behind the closing centerpiece
-        z = z - (shouldReduceMotion ? 0 : 210 * finaleMix);
-        scale = scale * (1 - 0.36 * finaleMix);
-        opacity = opacity * (1 - finaleMix);
-        zIndex = Math.max(5, Math.round(zIndex * (1 - 0.5 * finaleMix)));
-      }
-    }
-
-    xs.push(Number(x.toFixed(1)));
-    ys.push(Number(y.toFixed(1)));
-    zs.push(Number(z.toFixed(1)));
-    scales.push(Number(scale.toFixed(3)));
-    rotateYs.push(Number(rotY.toFixed(2)));
-    rotateXs.push(Number(rotX.toFixed(2)));
-    rotateZs.push(Number(rotZ.toFixed(2)));
-    opacities.push(Number(opacity.toFixed(3)));
-    zIndexes.push(Math.round(zIndex));
-  }
-
-  return { xs, ys, zs, scales, rotateYs, rotateXs, rotateZs, opacities, zIndexes };
-}
-
 /**
  * Pure GPU-accelerated MotionValue card component: executes zero React re-renders during scrolling.
  */
@@ -329,19 +166,29 @@ function ScrollCard3D({
   onSelect
 }) {
   const curves = useMemo(
-    () => computeCardCurveSamples(idx, initPos, tier, shouldReduceMotion),
+    () =>
+      computeEditorialOrbitSamples({
+        idx,
+        totalFrames: TOTAL_FRAMES,
+        initPos,
+        tier,
+        shouldReduceMotion,
+        orbitStart: ORBIT_START,
+        orbitEnd: ORBIT_END,
+        focalIdx: TOTAL_FRAMES - 1
+      }),
     [idx, initPos, tier, shouldReduceMotion]
   );
 
-  const x = useTransform(motionProgress, PROGRESS_STOPS, curves.xs);
-  const y = useTransform(motionProgress, PROGRESS_STOPS, curves.ys);
-  const z = useTransform(motionProgress, PROGRESS_STOPS, curves.zs);
-  const scale = useTransform(motionProgress, PROGRESS_STOPS, curves.scales);
-  const rotateY = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateYs);
-  const rotateX = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateXs);
-  const rotateZ = useTransform(motionProgress, PROGRESS_STOPS, curves.rotateZs);
-  const opacity = useTransform(motionProgress, PROGRESS_STOPS, curves.opacities);
-  const zIndex = useTransform(motionProgress, PROGRESS_STOPS, curves.zIndexes);
+  const x = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.xs);
+  const y = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.ys);
+  const z = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.zs);
+  const scale = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.scales);
+  const rotateY = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateYs);
+  const rotateX = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateXs);
+  const rotateZ = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateZs);
+  const opacity = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.opacities);
+  const zIndex = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.zIndexes);
 
   return (
     <motion.div
@@ -373,7 +220,7 @@ function ScrollCard3D({
         outline: "1px solid transparent",
         willChange: "transform, opacity"
       }}
-      className="absolute origin-center rounded-[2px] overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] shadow-[0_24px_54px_-14px_rgba(24,34,20,0.32),0_10px_24px_rgba(24,34,20,0.12)]"
+      className={`absolute origin-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${EDITORIAL_CARD_FRAME_CLASS}`}
     >
       <img
         src={photo.src}
@@ -383,7 +230,7 @@ function ScrollCard3D({
         loading="eager"
         decoding="async"
         draggable={false}
-        className="w-full h-full object-cover object-top"
+        className={`w-full h-full object-cover object-top ${EDITORIAL_IMAGE_GRADE_CLASS}`}
       />
     </motion.div>
   );
@@ -413,13 +260,7 @@ export default function EditorialShowcase3DSection() {
   });
 
   // Smooth velocity-responsive spring so wheel, trackpad, and touch scrolling glide effortlessly
-  const springProgress = useSpring(scrollYProgress, {
-    stiffness: 185,
-    damping: 30,
-    mass: 0.25,
-    restDelta: 0.0005
-  });
-
+  const springProgress = useSpring(scrollYProgress, EDITORIAL_SPRING);
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
 
   // Parallax drift on background monumental typography
@@ -427,7 +268,7 @@ export default function EditorialShowcase3DSection() {
   const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
 
   const cardSizes = useMemo(
-    () => EDITORIAL_FRAMES.map((photo) => getBaseCardSize(photo.width, photo.height, viewportTier)),
+    () => EDITORIAL_FRAMES.map((photo) => getResponsiveCardSize(photo.width, photo.height, viewportTier)),
     [viewportTier]
   );
 
@@ -462,18 +303,7 @@ export default function EditorialShowcase3DSection() {
     >
       {/* Pinned sticky viewport stage that remains centered during the 3D scroll journey */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
-        {/* Subtle architectural paper grain matching the reference editorial aesthetic */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.20] mix-blend-multiply"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <filter id="editorial-gallery-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
-            <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.84  0 0 0 0 0.78  0 0 0 0.5 0" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#editorial-gallery-grain)" />
-        </svg>
+        <EditorialPaperGrain id="editorial-gallery-grain" />
 
         {/* 3D Scroll-Driven Orbital Carousel Over Monumental Serif Wordmark */}
         <Container className="relative flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
@@ -481,9 +311,9 @@ export default function EditorialShowcase3DSection() {
           <motion.div
             style={{ x: bgWordmarkX, y: bgWordmarkY }}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 flex flex-col items-center justify-end overflow-hidden z-0"
+            className="pointer-events-none absolute inset-x-0 bottom-6 sm:bottom-8 flex flex-col items-center justify-end overflow-hidden z-0"
           >
-            <span className="font-heading text-[3.3rem] sm:text-[6rem] md:text-[7.8rem] lg:text-[9.8rem] xl:text-[11.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
+            <span className="font-heading text-[2.55rem] sm:text-[6rem] md:text-[7.8rem] lg:text-[9.8rem] xl:text-[11.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
               THE CREATORS
             </span>
           </motion.div>
@@ -491,7 +321,7 @@ export default function EditorialShowcase3DSection() {
           {/* True CSS 3D Perspective Stage */}
           <div
             className="relative z-10 w-full h-full flex items-center justify-center overflow-visible"
-            style={{ perspective: "1450px", transformStyle: "preserve-3d" }}
+            style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
           >
             {EDITORIAL_FRAMES.map((photo, idx) => (
               <ScrollCard3D
