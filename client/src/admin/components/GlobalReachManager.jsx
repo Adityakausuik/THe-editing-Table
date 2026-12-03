@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
+import { resolveIsoCode, toFiniteCoord, isValidLatLon } from "../../lib/globalReachHierarchy.js";
 import { WORLD_COUNTRIES, getFlagEmoji } from "../data/countries.js";
 
 const CITY_COORDINATE_PRESETS = {
@@ -44,17 +45,7 @@ const CITY_COORDINATE_PRESETS = {
   DE: { city: "Berlin", lat: 52.52, lon: 13.405 }
 };
 
-export function resolveIsoCode(rawCode, rawCountryName) {
-  const code = String(rawCode || "").trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(code)) return code === "UK" ? "GB" : code;
-  const name = String(rawCountryName || "").trim().toLowerCase();
-  if (!name) return "";
-  if (["united kingdom", "uk", "england", "great britain"].includes(name)) return "GB";
-  if (["united states", "united states of america", "usa", "us"].includes(name)) return "US";
-  if (["uae", "united arab emirates"].includes(name)) return "AE";
-  const match = WORLD_COUNTRIES.find((c) => c.name.toLowerCase() === name);
-  return match ? match.code : "";
-}
+export { resolveIsoCode };
 
 /**
  * Combines stored `countries` and `locations` arrays into a unified ordered country list keyed by ISO code,
@@ -166,6 +157,16 @@ export default function GlobalReachManager({
     pauseOnHover: true
   });
   const [countries, setCountries] = useState([]);
+  const [cities, setCities] = useState([]);
+
+  // Inline City Add/Edit state inside expanded country
+  const [cityEditorCode, setCityEditorCode] = useState(null);
+  const [editingCityId, setEditingCityId] = useState(null);
+  const [cityFormName, setCityFormName] = useState("");
+  const [cityFormLat, setCityFormLat] = useState("");
+  const [cityFormLon, setCityFormLon] = useState("");
+  const [cityFormActive, setCityFormActive] = useState(true);
+  const [cityFormError, setCityFormError] = useState("");
 
   // Country Add/Edit Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -196,6 +197,77 @@ export default function GlobalReachManager({
     return map;
   }, [collaborations]);
 
+  const citiesByCountryCode = useMemo(() => {
+    const map = new Map();
+
+    const getBucket = (code) => {
+      if (!map.has(code)) map.set(code, new Map());
+      return map.get(code);
+    };
+
+    cities.forEach((cityItem, idx) => {
+      const code = resolveIsoCode(cityItem?.countryCode || cityItem?.code, cityItem?.country);
+      const name = String(cityItem?.name || cityItem?.city || "").trim();
+      if (!code || !name) return;
+      const key = name.toLowerCase();
+      const bucket = getBucket(code);
+      bucket.set(key, {
+        id: String(cityItem.id || `${code.toLowerCase()}-${key.replace(/[^a-z0-9]+/g, "-")}`),
+        name,
+        countryCode: code,
+        country: cityItem.country || "",
+        lat: toFiniteCoord(cityItem.lat),
+        lon: toFiniteCoord(cityItem.lon),
+        active: cityItem.active !== false,
+        isDemo: Boolean(cityItem.isDemo),
+        order: Number.isFinite(Number(cityItem.order)) ? Number(cityItem.order) : idx + 1,
+        isConfigured: true,
+        clients: []
+      });
+    });
+
+    collaborations.forEach((collab) => {
+      const code = resolveIsoCode(collab?.countryCode, collab?.country);
+      const name = String(collab?.city || "").trim();
+      if (!code || !name) return;
+      const key = name.toLowerCase();
+      const bucket = getBucket(code);
+      const cLat = toFiniteCoord(collab?.cityLatitude ?? collab?.latitude ?? collab?.lat);
+      const cLon = toFiniteCoord(collab?.cityLongitude ?? collab?.longitude ?? collab?.lon);
+      if (!bucket.has(key)) {
+        bucket.set(key, {
+          id: `${code.toLowerCase()}-${key.replace(/[^a-z0-9]+/g, "-")}`,
+          name,
+          countryCode: code,
+          country: collab.country || "",
+          lat: cLat,
+          lon: cLon,
+          active: true,
+          isDemo: Boolean(collab?.isDemo),
+          order: bucket.size + 1,
+          isConfigured: false,
+          clients: [collab]
+        });
+      } else {
+        const entry = bucket.get(key);
+        entry.clients.push(collab);
+        if (!isValidLatLon(entry.lat, entry.lon) && isValidLatLon(cLat, cLon)) {
+          entry.lat = cLat;
+          entry.lon = cLon;
+        }
+      }
+    });
+
+    const finalized = new Map();
+    map.forEach((bucket, code) => {
+      finalized.set(
+        code,
+        Array.from(bucket.values()).sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+      );
+    });
+    return finalized;
+  }, [cities, collaborations]);
+
   const fetchSettings = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -204,6 +276,7 @@ export default function GlobalReachManager({
       if (res?.data) {
         const incomingLocations = Array.isArray(res.data.locations) ? res.data.locations : [];
         const incomingCountries = Array.isArray(res.data.countries) ? res.data.countries : [];
+        const incomingCities = Array.isArray(res.data.cities) ? res.data.cities : [];
 
         setMetaSettings({
           enabled: res.data.enabled !== false,
@@ -214,6 +287,7 @@ export default function GlobalReachManager({
           pauseOnHover: res.data.pauseOnHover !== false
         });
         setCountries(buildUnifiedCountries(incomingCountries, incomingLocations));
+        setCities(incomingCities);
       }
     } catch (err) {
       setError(err.message || "Failed to load global reach settings.");
@@ -226,7 +300,12 @@ export default function GlobalReachManager({
     fetchSettings();
   }, [fetchSettings, reloadTrigger]);
 
-  const persistGlobalReach = useCallback(async (nextCountries, nextMeta = metaSettings, toast = "Global Reach changes saved to PostgreSQL.") => {
+  const persistGlobalReach = useCallback(async (
+    nextCountries,
+    nextMeta = metaSettings,
+    toast = "Global Reach changes saved to PostgreSQL.",
+    nextCities = cities
+  ) => {
     setSaving(true);
     setError(null);
     try {
@@ -234,6 +313,21 @@ export default function GlobalReachManager({
         .slice()
         .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
         .map((c, idx) => ({ ...c, order: idx + 1 }));
+
+      const orderedCities = (Array.isArray(nextCities) ? nextCities : [])
+        .slice()
+        .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+        .map((city, idx) => ({
+          id: city.id,
+          name: city.name,
+          countryCode: resolveIsoCode(city.countryCode || city.code, city.country),
+          country: city.country || "",
+          lat: toFiniteCoord(city.lat),
+          lon: toFiniteCoord(city.lon),
+          active: city.active !== false,
+          isDemo: Boolean(city.isDemo),
+          order: idx + 1
+        }));
 
       const payload = {
         ...nextMeta,
@@ -261,7 +355,8 @@ export default function GlobalReachManager({
           featured: Boolean(c.featured),
           isDemo: Boolean(c.isDemo),
           order: c.order
-        }))
+        })),
+        cities: orderedCities
       };
 
       const res = await apiFetch("/api/v1/cms/collaborations/global-reach", {
@@ -271,8 +366,10 @@ export default function GlobalReachManager({
 
       if (res?.data) {
         setCountries(buildUnifiedCountries(res.data.countries || [], res.data.locations || []));
+        setCities(Array.isArray(res.data.cities) ? res.data.cities : orderedCities);
       } else {
         setCountries(ordered);
+        setCities(orderedCities);
       }
 
       if (typeof BroadcastChannel === "function") {
@@ -295,7 +392,7 @@ export default function GlobalReachManager({
     } finally {
       setSaving(false);
     }
-  }, [metaSettings]);
+  }, [cities, metaSettings]);
 
   const openAddModal = () => {
     setEditingCode(null);
@@ -477,7 +574,119 @@ export default function GlobalReachManager({
     const next = countries
       .filter((c) => c.code !== target.code)
       .map((c, idx) => ({ ...c, order: idx + 1 }));
-    await persistGlobalReach(next, metaSettings, `Removed ${target.name} from Global Reach.`);
+    const nextCities = cities
+      .filter((c) => resolveIsoCode(c.countryCode || c.code, c.country) !== target.code)
+      .map((c, idx) => ({ ...c, order: idx + 1 }));
+    await persistGlobalReach(next, metaSettings, `Removed ${target.name} from Global Reach.`, nextCities);
+  };
+
+  const openCityEditor = (countryItem, cityItem = null) => {
+    setCityEditorCode(countryItem.code);
+    setCityFormError("");
+    if (cityItem) {
+      setEditingCityId(cityItem.isConfigured ? cityItem.id : null);
+      setCityFormName(cityItem.name || "");
+      setCityFormLat(cityItem.lat !== null && cityItem.lat !== undefined ? String(cityItem.lat) : "");
+      setCityFormLon(cityItem.lon !== null && cityItem.lon !== undefined ? String(cityItem.lon) : "");
+      setCityFormActive(cityItem.active !== false);
+    } else {
+      setEditingCityId(null);
+      setCityFormName("");
+      setCityFormLat(countryItem.lat !== null && countryItem.lat !== undefined ? String(countryItem.lat) : "");
+      setCityFormLon(countryItem.lon !== null && countryItem.lon !== undefined ? String(countryItem.lon) : "");
+      setCityFormActive(true);
+    }
+  };
+
+  const handleSaveCity = async (countryItem) => {
+    setCityFormError("");
+    const cleanName = cityFormName.trim();
+    if (!cleanName) {
+      setCityFormError("City name is required.");
+      return;
+    }
+    const lat = cityFormLat === "" ? null : Number(cityFormLat);
+    const lon = cityFormLon === "" ? null : Number(cityFormLon);
+    if (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) {
+      setCityFormError("Latitude must be between -90 and 90.");
+      return;
+    }
+    if (lon !== null && (!Number.isFinite(lon) || lon < -180 || lon > 180)) {
+      setCityFormError("Longitude must be between -180 and 180.");
+      return;
+    }
+
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const nextEntry = {
+      id: editingCityId || `${countryItem.code.toLowerCase()}-${slug}`,
+      name: cleanName,
+      countryCode: countryItem.code,
+      country: countryItem.name,
+      lat,
+      lon,
+      active: cityFormActive,
+      isDemo: false,
+      order: cities.length + 1
+    };
+
+    const existingIdx = cities.findIndex(
+      (c) =>
+        resolveIsoCode(c.countryCode || c.code, c.country) === countryItem.code &&
+        (c.id === editingCityId || String(c.name || "").trim().toLowerCase() === cleanName.toLowerCase())
+    );
+
+    const nextCities = [...cities];
+    if (existingIdx >= 0) {
+      nextCities[existingIdx] = { ...nextCities[existingIdx], ...nextEntry };
+    } else {
+      nextCities.push(nextEntry);
+    }
+
+    await persistGlobalReach(countries, metaSettings, `Saved ${cleanName}, ${countryItem.name}.`, nextCities);
+    setCityEditorCode(null);
+    setEditingCityId(null);
+  };
+
+  const handleToggleCityActive = async (countryItem, cityItem) => {
+    const nextActive = cityItem.active === false;
+    const existingIdx = cities.findIndex(
+      (c) =>
+        resolveIsoCode(c.countryCode || c.code, c.country) === countryItem.code &&
+        String(c.name || "").trim().toLowerCase() === String(cityItem.name || "").trim().toLowerCase()
+    );
+    const nextCities = [...cities];
+    if (existingIdx >= 0) {
+      nextCities[existingIdx] = { ...nextCities[existingIdx], active: nextActive };
+    } else {
+      nextCities.push({
+        id: cityItem.id,
+        name: cityItem.name,
+        countryCode: countryItem.code,
+        country: countryItem.name,
+        lat: cityItem.lat,
+        lon: cityItem.lon,
+        active: nextActive,
+        isDemo: false,
+        order: nextCities.length + 1
+      });
+    }
+    await persistGlobalReach(
+      countries,
+      metaSettings,
+      `${cityItem.name} ${nextActive ? "enabled" : "disabled"}.`,
+      nextCities
+    );
+  };
+
+  const handleDeleteCity = async (countryItem, cityItem) => {
+    const nextCities = cities.filter(
+      (c) =>
+        !(
+          resolveIsoCode(c.countryCode || c.code, c.country) === countryItem.code &&
+          (c.id === cityItem.id || String(c.name || "").trim().toLowerCase() === String(cityItem.name || "").trim().toLowerCase())
+        )
+    );
+    await persistGlobalReach(countries, metaSettings, `Removed ${cityItem.name} pin.`, nextCities);
   };
 
   const demoCollabCount = collaborations.filter((c) => c.isDemo).length;
@@ -829,7 +1038,174 @@ export default function GlobalReachManager({
 
                   {/* Expanded Clients Associated with This Country */}
                   {isExpanded && (
-                    <div className="bg-[#FAFBF8] border-t border-sage-border/60 px-4 py-3 sm:px-6 space-y-2.5">
+                    <div className="bg-[#FAFBF8] border-t border-sage-border/60 px-4 py-3.5 sm:px-6 space-y-4">
+                      {/* Cities under this country */}
+                      <div className="space-y-2 border-b border-sage-border/50 pb-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-site inline-flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5" />
+                            Cities &amp; Location Pins in {countryItem.name} ({(citiesByCountryCode.get(countryItem.code) || []).length})
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => openCityEditor(countryItem, null)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest hover:text-site underline cursor-pointer"
+                          >
+                            <Plus className="h-3 w-3" /> Add City Pin
+                          </button>
+                        </div>
+
+                        {cityEditorCode === countryItem.code && (
+                          <div className="rounded-xl border border-sage-border bg-white p-3 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-forest">
+                                {editingCityId ? `Edit City in ${countryItem.name}` : `New City in ${countryItem.name}`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setCityEditorCode(null)}
+                                className="p-0.5 text-sage-muted hover:text-forest cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            {cityFormError && (
+                              <p className="text-[11px] text-rose-600 font-medium">{cityFormError}</p>
+                            )}
+                            <div className="grid gap-2 sm:grid-cols-4">
+                              <input
+                                type="text"
+                                value={cityFormName}
+                                onChange={(e) => setCityFormName(e.target.value)}
+                                placeholder="City name (e.g. Chandigarh)"
+                                className="field-luxury text-xs py-1.5 sm:col-span-2"
+                              />
+                              <input
+                                type="number"
+                                step="any"
+                                value={cityFormLat}
+                                onChange={(e) => setCityFormLat(e.target.value)}
+                                placeholder="Lat (e.g. 30.7333)"
+                                className="field-luxury text-xs py-1.5 font-mono"
+                              />
+                              <input
+                                type="number"
+                                step="any"
+                                value={cityFormLon}
+                                onChange={(e) => setCityFormLon(e.target.value)}
+                                placeholder="Lon (e.g. 76.7794)"
+                                className="field-luxury text-xs py-1.5 font-mono"
+                              />
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <label className="flex items-center gap-1.5 text-xs text-forest cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={cityFormActive}
+                                  onChange={(e) => setCityFormActive(e.target.checked)}
+                                  className="h-3.5 w-3.5 accent-[rgb(72,125,72)]"
+                                />
+                                Active on Globe
+                              </label>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setCityEditorCode(null)}
+                                  className="px-2.5 py-1 rounded-full border border-sage-border text-[11px] font-semibold text-forest cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveCity(countryItem)}
+                                  disabled={saving}
+                                  className="px-3 py-1 rounded-full bg-forest text-white text-[11px] font-semibold hover:bg-site transition cursor-pointer disabled:opacity-50"
+                                >
+                                  Save City
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {(citiesByCountryCode.get(countryItem.code) || []).length === 0 ? (
+                          <p className="text-xs text-sage-muted py-1">
+                            No cities saved under {countryItem.name} yet. Cities are also synced from active Brand Collaborations with a city name.
+                          </p>
+                        ) : (
+                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {(citiesByCountryCode.get(countryItem.code) || []).map((city) => (
+                              <div
+                                key={city.id}
+                                className={`rounded-xl border bg-white px-3 py-2 flex items-center justify-between gap-2 ${
+                                  city.active === false ? "border-rose-200 opacity-65" : "border-sage-border"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-forest truncate">{city.name}</span>
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-sage-secondary text-forest font-medium">
+                                      {city.clients.length} client{city.clients.length === 1 ? "" : "s"}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] text-sage-muted font-mono truncate">
+                                    {isValidLatLon(city.lat, city.lon)
+                                      ? `${Number(city.lat).toFixed(2)}, ${Number(city.lon).toFixed(2)}`
+                                      : "No coords"}
+                                    {city.isConfigured ? " · Saved Hub" : " · From Collaborations"}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {onAddClientForCountry && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onAddClientForCountry({
+                                          ...countryItem,
+                                          city: city.name,
+                                          lat: city.lat ?? countryItem.lat,
+                                          lon: city.lon ?? countryItem.lon
+                                        })
+                                      }
+                                      className="p-1 rounded border border-sage-border text-site hover:bg-sage-secondary cursor-pointer"
+                                      title={`Add client in ${city.name}`}
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => openCityEditor(countryItem, city)}
+                                    className="p-1 rounded border border-sage-border text-forest hover:bg-sage-secondary cursor-pointer"
+                                    title={`Edit ${city.name}`}
+                                  >
+                                    <Edit3 className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleCityActive(countryItem, city)}
+                                    className="p-1 rounded border border-sage-border text-site hover:bg-sage-secondary cursor-pointer"
+                                    title={city.active === false ? "Enable city" : "Disable city"}
+                                  >
+                                    {city.active === false ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                                  </button>
+                                  {city.isConfigured && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteCity(countryItem, city)}
+                                      className="p-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                      title={`Remove ${city.name}`}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-site">
                           Clients Associated with {countryItem.name} ({linkedClients.length})
@@ -885,7 +1261,11 @@ export default function GlobalReachManager({
                                   </div>
                                   <p className="text-[11px] text-sage-muted truncate">
                                     {client.brandName || client.title}
+                                    {client.city ? ` · ${client.city}` : ""}
                                   </p>
+                                  {client.address && (
+                                    <p className="text-[10px] text-sage-muted/80 truncate">{client.address}</p>
+                                  )}
                                   <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-sage-muted">
                                     {Number(client.rating) > 0 && (
                                       <span className="inline-flex items-center gap-0.5 font-semibold text-amber-800">

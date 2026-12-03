@@ -2,7 +2,9 @@
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
+import { buildGlobalReachHierarchy, resolveIsoCode, isValidLatLon } from "../../lib/globalReachHierarchy.js";
 import MonumentalBackdropWordmark from "../ui/MonumentalBackdropWordmark.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
@@ -16,118 +18,67 @@ function parseFiniteRating(rawValue) {
   return Math.min(5, Math.round(num * 10) / 10);
 }
 
-function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
-  const byCountry = new Map();
+function formatShowcaseClients(countryNode) {
+  if (!countryNode) return [];
   const seenIds = new Set();
+  const list = [];
 
-  const appendClient = (rawCode, rawCountry, client) => {
-    const code = resolveIsoCode(rawCode, rawCountry);
-    if (!code) return;
-    if (!client.name && !client.testimonial && !client.photo) return;
-    if (client.id && seenIds.has(`${code}:${client.id}`)) return;
-    if (client.id) seenIds.add(`${code}:${client.id}`);
-    const list = byCountry.get(code) || [];
-    list.push(client);
-    byCountry.set(code, list);
-  };
-
-  collaborations.forEach((item) => {
-    if (!item || item.published === false || item.active === false || item.isFallback) return;
-    const id = item._id || item.id;
-    if (!id) return;
-    const rawName = String(item.clientName || item.brandName || item.title || "").trim();
-    const rawBrand = String(item.brandName || "").trim();
-    const primaryPhoto = String(item.clientPhoto || item.brandLogo || item.logo || "").trim();
-    const portfolioThumb = String(item.portfolioThumbnail || item.coverImage || item.heroImage || "").trim();
-    const collabDate = String(
-      item.collaborationDate || (item.projectDate && item.projectDate !== "2026" ? item.projectDate : "")
-    ).trim();
-
-    appendClient(item.countryCode, item.country, {
-      id: `collab-${id}`,
-      name: rawName,
-      company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
-      photo: primaryPhoto || portfolioThumb,
-      portfolioThumbnail: portfolioThumb,
-      videoUrl: String(item.videoUrl || "").trim(),
-      collaborationDate: collabDate,
-      testimonial: String(item.testimonial || item.feedback || item.shortDescription || item.description || "").trim(),
+  (countryNode.clients || []).forEach((item) => {
+    const primaryName = item.clientName || item.brandName || item.name || "";
+    const companySub = item.clientName && item.brandName && item.brandName !== item.clientName ? item.brandName : "";
+    const photo = item.clientPhoto || item.logo || item.coverImage || "";
+    const testimonial = item.testimonial || item.shortDescription || item.fullDescription || "";
+    if (!primaryName && !testimonial && !photo) return;
+    if (seenIds.has(item.id)) return;
+    seenIds.add(item.id);
+    list.push({
+      id: `collab-${item.id}`,
+      rawCollab: item,
+      isCollaboration: true,
+      name: primaryName,
+      company: companySub,
+      photo,
+      portfolioThumbnail: item.coverImage || "",
+      videoUrl: item.videoUrl || "",
+      collaborationDate: item.collaborationDate || "",
+      testimonial,
       rating: parseFiniteRating(item.rating),
-      displayOrder: Number(item.displayOrder ?? item.order ?? 999)
+      displayOrder: item.order ?? 999
     });
   });
 
-  approvedReviews.forEach((review) => {
+  // Include approved standalone reviews not already represented as collaboration items
+  const existingNames = new Set(
+    list.flatMap((c) => [c.name, c.company].filter(Boolean).map((s) => s.toLowerCase()))
+  );
+  (countryNode.reviews || []).forEach((review) => {
     if (!review || (review.status && review.status !== "approved")) return;
     const id = review._id || review.id;
-    if (!id) return;
-    const rawName = String(review.name || review.company || "").trim();
+    const rawName = String(review.name || review.clientName || review.company || "").trim();
     const rawCompany = String(review.company || "").trim();
-    appendClient(review.countryCode, review.country, {
+    if (!id || (!rawName && !review.message)) return;
+    if (rawName && existingNames.has(rawName.toLowerCase())) return;
+    list.push({
       id: `review-${id}`,
+      isCollaboration: false,
       name: rawName,
-      company: review.name && rawCompany && rawCompany !== rawName ? rawCompany : "",
+      company: rawName && rawCompany && rawCompany !== rawName ? rawCompany : "",
       photo: String(review.profileImage || review.projectImage || "").trim(),
       portfolioThumbnail: String(review.projectImage || "").trim(),
       collaborationDate: review.createdAt ? String(review.createdAt).slice(0, 10) : "",
-      testimonial: String(review.message || review.title || "").trim(),
+      testimonial: String(review.message || review.reviewText || review.quote || review.title || "").trim(),
       rating: parseFiniteRating(review.rating),
       displayOrder: 1000
     });
   });
 
-  byCountry.forEach((list, code) => {
-    byCountry.set(
-      code,
-      list.slice().sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
-    );
-  });
-
-  return byCountry;
+  return list.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
 }
+
 import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
-import { WORLD_COUNTRIES, getFlagEmoji } from "../../admin/data/countries.js";
+import { getFlagEmoji } from "../../admin/data/countries.js";
 
 gsap.registerPlugin(ScrollTrigger);
-
-/**
- * Representative geographic coordinates used solely to orient the 3D globe
- * toward any active CMS country when clicked in the 3D orbital ring.
- */
-const COUNTRY_COORDINATE_LOOKUP = {
-  IN: { city: "Chandigarh", lat: 30.7333, lon: 76.7794 },
-  CH: { city: "Zurich", lat: 47.3769, lon: 8.5417 },
-  GB: { city: "London", lat: 51.5074, lon: -0.1278 },
-  CA: { city: "Toronto", lat: 43.6532, lon: -79.3832 },
-  US: { city: "New York", lat: 40.7128, lon: -74.0060 },
-  FR: { city: "Paris", lat: 48.8566, lon: 2.3522 },
-  IT: { city: "Milan", lat: 45.4642, lon: 9.1900 },
-  AE: { city: "Dubai", lat: 25.2048, lon: 55.2708 },
-  JP: { city: "Tokyo", lat: 35.6762, lon: 139.6503 },
-  AU: { city: "Sydney", lat: -33.8688, lon: 151.2093 },
-  MC: { city: "Monaco", lat: 43.7384, lon: 7.4246 },
-  DE: { city: "Berlin", lat: 52.5200, lon: 13.4050 },
-  SG: { city: "Singapore", lat: 1.3521, lon: 103.8198 },
-  ES: { city: "Madrid", lat: 40.4168, lon: -3.7038 },
-  NL: { city: "Amsterdam", lat: 52.3676, lon: 4.9041 },
-  NZ: { city: "Auckland", lat: -36.8485, lon: 174.7633 },
-  BR: { city: "Sao Paulo", lat: -23.5505, lon: -46.6333 }
-};
-
-function resolveIsoCode(rawCode, rawCountryName) {
-  const code = String(rawCode || "").trim().toUpperCase();
-  if (code.length === 2) {
-    if (code === "UK") return "GB";
-    return code;
-  }
-  const name = String(rawCountryName || "").trim().toLowerCase();
-  if (!name) return "";
-  if (["united kingdom", "uk", "england", "great britain"].includes(name)) return "GB";
-  if (["united states", "united states of america", "usa", "us"].includes(name)) return "US";
-  if (["uae", "united arab emirates"].includes(name)) return "AE";
-  const match = WORLD_COUNTRIES.find((c) => c.name.toLowerCase() === name);
-  return match ? match.code : "";
-}
 
 function clamp01(val) {
   return val < 0 ? 0 : val > 1 ? 1 : val;
@@ -218,7 +169,7 @@ export default function GlobalReachSection() {
   const activeScrollCodeRef = useRef(null);
   const scrollVisibleRef = useRef(false);
   const lastOrbitProgressRef = useRef(0);
-  const manualAnchorProgressRef = useRef(null);
+  const viewLevelRef = useRef("global");
 
   const [cmsConfig, setCmsConfig] = useState(null);
   const [cmsLoaded, setCmsLoaded] = useState(false);
@@ -226,7 +177,13 @@ export default function GlobalReachSection() {
   const [approvedReviews, setApprovedReviews] = useState([]);
   const [scrollActiveCountry, setScrollActiveCountry] = useState(null);
   const [orbitStageVisible, setOrbitStageVisible] = useState(false);
-  const [focusedOrbitCountry, setFocusedOrbitCountry] = useState(null);
+
+  // 3-Level Interactive Zoom State ("global" | "country" | "city" | "company")
+  const [viewLevel, setViewLevel] = useState("global");
+  const [selectedCountryCode, setSelectedCountryCode] = useState(null);
+  const [selectedCityId, setSelectedCityId] = useState(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+  viewLevelRef.current = viewLevel;
 
   const [stageDims, setStageDims] = useState(() => {
     if (typeof window === "undefined") return { width: 1200, height: 620 };
@@ -360,141 +317,67 @@ export default function GlobalReachSection() {
     return raw.filter((l) => l.active !== false);
   }, [cmsConfig?.locations]);
 
-  // Country -> Client records map built strictly from real persisted Collaborations & Approved Reviews
-  const countryClientsMap = useMemo(
-    () => buildCountryClientsMap(collaborations, approvedReviews),
-    [collaborations, approvedReviews]
-  );
+  // 2. Unified 3-level Hierarchy built strictly from DB CMS config, Collaborations & Approved Reviews
+  const hierarchy = useMemo(() => {
+    const effectiveConfig = cmsConfig
+      ? cmsConfig
+      : (!cmsLoaded ? { locations: GLOBAL_LOCATIONS, countries: [], cities: [] } : null);
+    return buildGlobalReachHierarchy({
+      cmsConfig: effectiveConfig,
+      collaborations,
+      approvedReviews
+    });
+  }, [cmsConfig, cmsLoaded, collaborations, approvedReviews]);
+
+  // Order countries with India leading progressively first on scroll orbit
+  const workingCountries = useMemo(() => {
+    return (hierarchy.countries || []).slice().sort((a, b) => {
+      const aIsIndia = a.code === "IN" || String(a.name || "").trim().toLowerCase() === "india";
+      const bIsIndia = b.code === "IN" || String(b.name || "").trim().toLowerCase() === "india";
+      if (aIsIndia && !bIsIndia) return -1;
+      if (!aIsIndia && bIsIndia) return 1;
+      return (a.order ?? 999) - (b.order ?? 999);
+    });
+  }, [hierarchy.countries]);
+
+  // Flat global-mode client showcase map built from the same hierarchy + approved reviews
+  const countryClientsMap = useMemo(() => {
+    const map = new Map();
+    workingCountries.forEach((countryNode) => {
+      const formatted = formatShowcaseClients(countryNode);
+      if (formatted.length > 0) map.set(countryNode.code, formatted);
+    });
+    return map;
+  }, [workingCountries]);
 
   const hasAnyCountryClients = countryClientsMap.size > 0;
 
-  // 2. Complete Dynamic List of Configured Working Countries (India FIRST, then all CMS working countries)
-  const workingCountries = useMemo(() => {
-    const byCode = new Map();
-
-    // Index all CMS configured hub locations first
-    const cmsLocs = Array.isArray(cmsConfig?.locations)
-      ? cmsConfig.locations
-      : (!cmsLoaded ? GLOBAL_LOCATIONS : []);
-
-    cmsLocs
-      .filter((loc) => loc && loc.active !== false)
-      .slice()
-      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-      .forEach((loc, idx) => {
-        const code = resolveIsoCode(loc.countryCode, loc.country);
-        if (!code) return;
-        byCode.set(code, {
-          id: `country-${code.toLowerCase()}`,
-          code,
-          name: String(loc.country || code).trim(),
-          city: loc.city || "",
-          label: loc.label || `${loc.city ? `${loc.city}, ` : ""}${loc.country}`,
-          flag: loc.flag || getFlagEmoji(code),
-          flagUrl: loc.flagUrl || "",
-          lat: Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : COUNTRY_COORDINATE_LOOKUP[code]?.lat ?? 20,
-          lon: Number.isFinite(Number(loc.lon)) ? Number(loc.lon) : COUNTRY_COORDINATE_LOOKUP[code]?.lon ?? 0,
-          locationId: loc.id || null,
-          sortOrder: loc.order ?? idx + 1
-        });
-      });
-
-    // Merge all active working countries configured in CMS `countries` array
-    const cmsCountries = Array.isArray(cmsConfig?.countries) ? cmsConfig.countries : [];
-    cmsCountries
-      .filter((c) => c && c.active !== false)
-      .slice()
-      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-      .forEach((c, idx) => {
-        const code = resolveIsoCode(c.code || c.id, c.name);
-        if (!code || byCode.has(code)) return;
-        const geoPreset = COUNTRY_COORDINATE_LOOKUP[code];
-        byCode.set(code, {
-          id: `country-${code.toLowerCase()}`,
-          code,
-          name: String(c.name || code).trim(),
-          city: geoPreset?.city || "",
-          label: String(c.name || code).trim(),
-          flag: c.flag || getFlagEmoji(code),
-          flagUrl: c.flagUrl || "",
-          lat: geoPreset?.lat ?? 20,
-          lon: geoPreset?.lon ?? 0,
-          locationId: null,
-          sortOrder: 100 + (c.order ?? idx + 1)
-        });
-      });
-
-    // Track explicitly disabled countries/locations so collaboration fallback never re-enables disabled countries
-    const disabledIsoCodes = new Set();
-    (Array.isArray(cmsConfig?.countries) ? cmsConfig.countries : []).forEach((c) => {
-      if (c && c.active === false) {
-        const iso = resolveIsoCode(c.code || c.id, c.name);
-        if (iso) disabledIsoCodes.add(iso);
-      }
-    });
-    (Array.isArray(cmsConfig?.locations) ? cmsConfig.locations : []).forEach((loc) => {
-      if (loc && loc.active === false) {
-        const iso = resolveIsoCode(loc.countryCode, loc.country);
-        if (iso) disabledIsoCodes.add(iso);
-      }
-    });
-
-    // Also incorporate any unique active countries from published brand collaborations
-    collaborations.forEach((collab, idx) => {
-      if (!collab?.country && !collab?.countryCode) return;
-      const code = resolveIsoCode(collab.countryCode, collab.country);
-      if (!code || byCode.has(code) || disabledIsoCodes.has(code)) return;
-      const geoPreset = COUNTRY_COORDINATE_LOOKUP[code];
-      const lat = Number.isFinite(Number(collab.latitude ?? collab.lat))
-        ? Number(collab.latitude ?? collab.lat)
-        : geoPreset?.lat ?? 20;
-      const lon = Number.isFinite(Number(collab.longitude ?? collab.lon))
-        ? Number(collab.longitude ?? collab.lon)
-        : geoPreset?.lon ?? 0;
-
-      byCode.set(code, {
-        id: `country-${code.toLowerCase()}`,
-        code,
-        name: String(collab.country).trim(),
-        city: collab.city || geoPreset?.city || "",
-        label: collab.city ? `${collab.city}, ${collab.country}` : collab.country,
-        flag: getFlagEmoji(code),
-        flagUrl: "",
-        lat,
-        lon,
-        locationId: null,
-        sortOrder: 200 + idx
-      });
-    });
-
-    const merged = Array.from(byCode.values()).sort((a, b) => {
-      // Ensure India always leads progressive reveal sequence first
-      const aIsIndia = a.code === "IN" || a.name.toLowerCase() === "india";
-      const bIsIndia = b.code === "IN" || b.name.toLowerCase() === "india";
-      if (aIsIndia && !bIsIndia) return -1;
-      if (!aIsIndia && bIsIndia) return 1;
-      return a.sortOrder - b.sortOrder;
-    });
-
-    return merged;
-  }, [cmsConfig?.locations, cmsConfig?.countries, cmsLoaded, collaborations]);
+  const selectedCountry = useMemo(() => {
+    if (!selectedCountryCode) return null;
+    return workingCountries.find((c) => c.code === selectedCountryCode) || null;
+  }, [workingCountries, selectedCountryCode]);
 
   const activeCountry = useMemo(() => {
-    if (focusedOrbitCountry) {
-      const code = resolveIsoCode(focusedOrbitCountry.countryCode, focusedOrbitCountry.country);
-      const match = workingCountries.find((c) => c.code === code);
-      return (
-        match || {
-          id: focusedOrbitCountry.id,
-          code,
-          name: focusedOrbitCountry.country,
-          flag: focusedOrbitCountry.flag || getFlagEmoji(code),
-          flagUrl: focusedOrbitCountry.flagUrl || ""
-        }
-      );
-    }
+    if (viewLevel !== "global" && selectedCountry) return selectedCountry;
     return scrollActiveCountry || workingCountries[0] || null;
-  }, [focusedOrbitCountry, scrollActiveCountry, workingCountries]);
+  }, [viewLevel, selectedCountry, scrollActiveCountry, workingCountries]);
+
+  const selectedCity = useMemo(() => {
+    if (!selectedCountry || !selectedCityId) return null;
+    return (
+      selectedCountry.cities.find(
+        (c) => c.id === selectedCityId || c.key === selectedCityId || c.name.toLowerCase() === String(selectedCityId).toLowerCase()
+      ) || null
+    );
+  }, [selectedCountry, selectedCityId]);
+
+  const selectedCompany = useMemo(() => {
+    if (!selectedCompanyId) return null;
+    const pool = selectedCity?.clients?.length
+      ? selectedCity.clients
+      : selectedCountry?.clients || [];
+    return pool.find((c) => c.id === selectedCompanyId || c._id === selectedCompanyId) || null;
+  }, [selectedCity, selectedCountry, selectedCompanyId]);
 
   const activeCountryClients = useMemo(() => {
     if (!activeCountry?.code) return [];
@@ -502,54 +385,112 @@ export default function GlobalReachSection() {
   }, [countryClientsMap, activeCountry?.code]);
 
   const globeActiveLocation = useMemo(() => {
-    if (focusedOrbitCountry) return focusedOrbitCountry;
-    const targetCountry = scrollActiveCountry || workingCountries[0];
+    const targetCountry = activeCountry || workingCountries[0];
     if (targetCountry) {
       const matchedHub = allLocations.find(
         (loc) => resolveIsoCode(loc.countryCode, loc.country) === targetCountry.code
       );
-      if (matchedHub) return matchedHub;
-      return {
-        id: targetCountry.locationId || targetCountry.id,
-        country: targetCountry.name,
-        city: targetCountry.city || targetCountry.name,
-        label: targetCountry.label || targetCountry.name,
-        countryCode: targetCountry.code.toLowerCase(),
-        lat: targetCountry.lat,
-        lon: targetCountry.lon
-      };
+      if (matchedHub) {
+        return {
+          ...matchedHub,
+          lat: Number.isFinite(Number(targetCountry.lat)) ? targetCountry.lat : matchedHub.lat,
+          lon: Number.isFinite(Number(targetCountry.lon)) ? targetCountry.lon : matchedHub.lon
+        };
+      }
+      if (isValidLatLon(targetCountry.lat, targetCountry.lon)) {
+        return {
+          id: targetCountry.id,
+          country: targetCountry.name,
+          city: targetCountry.primaryCity || targetCountry.name,
+          label: targetCountry.label || targetCountry.name,
+          countryCode: targetCountry.code.toLowerCase(),
+          lat: targetCountry.lat,
+          lon: targetCountry.lon
+        };
+      }
     }
     return allLocations[0] || GLOBAL_LOCATIONS[0];
-  }, [focusedOrbitCountry, scrollActiveCountry, workingCountries, allLocations]);
+  }, [activeCountry, workingCountries, allLocations]);
 
-  const handleGlobeSelectLocation = useCallback((idx, locId) => {
-    const matchLoc = locId
-      ? allLocations.find((l) => l.id === locId)
-      : allLocations[idx % Math.max(1, allLocations.length)];
-    if (matchLoc) {
-      setFocusedOrbitCountry(matchLoc);
-      manualAnchorProgressRef.current = lastOrbitProgressRef.current;
+  // Interactive Zoom & Navigation Callbacks
+  const handleSelectCountry = useCallback((country) => {
+    if (!country) return;
+    const code = resolveIsoCode(country.code || country.countryCode, country.name || country.country);
+    if (!code) return;
+    setSelectedCountryCode(code);
+    setSelectedCityId(null);
+    setSelectedCompanyId(null);
+    setViewLevel("country");
+  }, []);
+
+  const handleGlobeSelectLocation = useCallback(
+    (idx, locId) => {
+      const matchLoc = locId
+        ? allLocations.find((l) => l.id === locId)
+        : allLocations[idx % Math.max(1, allLocations.length)];
+      if (!matchLoc) return;
+      const code = resolveIsoCode(matchLoc.countryCode, matchLoc.country);
+      const foundCountry = workingCountries.find((c) => c.code === code);
+      if (foundCountry) {
+        handleSelectCountry(foundCountry);
+      }
+    },
+    [allLocations, workingCountries, handleSelectCountry]
+  );
+
+  const handleSelectCity = useCallback((city) => {
+    if (!city) return;
+    setSelectedCityId(city.id);
+    setSelectedCompanyId(null);
+    setViewLevel("city");
+  }, []);
+
+  const handleSelectCompany = useCallback(
+    (company) => {
+      if (!company) return;
+      const compCode = resolveIsoCode(company.countryCode, company.country) || selectedCountryCode;
+      const ownerCountry = workingCountries.find((c) => c.code === compCode) || selectedCountry;
+      if (ownerCountry) {
+        setSelectedCountryCode(ownerCountry.code);
+        const cityName = String(company.city || "").trim().toLowerCase();
+        const ownerCity = cityName
+          ? ownerCountry.cities.find((ct) => ct.name.toLowerCase() === cityName)
+          : null;
+        setSelectedCityId(ownerCity ? ownerCity.id : null);
+      }
+      setSelectedCompanyId(String(company.id || company._id));
+      setViewLevel("company");
+    },
+    [selectedCountryCode, workingCountries, selectedCountry]
+  );
+
+  const handleResetGlobe = useCallback(() => {
+    setViewLevel("global");
+    setSelectedCountryCode(null);
+    setSelectedCityId(null);
+    setSelectedCompanyId(null);
+  }, []);
+
+  const handleBack = useCallback(() => {
+    if (viewLevel === "company") {
+      setSelectedCompanyId(null);
+      if (selectedCity) {
+        setViewLevel("city");
+      } else {
+        setViewLevel("country");
+      }
+      return;
     }
-  }, [allLocations]);
+    if (viewLevel === "city") {
+      setSelectedCityId(null);
+      setViewLevel("country");
+      return;
+    }
+    handleResetGlobe();
+  }, [viewLevel, selectedCity, handleResetGlobe]);
 
   const handleOrbitCountryClick = (country) => {
-    const matchedHub = allLocations.find(
-      (loc) => resolveIsoCode(loc.countryCode, loc.country) === country.code
-    );
-    setFocusedOrbitCountry(
-      matchedHub || {
-        id: country.locationId || country.id,
-        country: country.name,
-        city: country.city || country.name,
-        label: country.label || country.name,
-        countryCode: country.code.toLowerCase(),
-        flag: country.flag,
-        flagUrl: country.flagUrl,
-        lat: country.lat,
-        lon: country.lon
-      }
-    );
-    manualAnchorProgressRef.current = lastOrbitProgressRef.current;
+    handleSelectCountry(country);
   };
 
   // Proportional responsive geometry fitted safely inside measured stage dimensions
@@ -559,8 +500,11 @@ export default function GlobalReachSection() {
     const isMobile = viewportW < 640;
     const isTablet = viewportW >= 640 && viewportW < 1024;
     const isLaptop = viewportW >= 1024 && (width < 1180 || height < 560);
+    const isZoomed = viewLevel !== "global";
 
-    const targetGlobe = isMobile ? 96 : isTablet ? 196 : isLaptop ? 255 : 290;
+    const targetGlobe = isZoomed
+      ? (isMobile ? 204 : isTablet ? 305 : isLaptop ? 360 : 420)
+      : (isMobile ? 96 : isTablet ? 196 : isLaptop ? 255 : 290);
     const targetRx = isMobile ? 86 : isTablet ? 215 : isLaptop ? 315 : 360;
     const targetRy = isMobile ? 168 : isTablet ? 175 : isLaptop ? 195 : 225;
 
@@ -574,158 +518,167 @@ export default function GlobalReachSection() {
 
     const orbitRx = Math.round(Math.max(minRx, Math.min(targetRx, maxRx)));
     const orbitRy = Math.round(Math.max(minRy, Math.min(targetRy, maxRy)));
-    const minGlobe = isMobile ? 82 : 132;
-    const globeDim = Math.round(
-      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.24, orbitRy * 1.15))
-    );
+    const minGlobe = isZoomed ? (isMobile ? 168 : 210) : (isMobile ? 82 : 132);
+    const globeDim = isZoomed
+      ? Math.round(Math.max(minGlobe, Math.min(targetGlobe, width - 24, height - 16)))
+      : Math.round(Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.24, orbitRy * 1.15)));
 
     return { globeDim, orbitRx, orbitRy, isMobile, isTablet };
-  }, [stageDims]);
+  }, [stageDims, viewLevel]);
+
+  const workingCountriesRef = useRef(workingCountries);
+  workingCountriesRef.current = workingCountries;
+  const orbitGeometryRef = useRef(orbitGeometry);
+  orbitGeometryRef.current = orbitGeometry;
 
   // GPU-accelerated 3D orbital frame update (syncs React active country only when center country changes)
-  const applyOrbitProgress = useCallback(
-    (progressVal, reducedMotion = false) => {
-      const p = clamp01(progressVal);
-      lastOrbitProgressRef.current = p;
+  const applyOrbitProgress = useCallback((progressVal, reducedMotion = false) => {
+    const p = clamp01(progressVal);
+    lastOrbitProgressRef.current = p;
 
-      const count = workingCountries.length;
-      if (count === 0) return;
+    const countriesList = workingCountriesRef.current || [];
+    const count = countriesList.length;
+    if (count === 0) return;
 
-      const { orbitRx, orbitRy, isMobile } = orbitGeometry;
-      const startAngleRad = Math.PI * 0.46; // Front-center focal point for India once section locks cleanly in view
+    const { orbitRx, orbitRy, isMobile } = orbitGeometryRef.current;
+    const startAngleRad = Math.PI * 0.46; // Front-center focal point for India once section locks cleanly in view
 
-      // Balanced orbital rotation synced cleanly once section settles onscreen (prevents bottom-fold clipping on initial reveal)
-      const orbitT = reducedMotion ? 0 : smoothstep(0.26, 0.9, p);
-      const orbitSweepRad = orbitT * (Math.PI * 1.18); // ~212 deg continuous 3D circular sweep
+    const orbitT = reducedMotion ? 0 : smoothstep(0.26, 0.9, p);
+    const orbitSweepRad = orbitT * (Math.PI * 1.18);
+    const exitFade = reducedMotion ? 1 : 1 - smoothstep(0.88, 0.99, p);
+    const revealSpan = 0.24;
+    const revealDur = 0.11;
+    const useMobileClearance = isMobile && count >= 8;
 
-      // Smooth fade-out cleanly before section ends
-      const exitFade = reducedMotion ? 1 : 1 - smoothstep(0.88, 0.99, p);
+    let frontMostCountry = null;
+    let frontMostDepth = -2;
+    const visibleNodes = [];
 
-      const revealSpan = 0.24; // Stagger window from India (0.06) to final country (0.30)
-      const revealDur = 0.11;
-      // On narrow mobile screens with 8+ countries, keep visible labels vertically clear at every scroll angle
-      const useMobileClearance = isMobile && count >= 8;
+    for (let i = 0; i < count; i += 1) {
+      const el = countryItemRefs.current[i];
+      const baseAngle = startAngleRad + (i / count) * Math.PI * 2;
+      const theta = baseAngle + orbitSweepRad;
 
-      let frontMostCountry = null;
-      let frontMostDepth = -2;
-      const visibleNodes = [];
+      const cosA = Math.cos(theta);
+      const sinA = Math.sin(theta);
+      const depth = sinA;
 
-      for (let i = 0; i < count; i++) {
-        const el = countryItemRefs.current[i];
-        const baseAngle = startAngleRad + (i / count) * Math.PI * 2;
-        const theta = baseAngle + orbitSweepRad;
-
-        const cosA = Math.cos(theta);
-        const sinA = Math.sin(theta);
-        const depth = sinA; // -1 (far top arc) -> +1 (near front arc)
-
-        if (depth > frontMostDepth) {
-          frontMostDepth = depth;
-          frontMostCountry = workingCountries[i];
-        }
-
-        if (!el) continue;
-
-        let revealFactor = 1;
-        if (!reducedMotion) {
-          const itemStart = 0.06 + (count > 1 ? (i / (count - 1)) * revealSpan : 0);
-          revealFactor = easeOutCubic(clamp01((p - itemStart) / revealDur));
-        }
-
-        const finalAlphaBase = revealFactor * exitFade;
-        if (finalAlphaBase <= 0.002) {
-          el.style.opacity = "0";
-          el.style.pointerEvents = "none";
-          el.style.transform = "translate3d(-50%, -50%, 0px) scale(0.68)";
-          continue;
-        }
-
-        const revealRadius = 0.76 + 0.24 * revealFactor;
-        const x = cosA * orbitRx * revealRadius;
-        const y = sinA * orbitRy * revealRadius;
-
-        const depthScale = 0.88 + (depth + 1) * 0.095;
-        const entryScale = 0.72 + 0.28 * revealFactor;
-        const exitScale = reducedMotion ? 1 : 1 - smoothstep(0.88, 0.99, p) * 0.10;
-        const totalScale = depthScale * entryScale * exitScale;
-
-        const rotYDeg = -cosA * 10;
-        const depthOpacityMod = 0.86 + (depth + 1) * 0.07;
-
-        const labelText = String(workingCountries[i]?.name || "");
-        const isLong = labelText.length > 15;
-        const estW = (isLong ? 66 : Math.max(36, labelText.length * 4.3 + 18)) * totalScale;
-        const estH = (isLong ? 20 : 13) * totalScale;
-
-        visibleNodes.push({
-          el,
-          x,
-          y,
-          depth,
-          finalAlphaBase,
-          totalScale,
-          rotYDeg,
-          depthOpacityMod,
-          estW,
-          estH
-        });
+      if (depth > frontMostDepth) {
+        frontMostDepth = depth;
+        frontMostCountry = countriesList[i];
       }
 
-      if (useMobileClearance && visibleNodes.length > 1) {
-        for (let pass = 0; pass < 4; pass++) {
-          for (let a = 0; a < visibleNodes.length; a++) {
-            for (let b = a + 1; b < visibleNodes.length; b++) {
-              const A = visibleNodes[a];
-              const B = visibleNodes[b];
-              const reqX = (A.estW + B.estW) * 0.5 + 5;
-              const reqY = (A.estH + B.estH) * 0.5 + 6;
-              const dx = Math.abs(A.x - B.x);
-              const dy = Math.abs(A.y - B.y);
-              if (dx < reqX && dy < reqY) {
-                const gap = reqY - dy;
-                if (Math.abs(A.y) >= Math.abs(B.y)) {
-                  const dir = A.y >= 0 ? 1 : -1;
-                  A.y += dir * gap * 0.72;
-                  B.y -= dir * gap * 0.28;
-                } else {
-                  const dir = B.y >= 0 ? 1 : -1;
-                  B.y += dir * gap * 0.72;
-                  A.y -= dir * gap * 0.28;
-                }
+      if (!el) continue;
+
+      if (viewLevelRef.current !== "global") {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+        continue;
+      }
+
+      let revealFactor = 1;
+      if (!reducedMotion) {
+        const itemStart = 0.06 + (count > 1 ? (i / (count - 1)) * revealSpan : 0);
+        revealFactor = easeOutCubic(clamp01((p - itemStart) / revealDur));
+      }
+
+      const finalAlphaBase = revealFactor * exitFade;
+      if (finalAlphaBase <= 0.002) {
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+        el.style.transform = "translate3d(-50%, -50%, 0px) scale(0.68)";
+        continue;
+      }
+
+      const revealRadius = 0.76 + 0.24 * revealFactor;
+      const x = cosA * orbitRx * revealRadius;
+      const y = sinA * orbitRy * revealRadius;
+
+      const depthScale = 0.88 + (depth + 1) * 0.095;
+      const entryScale = 0.72 + 0.28 * revealFactor;
+      const exitScale = reducedMotion ? 1 : 1 - smoothstep(0.88, 0.99, p) * 0.10;
+      const totalScale = depthScale * entryScale * exitScale;
+
+      const rotYDeg = -cosA * 10;
+      const depthOpacityMod = 0.86 + (depth + 1) * 0.07;
+
+      const labelText = String(countriesList[i]?.name || "");
+      const isLong = labelText.length > 15;
+      const estW = (isLong ? 66 : Math.max(36, labelText.length * 4.3 + 18)) * totalScale;
+      const estH = (isLong ? 20 : 13) * totalScale;
+
+      visibleNodes.push({
+        el,
+        x,
+        y,
+        depth,
+        finalAlphaBase,
+        totalScale,
+        rotYDeg,
+        depthOpacityMod,
+        estW,
+        estH
+      });
+    }
+
+    if (useMobileClearance && visibleNodes.length > 1) {
+      for (let pass = 0; pass < 4; pass += 1) {
+        for (let a = 0; a < visibleNodes.length; a += 1) {
+          for (let b = a + 1; b < visibleNodes.length; b += 1) {
+            const A = visibleNodes[a];
+            const B = visibleNodes[b];
+            const reqX = (A.estW + B.estW) * 0.5 + 5;
+            const reqY = (A.estH + B.estH) * 0.5 + 6;
+            const dx = Math.abs(A.x - B.x);
+            const dy = Math.abs(A.y - B.y);
+            if (dx < reqX && dy < reqY) {
+              const gap = reqY - dy;
+              if (Math.abs(A.y) >= Math.abs(B.y)) {
+                const dir = A.y >= 0 ? 1 : -1;
+                A.y += dir * gap * 0.72;
+                B.y -= dir * gap * 0.28;
+              } else {
+                const dir = B.y >= 0 ? 1 : -1;
+                B.y += dir * gap * 0.72;
+                A.y -= dir * gap * 0.28;
               }
             }
           }
         }
       }
+    }
 
-      for (let k = 0; k < visibleNodes.length; k++) {
-        const node = visibleNodes[k];
-        node.el.style.transform = `translate3d(calc(-50% + ${node.x.toFixed(1)}px), calc(-50% + ${node.y.toFixed(1)}px), 0px) perspective(900px) rotateY(${node.rotYDeg.toFixed(1)}deg) scale(${node.totalScale.toFixed(3)})`;
-        node.el.style.opacity = (node.finalAlphaBase * node.depthOpacityMod).toFixed(3);
-        node.el.style.zIndex = String(node.depth > 0.1 ? 32 : 21);
-        node.el.style.pointerEvents = node.finalAlphaBase > 0.35 ? "auto" : "none";
-      }
+    for (let k = 0; k < visibleNodes.length; k += 1) {
+      const node = visibleNodes[k];
+      node.el.style.transform = `translate3d(calc(-50% + ${node.x.toFixed(1)}px), calc(-50% + ${node.y.toFixed(1)}px), 0px) perspective(900px) rotateY(${node.rotYDeg.toFixed(1)}deg) scale(${node.totalScale.toFixed(3)})`;
+      node.el.style.opacity = (node.finalAlphaBase * node.depthOpacityMod).toFixed(3);
+      node.el.style.zIndex = String(node.depth > 0.1 ? 32 : 21);
+      node.el.style.pointerEvents = node.finalAlphaBase > 0.35 ? "auto" : "none";
+    }
 
-      if (manualAnchorProgressRef.current !== null && Math.abs(p - manualAnchorProgressRef.current) >= 0.04) {
-        manualAnchorProgressRef.current = null;
-        setFocusedOrbitCountry(null);
-      }
+    const nextVisible = reducedMotion || (p >= 0.05 && p <= 0.94);
+    if (scrollVisibleRef.current !== nextVisible) {
+      scrollVisibleRef.current = nextVisible;
+      setOrbitStageVisible(nextVisible);
+    }
 
-      const nextVisible = reducedMotion || (p >= 0.05 && p <= 0.94);
-      if (scrollVisibleRef.current !== nextVisible) {
-        scrollVisibleRef.current = nextVisible;
-        setOrbitStageVisible(nextVisible);
-      }
+    if (viewLevelRef.current !== "global") {
+      return;
+    }
 
-      if (nextVisible && frontMostCountry && frontMostCountry.code !== activeScrollCodeRef.current) {
-        activeScrollCodeRef.current = frontMostCountry.code;
-        setScrollActiveCountry(frontMostCountry);
-      }
-    },
-    [workingCountries, orbitGeometry]
-  );
+    if (nextVisible && frontMostCountry && frontMostCountry.code !== activeScrollCodeRef.current) {
+      activeScrollCodeRef.current = frontMostCountry.code;
+      setScrollActiveCountry(frontMostCountry);
+    }
+  }, []);
 
-  // Isolated GSAP ScrollTrigger Timeline strictly scoped to #global-reach
+  // Re-sync orbital flag positions immediately when data, viewport geometry, or Reset Globe updates
+  useEffect(() => {
+    const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    applyOrbitProgress(reducedMotion ? 0.5 : lastOrbitProgressRef.current, reducedMotion);
+  }, [workingCountries, orbitGeometry, viewLevel, applyOrbitProgress]);
+
+  // Isolated GSAP ScrollTrigger Timeline strictly scoped to #global-reach (never torn down on clicks)
   useEffect(() => {
     if (typeof window === "undefined" || !sectionTrackRef.current || !isEnabled) return;
 
@@ -767,18 +720,19 @@ export default function GlobalReachSection() {
         }
       );
 
-      // Immediately sync initial state cleanly (especially if countries loaded mid-scroll)
       ScrollTrigger.refresh();
       const initialProg = tween?.scrollTrigger ? tween.scrollTrigger.progress : 0;
       applyOrbitProgress(initialProg, false);
     }, sectionTrackRef);
 
     return () => ctx.revert();
-  }, [isEnabled, workingCountries, orbitGeometry, applyOrbitProgress]);
+  }, [isEnabled, applyOrbitProgress]);
 
   if (!isEnabled) {
     return null;
   }
+
+  const isZoomed = viewLevel !== "global";
 
   return (
     <section
@@ -803,7 +757,7 @@ export default function GlobalReachSection() {
       {/* Sticky 100svh Orbital Viewport Stage strictly contained inside #global-reach */}
       <div
         ref={stickyStageRef}
-        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[134px] sm:pt-[144px] lg:pt-[156px] pb-6 sm:pb-8 select-none"
+        className="sticky top-0 h-[100svh] min-h-[580px] w-full overflow-hidden flex flex-col justify-between pt-[132px] sm:pt-[154px] lg:pt-[166px] pb-4 sm:pb-6 select-none"
       >
         <h2 className="sr-only">Global Reach &amp; Collaborations</h2>
 
@@ -816,19 +770,100 @@ export default function GlobalReachSection() {
           positionClassName="top-[80px] sm:top-[92px] lg:top-[102px]"
         />
 
-        {/* ================= 2. 3D GLOBE + 3D COUNTRY ORBIT RING + COUNTRY CLIENTS PANEL ================= */}
+        {/* Borderless Zoom Breadcrumb & Navigation Bar when exploring a Country / City / Company */}
+        {isZoomed && (
+          <div className="relative z-40 px-4 sm:px-8 lg:px-10 pt-1 pb-1.5 flex flex-wrap items-center justify-between gap-2 text-[#1D2B1F]">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <button
+                type="button"
+                data-nav-action="back"
+                onClick={handleBack}
+                className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] sm:text-xs font-semibold text-[#3A5F3D] hover:text-[#1D2B1F] cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+
+              <span className="text-[#9AA396] text-xs">|</span>
+
+              <nav aria-label="Location breadcrumb" className="flex items-center gap-1 text-[10.5px] sm:text-xs font-medium min-w-0">
+                <button
+                  type="button"
+                  onClick={handleResetGlobe}
+                  className="bg-transparent border-0 p-0 text-[#526B55] hover:text-[#1D2B1F] cursor-pointer"
+                >
+                  Global
+                </button>
+                {selectedCountry && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-[#9AA396] shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCountry(selectedCountry)}
+                      className={`bg-transparent border-0 p-0 cursor-pointer truncate max-w-[110px] sm:max-w-none ${
+                        viewLevel === "country" ? "font-semibold text-[#1D2B1F]" : "text-[#526B55] hover:text-[#1D2B1F]"
+                      }`}
+                    >
+                      {selectedCountry.name}
+                    </button>
+                  </>
+                )}
+                {selectedCity && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-[#9AA396] shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCity(selectedCity)}
+                      className={`bg-transparent border-0 p-0 cursor-pointer truncate max-w-[100px] sm:max-w-none ${
+                        viewLevel === "city" ? "font-semibold text-[#1D2B1F]" : "text-[#526B55] hover:text-[#1D2B1F]"
+                      }`}
+                    >
+                      {selectedCity.name}
+                    </button>
+                  </>
+                )}
+                {selectedCompany && viewLevel === "company" && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-[#9AA396] shrink-0" />
+                    <span className="font-semibold text-[#1D2B1F] truncate max-w-[120px] sm:max-w-[180px]">
+                      {selectedCompany.brandName || selectedCompany.name}
+                    </span>
+                  </>
+                )}
+              </nav>
+            </div>
+
+            <button
+              type="button"
+              data-nav-action="reset-globe"
+              onClick={handleResetGlobe}
+              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] sm:text-xs font-semibold text-[#1D2B1F] hover:text-[#3A5F3D] cursor-pointer underline underline-offset-4 transition-colors shrink-0"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset Globe
+            </button>
+          </div>
+        )}
+
+        {/* ================= 2. 3D GLOBE + 3D COUNTRY ORBIT RING + COUNTRY / CITY / COMPANY PANEL ================= */}
         <div
           className={
-            hasAnyCountryClients
-              ? "relative z-10 flex-1 min-h-0 w-full grid grid-cols-[minmax(0,1fr)_37%] sm:grid-cols-[minmax(0,1fr)_248px] md:grid-cols-[minmax(0,1fr)_272px] lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_356px] items-center gap-1 sm:gap-3 pr-2 sm:pr-5 lg:pr-8 xl:pr-10"
-              : "relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
+            isZoomed
+              ? "relative z-10 flex-1 min-h-0 w-full grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] sm:grid-rows-1 sm:grid-cols-[minmax(0,1fr)_290px] md:grid-cols-[minmax(0,1fr)_325px] lg:grid-cols-[minmax(0,1fr)_370px] xl:grid-cols-[minmax(0,1fr)_410px] items-center gap-2 sm:gap-5 px-4 sm:pr-6 lg:pr-8 xl:pr-10 sm:pl-4"
+              : hasAnyCountryClients
+                ? "relative z-10 flex-1 min-h-0 w-full grid grid-cols-[minmax(0,1fr)_37%] sm:grid-cols-[minmax(0,1fr)_248px] md:grid-cols-[minmax(0,1fr)_272px] lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_356px] items-center gap-1 sm:gap-3 pr-2 sm:pr-5 lg:pr-8 xl:pr-10"
+                : "relative z-10 flex-1 min-h-0 w-full flex items-center justify-center"
           }
         >
           <div
             ref={orbitStageRef}
-            className="relative h-full min-h-[300px] w-full flex items-center justify-center"
+            className={
+              isZoomed
+                ? "relative h-[205px] sm:h-full w-full flex flex-col items-center justify-center"
+                : "relative h-full min-h-[300px] w-full flex items-center justify-center"
+            }
           >
-            {/* Centered Realistic 3D Earth Globe */}
+            {/* Centered Realistic 3D Earth Globe (sized immediately to avoid multi-frame WebGL resize churn) */}
             <div
               className="relative z-25 flex items-center justify-center shrink-0"
               style={{
@@ -847,14 +882,26 @@ export default function GlobalReachSection() {
                   activeLocation={globeActiveLocation}
                   locations={allLocations}
                   collaborations={collaborations}
+                  viewLevel={viewLevel}
+                  selectedCountry={selectedCountry}
+                  countryCities={selectedCountry?.cities || []}
+                  selectedCity={selectedCity}
+                  cityCompanies={selectedCity ? selectedCity.clients : (selectedCountry?.clients || [])}
+                  selectedCompany={selectedCompany}
                   onSelectLocation={handleGlobeSelectLocation}
+                  onSelectCity={handleSelectCity}
+                  onSelectCompany={handleSelectCompany}
                   fillContainer={true}
                 />
               </Suspense>
             </div>
 
-            {/* Dynamic 3D Orbiting Country Flags & Labels (Borderless directly on section background) */}
-            <div className="absolute inset-0 pointer-events-none">
+            {/* Dynamic 3D Orbiting Country Flags & Labels (shown in global scroll mode, hidden smoothly when zoomed) */}
+            <div
+              className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+                isZoomed ? "opacity-0" : "opacity-100"
+              }`}
+            >
               {workingCountries.map((country, idx) => {
                 const activeIso = resolveIsoCode(
                   globeActiveLocation?.countryCode,
@@ -934,12 +981,18 @@ export default function GlobalReachSection() {
             </div>
           </div>
 
-          {hasAnyCountryClients && (
-            <div className="w-full min-w-0 flex items-center justify-center">
+          {(hasAnyCountryClients || isZoomed) && (
+            <div className="w-full min-w-0 flex flex-col justify-center">
               <CountryClientsShowcase
+                viewLevel={viewLevel}
                 country={activeCountry}
                 clients={activeCountryClients}
-                visible={orbitStageVisible || Boolean(focusedOrbitCountry)}
+                selectedCity={selectedCity}
+                selectedCompany={selectedCompany}
+                visible={orbitStageVisible || isZoomed}
+                onSelectCity={handleSelectCity}
+                onSelectCompany={handleSelectCompany}
+                onBack={handleBack}
                 flagElement={
                   activeCountry ? (
                     <span
@@ -963,6 +1016,38 @@ export default function GlobalReachSection() {
             </div>
           )}
         </div>
+
+        {/* Borderless Country Switcher Strip while zoomed (desktop & mobile) */}
+        {isZoomed && workingCountries.length > 1 && (
+          <div className="relative z-40 px-4 sm:px-8 pt-1.5 flex items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1 flex-wrap">
+            {workingCountries.map((country) => {
+              const isCurrent = selectedCountry?.code === country.code;
+              return (
+                <button
+                  key={`switch-${country.code}`}
+                  type="button"
+                  data-country-switch={country.code}
+                  onClick={() => handleSelectCountry(country)}
+                  className={`inline-flex items-center gap-1.5 bg-transparent border-0 p-0 text-[10.5px] sm:text-xs cursor-pointer transition-opacity ${
+                    isCurrent
+                      ? "font-semibold text-[#1D2B1F] opacity-100 underline underline-offset-4"
+                      : "font-medium text-[#526B55] opacity-75 hover:opacity-100 hover:text-[#1D2B1F]"
+                  }`}
+                >
+                  <span className="h-3 w-4 overflow-hidden rounded-[2px] inline-flex shrink-0">
+                    <CountryFlag
+                      code={country.code}
+                      country={country.name}
+                      flagEmoji={country.flag}
+                      flagUrl={country.flagUrl}
+                    />
+                  </span>
+                  <span className="whitespace-nowrap">{country.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
