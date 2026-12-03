@@ -182,33 +182,6 @@ const ENTITY_CONFIG = {
         next.countryCode = resolvedCode;
       }
       if (next.city !== undefined) next.city = String(next.city || "").trim();
-      if (next.address !== undefined) next.address = String(next.address || "").trim();
-
-      const rawCityLat = next.cityLatitude !== undefined ? next.cityLatitude : next.cityLat;
-      if (rawCityLat !== undefined) {
-        if (rawCityLat === "" || rawCityLat === null) {
-          next.cityLatitude = null;
-        } else {
-          const parsedCityLat = Number(rawCityLat);
-          if (!Number.isFinite(parsedCityLat) || parsedCityLat < -90 || parsedCityLat > 90) {
-            throw new Error("City latitude must be between -90 and 90.");
-          }
-          next.cityLatitude = parsedCityLat;
-        }
-      }
-
-      const rawCityLon = next.cityLongitude !== undefined ? next.cityLongitude : next.cityLon;
-      if (rawCityLon !== undefined) {
-        if (rawCityLon === "" || rawCityLon === null) {
-          next.cityLongitude = null;
-        } else {
-          const parsedCityLon = Number(rawCityLon);
-          if (!Number.isFinite(parsedCityLon) || parsedCityLon < -180 || parsedCityLon > 180) {
-            throw new Error("City longitude must be between -180 and 180.");
-          }
-          next.cityLongitude = parsedCityLon;
-        }
-      }
 
       const rawLat = next.latitude !== undefined ? next.latitude : next.lat;
       if (rawLat !== undefined) {
@@ -254,8 +227,6 @@ const ENTITY_CONFIG = {
       delete next.lat;
       delete next.lon;
       delete next.lng;
-      delete next.cityLat;
-      delete next.cityLon;
       return next;
     }
   },
@@ -1689,19 +1660,9 @@ export async function getGlobalReachSettings(req, res) {
             : DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations,
           countries: Array.isArray(persisted.countries)
             ? persisted.countries
-            : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries,
-          cities: Array.isArray(persisted.cities)
-            ? persisted.cities
-            : Array.isArray(DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities)
-              ? DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities
-              : []
+            : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries
         }
-      : {
-          ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
-          cities: Array.isArray(DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities)
-            ? DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities
-            : []
-        };
+      : { ...DEFAULT_AUTHENTIC_SETTINGS.globalReach };
 
     const isAdmin = Boolean(req.user && ["editor", "admin", "superadmin"].includes(req.user.role));
     if (!isAdmin) {
@@ -1711,9 +1672,6 @@ export async function getGlobalReachSettings(req, res) {
       const activeLocations = (globalReach.locations || [])
         .filter((loc) => loc.active !== false)
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      const activeCities = (globalReach.cities || [])
-        .filter((city) => city.active !== false)
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
       return res.json({
         success: true,
@@ -1721,35 +1679,27 @@ export async function getGlobalReachSettings(req, res) {
         data: {
           ...globalReach,
           locations: activeLocations,
-          countries: activeCountries,
-          cities: activeCities
+          countries: activeCountries
         }
       });
     }
 
     const sortedCountries = (globalReach.countries || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const sortedLocations = (globalReach.locations || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    const sortedCities = (globalReach.cities || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     return res.json({
       success: true,
       message: "Global reach admin settings retrieved successfully",
       data: {
         ...globalReach,
         locations: sortedLocations,
-        countries: sortedCountries,
-        cities: sortedCities
+        countries: sortedCountries
       }
     });
   } catch {
     return res.json({
       success: true,
       message: "Global reach settings retrieved (fallback)",
-      data: {
-        ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
-        cities: Array.isArray(DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities)
-          ? DEFAULT_AUTHENTIC_SETTINGS.globalReach.cities
-          : []
-      }
+      data: DEFAULT_AUTHENTIC_SETTINGS.globalReach
     });
   }
 }
@@ -1835,47 +1785,6 @@ export async function updateGlobalReachSettings(req, res) {
       }
     }
 
-    let normalizedCities = Array.isArray(existing.cities) ? existing.cities : [];
-    if (Array.isArray(body.cities)) {
-      const seenCityKeys = new Set();
-      normalizedCities = [];
-      for (let idx = 0; idx < body.cities.length; idx += 1) {
-        const c = body.cities[idx] || {};
-        const name = String(c.name || c.city || "").trim();
-        const rawCode = String(c.countryCode || c.code || "").trim().toUpperCase();
-        const country = String(c.country || "").trim();
-        const countryCode = rawCode === "UK" ? "GB" : rawCode || normalizeIsoCountryCode("", country);
-        if (!name || !/^[A-Z]{2}$/.test(countryCode)) {
-          throw new Error(`City entry #${idx + 1} requires both a valid city name and 2-letter ISO country code.`);
-        }
-        const hasLat = c.lat !== "" && c.lat !== null && c.lat !== undefined;
-        const hasLon = c.lon !== "" && c.lon !== null && c.lon !== undefined;
-        const lat = hasLat ? Number(c.lat) : null;
-        const lon = hasLon ? Number(c.lon) : null;
-        if (hasLat && (!Number.isFinite(lat) || lat < -90 || lat > 90)) {
-          throw new Error(`Invalid latitude for city ${name}.`);
-        }
-        if (hasLon && (!Number.isFinite(lon) || lon < -180 || lon > 180)) {
-          throw new Error(`Invalid longitude for city ${name}.`);
-        }
-        const key = `${countryCode}:${name.toLowerCase()}`;
-        if (seenCityKeys.has(key)) continue;
-        seenCityKeys.add(key);
-        const slugName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `city-${idx + 1}`;
-        normalizedCities.push({
-          id: String(c.id || `${countryCode.toLowerCase()}-${slugName}`),
-          name,
-          countryCode,
-          country,
-          lat,
-          lon,
-          active: c.active !== false,
-          isDemo: Boolean(c.isDemo),
-          order: Number.isFinite(Number(c.order)) ? Number(c.order) : normalizedCities.length + 1
-        });
-      }
-    }
-
     const updated = {
       enabled: typeof body.enabled === "boolean" ? body.enabled : existing.enabled,
       heading: typeof body.heading === "string" && body.heading.trim() ? body.heading.trim() : existing.heading,
@@ -1884,8 +1793,7 @@ export async function updateGlobalReachSettings(req, res) {
       direction: ["left", "right"].includes(body.direction) ? body.direction : existing.direction,
       pauseOnHover: typeof body.pauseOnHover === "boolean" ? body.pauseOnHover : existing.pauseOnHover,
       locations: normalizedLocations,
-      countries: normalizedCountries,
-      cities: normalizedCities
+      countries: normalizedCountries
     };
 
     if (postgres) {
@@ -1914,8 +1822,7 @@ export async function updateGlobalReachSettings(req, res) {
     await invalidateCmsCache("BrandCollaboration");
     await logAudit(req.user, "UPDATE_GLOBAL_REACH", "SiteSetting", "globalReach", {
       countriesCount: normalizedCountries.length,
-      locationsCount: normalizedLocations.length,
-      citiesCount: normalizedCities.length
+      locationsCount: normalizedLocations.length
     });
 
     return res.json({

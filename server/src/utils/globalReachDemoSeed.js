@@ -564,8 +564,7 @@ export async function seedGlobalReachDemoData(userId = null) {
         : "left",
       pauseOnHover: existingGlobalReach.pauseOnHover !== false,
       countries: currentCountries.map((c, idx) => ({ ...c, order: idx + 1 })),
-      locations: currentLocations.map((l, idx) => ({ ...l, order: idx + 1 })),
-      cities: Array.isArray(existingGlobalReach.cities) ? existingGlobalReach.cities : []
+      locations: currentLocations.map((l, idx) => ({ ...l, order: idx + 1 }))
     }
   });
 
@@ -712,12 +711,10 @@ export async function clearGlobalReachDemoData(userId = null) {
   const existingGlobalReach = existingSettingsRows?.[0]?.value || null;
   let removedDemoCountries = 0;
   let removedDemoLocations = 0;
-  let removedDemoCities = 0;
 
   if (existingGlobalReach && typeof existingGlobalReach === "object") {
     const prevCountries = Array.isArray(existingGlobalReach.countries) ? existingGlobalReach.countries : [];
     const prevLocations = Array.isArray(existingGlobalReach.locations) ? existingGlobalReach.locations : [];
-    const prevCities = Array.isArray(existingGlobalReach.cities) ? existingGlobalReach.cities : [];
 
     const nextCountries = prevCountries
       .filter((c) => !c?.isDemo)
@@ -725,15 +722,11 @@ export async function clearGlobalReachDemoData(userId = null) {
     const nextLocations = prevLocations
       .filter((l) => !l?.isDemo)
       .map((l, idx) => ({ ...l, order: idx + 1 }));
-    const nextCities = prevCities
-      .filter((c) => !c?.isDemo)
-      .map((c, idx) => ({ ...c, order: idx + 1 }));
 
     removedDemoCountries = prevCountries.length - nextCountries.length;
     removedDemoLocations = prevLocations.length - nextLocations.length;
-    removedDemoCities = prevCities.length - nextCities.length;
 
-    if (removedDemoCountries > 0 || removedDemoLocations > 0 || removedDemoCities > 0) {
+    if (removedDemoCountries > 0 || removedDemoLocations > 0) {
       await savePostgresSiteSetting({
         key: "globalReach",
         group: "general",
@@ -742,8 +735,7 @@ export async function clearGlobalReachDemoData(userId = null) {
         value: {
           ...existingGlobalReach,
           countries: nextCountries,
-          locations: nextLocations,
-          cities: nextCities
+          locations: nextLocations
         }
       });
     }
@@ -754,7 +746,6 @@ export async function clearGlobalReachDemoData(userId = null) {
   return {
     deletedCollaborations: deletedRows.length,
     removedDemoCountries,
-    removedDemoLocations,
-    removedDemoCities
+    removedDemoLocations
   };
 }

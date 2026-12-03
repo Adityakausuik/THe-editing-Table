@@ -31,7 +31,6 @@ export default function CollaborationsCMS() {
   const [activeTab, setActiveTab] = useState("projects"); // "global-reach" | "projects"
   const [items, setItems] = useState([]);
   const [globalCountries, setGlobalCountries] = useState([]);
-  const [globalCities, setGlobalCities] = useState([]);
   const [hubLocations, setHubLocations] = useState(GLOBAL_LOCATIONS);
   const [globalReachReload, setGlobalReachReload] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -64,9 +63,6 @@ export default function CollaborationsCMS() {
     country: "",
     countryCode: "",
     city: "",
-    address: "",
-    cityLatitude: "",
-    cityLongitude: "",
     latitude: "",
     longitude: "",
     rating: "",
@@ -74,7 +70,6 @@ export default function CollaborationsCMS() {
     displayOrder: "1",
     testimonial: "",
     description: "",
-    fullDescription: "",
     active: true,
     isDemo: false
   });
@@ -107,9 +102,6 @@ export default function CollaborationsCMS() {
         if (Array.isArray(reachRes.value.data.countries)) {
           setGlobalCountries(reachRes.value.data.countries);
         }
-        if (Array.isArray(reachRes.value.data.cities)) {
-          setGlobalCities(reachRes.value.data.cities);
-        }
       }
 
       if (collabRes.status === "fulfilled") {
@@ -128,38 +120,6 @@ export default function CollaborationsCMS() {
   useEffect(() => {
     fetchCollaborations();
   }, [fetchCollaborations]);
-
-  const countryCityOptions = useMemo(() => {
-    const activeCode = resolveIsoCode(formData.countryCode, formData.country);
-    const byName = new Map();
-    globalCities.forEach((c) => {
-      const code = resolveIsoCode(c.countryCode || c.code, c.country);
-      if (activeCode && code !== activeCode) return;
-      const name = String(c.name || c.city || "").trim();
-      if (!name) return;
-      byName.set(name.toLowerCase(), {
-        name,
-        countryCode: code,
-        country: c.country || "",
-        lat: c.lat,
-        lon: c.lon
-      });
-    });
-    items.forEach((it) => {
-      const code = resolveIsoCode(it.countryCode, it.country);
-      if (activeCode && code !== activeCode) return;
-      const name = String(it.city || "").trim();
-      if (!name || byName.has(name.toLowerCase())) return;
-      byName.set(name.toLowerCase(), {
-        name,
-        countryCode: code,
-        country: it.country || "",
-        lat: it.cityLatitude ?? it.latitude ?? null,
-        lon: it.cityLongitude ?? it.longitude ?? null
-      });
-    });
-    return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [formData.countryCode, formData.country, globalCities, items]);
 
   const selectableCountries = useMemo(() => {
     const byCode = new Map();
@@ -194,9 +154,6 @@ export default function CollaborationsCMS() {
         country: item.country || "",
         countryCode: resolvedCode,
         city: item.city || "",
-        address: item.address || "",
-        cityLatitude: item.cityLatitude ?? "",
-        cityLongitude: item.cityLongitude ?? "",
         latitude: item.latitude ?? item.lat ?? "",
         longitude: item.longitude ?? item.lon ?? "",
         rating: item.rating ?? "",
@@ -204,7 +161,6 @@ export default function CollaborationsCMS() {
         displayOrder: String(item.displayOrder ?? item.order ?? 1),
         testimonial: item.testimonial || "",
         description: item.description || item.shortDescription || "",
-        fullDescription: item.fullDescription || "",
         active: item.active !== undefined ? item.active : item.published !== false,
         isDemo: Boolean(item.isDemo)
       });
@@ -224,9 +180,6 @@ export default function CollaborationsCMS() {
         country: prefillCountry?.name || matchedCountry?.name || "",
         countryCode: defaultCode || "",
         city: prefillCountry?.city || matchedHub?.city || "",
-        address: "",
-        cityLatitude: prefillCountry?.lat ?? matchedHub?.lat ?? "",
-        cityLongitude: prefillCountry?.lon ?? matchedHub?.lon ?? "",
         latitude: prefillCountry?.lat ?? matchedHub?.lat ?? "",
         longitude: prefillCountry?.lon ?? matchedHub?.lon ?? "",
         rating: "",
@@ -234,7 +187,6 @@ export default function CollaborationsCMS() {
         displayOrder: String(items.length + 1),
         testimonial: "",
         description: "",
-        fullDescription: "",
         active: true,
         isDemo: false
       });
@@ -267,25 +219,8 @@ export default function CollaborationsCMS() {
       country: hub.country || prev.country,
       countryCode: resolveIsoCode(hub.countryCode, hub.country) || prev.countryCode,
       city: hub.city || prev.city,
-      cityLatitude: hub.lat ?? prev.cityLatitude,
-      cityLongitude: hub.lon ?? prev.cityLongitude,
       latitude: hub.lat ?? prev.latitude,
       longitude: hub.lon ?? prev.longitude
-    }));
-  };
-
-  const handleCityPresetChange = (e) => {
-    const cityName = e.target.value;
-    if (!cityName) return;
-    const match = countryCityOptions.find((c) => c.name === cityName);
-    if (!match) return;
-    setFormData((prev) => ({
-      ...prev,
-      city: match.name,
-      cityLatitude: match.lat ?? prev.cityLatitude,
-      cityLongitude: match.lon ?? prev.cityLongitude,
-      latitude: prev.latitude !== "" ? prev.latitude : (match.lat ?? ""),
-      longitude: prev.longitude !== "" ? prev.longitude : (match.lon ?? "")
     }));
   };
 
@@ -304,22 +239,6 @@ export default function CollaborationsCMS() {
       if (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 5) {
         setModalError("Rating must be a valid number between 0.0 and 5.0.");
         return;
-      }
-    }
-
-    const coordPairs = [
-      ["Latitude", formData.latitude, -90, 90],
-      ["Longitude", formData.longitude, -180, 180],
-      ["City Latitude", formData.cityLatitude, -90, 90],
-      ["City Longitude", formData.cityLongitude, -180, 180]
-    ];
-    for (const [label, raw, min, max] of coordPairs) {
-      if (raw !== "" && raw !== null && raw !== undefined) {
-        const num = Number(raw);
-        if (!Number.isFinite(num) || num < min || num > max) {
-          setModalError(`${label} must be between ${min} and ${max}.`);
-          return;
-        }
       }
     }
 
@@ -346,16 +265,12 @@ export default function CollaborationsCMS() {
         country: (formData.country || "").trim(),
         countryCode: resolvedIso,
         city: (formData.city || "").trim(),
-        address: (formData.address || "").trim(),
-        cityLatitude: formData.cityLatitude === "" || formData.cityLatitude === null ? null : Number(formData.cityLatitude),
-        cityLongitude: formData.cityLongitude === "" || formData.cityLongitude === null ? null : Number(formData.cityLongitude),
         latitude: formData.latitude === "" || formData.latitude === null ? null : Number(formData.latitude),
         longitude: formData.longitude === "" || formData.longitude === null ? null : Number(formData.longitude),
         rating: formData.rating === "" || formData.rating === null ? null : Number(formData.rating),
         collaborationDate: (formData.collaborationDate || "").trim(),
         displayOrder: Number.isFinite(Number(formData.displayOrder)) ? Number(formData.displayOrder) : 1,
         testimonial: (formData.testimonial || "").trim(),
-        fullDescription: (formData.fullDescription || "").trim(),
         isDemo: Boolean(formData.isDemo)
       };
 
@@ -1099,7 +1014,7 @@ export default function CollaborationsCMS() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        Company / Pin Latitude (-90 to 90)
+                        Latitude (-90 to 90)
                       </label>
                       <input
                         type="number"
@@ -1112,7 +1027,7 @@ export default function CollaborationsCMS() {
                     </div>
                     <div>
                       <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        Company / Pin Longitude (-180 to 180)
+                        Longitude (-180 to 180)
                       </label>
                       <input
                         type="number"
@@ -1124,83 +1039,6 @@ export default function CollaborationsCMS() {
                       />
                     </div>
                   </div>
-
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        Studio / Office Address (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.address}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))}
-                        placeholder="Verified studio street / district (leave empty if unconfirmed)"
-                        className="field-luxury text-xs py-2"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        Existing City Preset
-                      </label>
-                      <select
-                        onChange={handleCityPresetChange}
-                        value=""
-                        disabled={countryCityOptions.length === 0}
-                        className="field-luxury text-xs py-2 bg-white disabled:opacity-50"
-                      >
-                        <option value="">
-                          {countryCityOptions.length > 0 ? "Select saved city..." : "No saved cities"}
-                        </option>
-                        {countryCityOptions.map((c) => (
-                          <option key={c.name} value={c.name}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        City Hub Latitude (Optional)
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        value={formData.cityLatitude}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, cityLatitude: e.target.value }))}
-                        placeholder="City center latitude"
-                        className="field-luxury text-xs py-2 font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                        City Hub Longitude (Optional)
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        value={formData.cityLongitude}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, cityLongitude: e.target.value }))}
-                        placeholder="City center longitude"
-                        className="field-luxury text-xs py-2 font-mono"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-sage-muted mb-1 uppercase tracking-wider">
-                    Project Summary / Collaboration Details (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.description}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
-                    placeholder="Scope of editing, grading, or post-production deliverables..."
-                    className="field-luxury text-xs"
-                  />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
