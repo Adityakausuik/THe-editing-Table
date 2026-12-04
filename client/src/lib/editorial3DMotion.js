@@ -105,8 +105,7 @@ export function buildInitialHorizontalRow(sizes, tier, options = {}) {
 }
 
 /**
- * Parametric 3D cylindrical/helical orbital curve shared by The Creators (master)
- * and Interactive Comparison (independent timeline, optional foreground comparison hero).
+ * Parametric 3D cylindrical/helical orbital curve used by The Creators editorial showcase.
  */
 export function computeEditorialOrbitSamples({
   idx,
@@ -117,7 +116,6 @@ export function computeEditorialOrbitSamples({
   orbitStart = 0.13,
   orbitEnd = 0.85,
   focalIdx = totalFrames - 1,
-  heroInteractiveIdx = null,
   cfgOverrides = null
 }) {
   const orbitSpan = Math.max(0.01, orbitEnd - orbitStart);
@@ -129,7 +127,6 @@ export function computeEditorialOrbitSamples({
       : { rx: 410, rz: 215, yWave: 54, maxYRot: 42, backScale: 0.50, frontScale: 1.18 };
 
   const cfg = cfgOverrides ? { ...defaultCfg, ...cfgOverrides } : defaultCfg;
-  const isHeroInteractive = heroInteractiveIdx !== null && idx === heroInteractiveIdx;
 
   const xs = [];
   const ys = [];
@@ -142,45 +139,6 @@ export function computeEditorialOrbitSamples({
   const zIndexes = [];
 
   for (const p of EDITORIAL_PROGRESS_STOPS) {
-    if (isHeroInteractive) {
-      // Interactive Comparison centerpiece stays squarely flat for crisp drag/touch use
-      // while swelling, lifting in Z depth, and subtly breathing with scroll progress.
-      const enterMix = smoothstep(0.0, orbitStart, p);
-      const peakMix = smoothstep(orbitStart, 0.52, p);
-      const finaleMix = smoothstep(orbitEnd, 0.94, p);
-      const settleMix = smoothstep(0.92, 1.0, p);
-
-      const floatX = shouldReduceMotion
-        ? 0
-        : Math.sin(p * Math.PI * 2) * (tier === "mobile" ? 4 : 12) * (1 - finaleMix);
-      const x = lerp(initPos.x, floatX, enterMix);
-      const targetY = tier === "mobile" ? 10 : -4;
-      const floatY = shouldReduceMotion ? 0 : Math.cos(p * Math.PI * 2) * 5 * (1 - finaleMix);
-      const y = lerp(initPos.y, targetY + floatY, enterMix);
-      const z = shouldReduceMotion
-        ? 0
-        : lerp(70, lerp(135, lerp(195, 130, settleMix), finaleMix), Math.max(enterMix, peakMix));
-
-      const restScale = initPos.scale;
-      const midScale = tier === "mobile" ? 0.94 : tier === "tablet" ? 1.02 : 1.08;
-      const finaleScale = lerp(midScale * 1.05, midScale * 0.94, settleMix);
-      let scale = lerp(restScale, midScale, enterMix);
-      if (p > orbitEnd) {
-        scale = lerp(scale, finaleScale, finaleMix);
-      }
-
-      xs.push(Number(x.toFixed(1)));
-      ys.push(Number(y.toFixed(1)));
-      zs.push(Number(z.toFixed(1)));
-      scales.push(Number(scale.toFixed(3)));
-      rotateYs.push(0);
-      rotateXs.push(0);
-      rotateZs.push(0);
-      opacities.push(1);
-      zIndexes.push(65);
-      continue;
-    }
-
     const orbitProgress = clamp01((p - orbitStart) / orbitSpan);
     const focusCard = orbitProgress * (totalFrames - 1);
     const theta = ((idx - focusCard) * 2 * Math.PI) / totalFrames;
@@ -189,28 +147,15 @@ export function computeEditorialOrbitSamples({
     const depthNorm = (c + 1) / 2;
     const frontness = Math.pow(depthNorm, 1.85);
 
-    const hasHeroCenterpiece = heroInteractiveIdx !== null;
     let ox = s * cfg.rx;
-    let oz = shouldReduceMotion
-      ? 0
-      : hasHeroCenterpiece
-      ? lerp(-cfg.rz, cfg.rz * 0.18, depthNorm)
-      : c * cfg.rz;
-    let oy =
-      (hasHeroCenterpiece ? (tier === "mobile" ? 6 : -8) : -10) +
-      (1 - frontness) * (cfg.yWave * Math.sin(theta + idx * 1.1) - 10 * c);
-    let oScale = lerp(
-      cfg.backScale,
-      hasHeroCenterpiece ? cfg.frontScale * 0.86 : cfg.frontScale,
-      Math.pow(depthNorm, 1.45)
-    );
+    let oz = shouldReduceMotion ? 0 : c * cfg.rz;
+    let oy = -10 + (1 - frontness) * (cfg.yWave * Math.sin(theta + idx * 1.1) - 10 * c);
+    let oScale = lerp(cfg.backScale, cfg.frontScale, Math.pow(depthNorm, 1.45));
     let oRotY = shouldReduceMotion ? 0 : -s * cfg.maxYRot;
     let oRotX = shouldReduceMotion ? 0 : (1 - frontness) * Math.cos(theta + idx * 0.7) * 9;
     let oRotZ = shouldReduceMotion ? 0 : (1 - frontness) * s * 4.5;
-    let oOpacity = lerp(0.36, hasHeroCenterpiece ? 0.94 : 1.0, Math.pow(depthNorm, 0.85));
-    let oZ = hasHeroCenterpiece
-      ? Math.round(8 + 44 * depthNorm)
-      : Math.round(12 + 48 * depthNorm);
+    let oOpacity = lerp(0.36, 1.0, Math.pow(depthNorm, 0.85));
+    let oZ = Math.round(12 + 48 * depthNorm);
 
     const enterMix = smoothstep(0.0, orbitStart, p);
     let x = lerp(initPos.x, ox, enterMix);
@@ -227,7 +172,7 @@ export function computeEditorialOrbitSamples({
       const finaleMix = smoothstep(orbitEnd, 0.93, p);
       const settleMix = smoothstep(0.92, 1.0, p);
 
-      if (!hasHeroCenterpiece && idx === focalIdx) {
+      if (idx === focalIdx) {
         x = lerp(x, 0, finaleMix);
         y = lerp(y, -10, finaleMix);
         z = lerp(z, 190 * (1 - 0.55 * settleMix), finaleMix);
