@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
@@ -6,24 +6,13 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SlidersHorizontal, X } from "lucide-react";
 import Container from "../ui/Container.jsx";
 import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
-import { mediaUrl } from "../../lib/api.js";
-import { useCmsCollection } from "../../lib/useCmsCollection.js";
 
-// Existing studio assets strictly partitioned across the 5 independent scenes (zero overlap)
+// Existing studio fallback assets for the 5 independent scenes (zero overlap)
 import hero01MeadowPhoto from "../../assets/hero-collage/hero-01-couple-meadow.webp";
 import hero02JuttiPhoto from "../../assets/hero-collage/hero-02-jutti-smile.webp";
-import hero03BridesmaidsPhoto from "../../assets/hero-collage/hero-03-bridesmaids-candid.webp";
 import hero04GoldPhoto from "../../assets/hero-collage/hero-04-gold-celebration.webp";
-import hero05ShoesPhoto from "../../assets/hero-collage/hero-05-shoes-cream.webp";
-import hero06MistPhoto from "../../assets/hero-collage/hero-06-mist-silhouette.webp";
-import heroVideoPoster from "../../assets/hero-video-poster.jpg";
-import veilStudyPhoto from "../../assets/global-showcase/photo-1-veil.jpg";
-import bridalPartyPhoto from "../../assets/global-showcase/photo-2-bridal-party.jpg";
-import ceremonyRingPhoto from "../../assets/global-showcase/photo-3-ceremony.jpg";
-import royalArchDetailPhoto from "../../assets/global-showcase/photo-4-royal-arch.jpg";
 import royalCeremonyPhoto from "../../assets/colour-showcase/colour-grade-royal-ceremony.jpg";
 import champagnePeachPhoto from "../../assets/colour-showcase/colour-grade-champagne-peach.jpg";
-import royalColorGradePhoto from "../../assets/editorial-3d/09-royal-color-grade.webp";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -31,8 +20,7 @@ if (typeof window !== "undefined") {
 
 /**
  * Five independent Color Science & Signature Grading photography scenes.
- * Every scene maintains unique main photography, aligned RAW vs GRADED comparison
- * calibration profiles, and unique supporting thumbnails with zero cross-scene reuse.
+ * Every scene maintains unique main photography and aligned RAW vs GRADED comparison profiles.
  */
 const BASE_COLOUR_SCENES = [
   {
@@ -43,31 +31,10 @@ const BASE_COLOUR_SCENES = [
       "Natural tones, rich skin detail, and our signature warm grade preserving fine bridal jewellery and luminous handwoven silk.",
     mainImage: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
     mainFallback: hero04GoldPhoto,
-    thumbnail: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85",
-    thumbnailFallback: hero04GoldPhoto,
     cardObjectPos: "object-[50%_20%]",
     sliderObjectPos: "object-[50%_28%]",
-    thumbObjectPos: "object-[50%_22%]",
     rawFilter: "saturate(0.18) contrast(0.86) brightness(0.96)",
     gradedFilter: "saturate(1.12) contrast(1.05) brightness(1.02)",
-    rawNote: "Flat Log C camera negative",
-    gradedNote: "Kodak 2383 Warm Bridal LUT",
-    supportingImages: [
-      {
-        id: "bride-supp-1",
-        src: hero04GoldPhoto,
-        fallbackSrc: hero04GoldPhoto,
-        title: "Golden Zari Silk Speculars",
-        note: "Warm tungsten highlight control across gold embroidery"
-      },
-      {
-        id: "bride-supp-2",
-        src: hero03BridesmaidsPhoto,
-        fallbackSrc: hero03BridesmaidsPhoto,
-        title: "Crimson Silk Separation",
-        note: "Preserved facial tones beside deep magenta & vermilion drapes"
-      }
-    ],
     palette: ["#C82332", "#C69850", "#DFB195", "#261E1B"]
   },
   {
@@ -78,31 +45,10 @@ const BASE_COLOUR_SCENES = [
       "Filmic dual-subject exposure balancing delicate ivory lacework against meadow greens and soft coastal twilight depth.",
     mainImage: hero01MeadowPhoto,
     mainFallback: hero01MeadowPhoto,
-    thumbnail: heroVideoPoster,
-    thumbnailFallback: heroVideoPoster,
     cardObjectPos: "object-[50%_26%]",
     sliderObjectPos: "object-[50%_30%]",
-    thumbObjectPos: "object-[50%_24%]",
     rawFilter: "saturate(0.24) contrast(0.84) brightness(0.95)",
     gradedFilter: "saturate(1.08) contrast(1.04) brightness(1.02)",
-    rawNote: "Neutral S-Log3 daytime capture",
-    gradedNote: "Airy Editorial Romance Curve",
-    supportingImages: [
-      {
-        id: "couple-supp-1",
-        src: veilStudyPhoto,
-        fallbackSrc: veilStudyPhoto,
-        title: "Veil Halation & Mist",
-        note: "Smooth highlight roll-off through translucent bridal veil"
-      },
-      {
-        id: "couple-supp-2",
-        src: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85",
-        fallbackSrc: hero06MistPhoto,
-        title: "Outdoor Confetti Vows",
-        note: "Balanced deep navy suiting and crisp floral whites"
-      }
-    ],
     palette: ["#7E8B63", "#EAE7E0", "#A88F59", "#3B4A38"]
   },
   {
@@ -113,31 +59,10 @@ const BASE_COLOUR_SCENES = [
       "Multi-palette ceremonial grading separating bridal scarlet, pistachio silk, and warm sandstone under ambient mandap light.",
     mainImage: royalCeremonyPhoto,
     mainFallback: royalCeremonyPhoto,
-    thumbnail: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=85",
-    thumbnailFallback: ceremonyRingPhoto,
     cardObjectPos: "object-[50%_42%]",
     sliderObjectPos: "object-[50%_44%]",
-    thumbObjectPos: "object-[50%_30%]",
     rawFilter: "saturate(0.22) contrast(0.85) brightness(0.94)",
     gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.01)",
-    rawNote: "Uncalibrated indoor raw exposure",
-    gradedNote: "Regal Heritage Chromatic Pass",
-    supportingImages: [
-      {
-        id: "ceremony-supp-1",
-        src: ceremonyRingPhoto,
-        fallbackSrc: ceremonyRingPhoto,
-        title: "Sacred Ritual Exchange",
-        note: "True skin warmth across multi-generational family portraits"
-      },
-      {
-        id: "ceremony-supp-2",
-        src: royalArchDetailPhoto,
-        fallbackSrc: royalArchDetailPhoto,
-        title: "Rose Petal Brass Thali",
-        note: "Rich contrast in floral centerpieces and gold zardozi hems"
-      }
-    ],
     palette: ["#B22222", "#8FA876", "#C59B73", "#E4C582"]
   },
   {
@@ -148,32 +73,10 @@ const BASE_COLOUR_SCENES = [
       "Precision micro-contrast shaping for brushed yellow gold, heirloom Kundan craft, silk embroidery, and fine textures.",
     mainImage: "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85",
     mainFallback: hero02JuttiPhoto,
-    thumbnail: hero02JuttiPhoto,
-    thumbnailFallback: hero02JuttiPhoto,
     cardObjectPos: "object-center",
     sliderObjectPos: "object-center",
-    thumbObjectPos: "object-[50%_18%]",
     rawFilter: "saturate(0.20) contrast(0.86) brightness(0.96)",
     gradedFilter: "saturate(1.12) contrast(1.06) brightness(1.02)",
-    rawNote: "Low-contrast macro raw capture",
-    gradedNote: "Metallic Luster & Texture Finish",
-    supportingImages: [
-      {
-        id: "jewellery-supp-1",
-        src: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85",
-        fallbackSrc: hero05ShoesPhoto,
-        title: "Diamond Ring & Lace Sleeve",
-        note: "Crisp white lace detail beside sunlit botanical foliage"
-      },
-      {
-        id: "jewellery-supp-2",
-        src: hero05ShoesPhoto,
-        fallbackSrc: hero05ShoesPhoto,
-        objectPos: "object-[50%_68%]",
-        title: "Embroidered Heirloom Craft",
-        note: "Warm metallic thread definition without highlight blowout"
-      }
-    ],
     palette: ["#D4AF37", "#E6D9C7", "#7D6A52", "#2D2926"]
   },
   {
@@ -184,31 +87,10 @@ const BASE_COLOUR_SCENES = [
       "Luminous high-key reception grading unifying champagne drapery, blush silk, floral arches, and twilight candlelight.",
     mainImage: champagnePeachPhoto,
     mainFallback: champagnePeachPhoto,
-    thumbnail: royalColorGradePhoto,
-    thumbnailFallback: royalColorGradePhoto,
     cardObjectPos: "object-[50%_20%]",
     sliderObjectPos: "object-[50%_18%]",
-    thumbObjectPos: "object-[50%_22%]",
     rawFilter: "saturate(0.22) contrast(0.85) brightness(0.95)",
     gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.02)",
-    rawNote: "Mixed stage spotlight raw frame",
-    gradedNote: "Champagne Velvet Master Grade",
-    supportingImages: [
-      {
-        id: "reception-supp-1",
-        src: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85",
-        fallbackSrc: bridalPartyPhoto,
-        title: "Poolside Lantern Dusk",
-        note: "Balanced water reflections and festive evening sky tones"
-      },
-      {
-        id: "reception-supp-2",
-        src: bridalPartyPhoto,
-        fallbackSrc: bridalPartyPhoto,
-        title: "Chiffon Stage Luminance",
-        note: "Clean white drapery whites paired with warm peach silk"
-      }
-    ],
     palette: ["#E8BEAC", "#D8D2C6", "#CF7539", "#3D4C3E"]
   }
 ];
@@ -257,58 +139,16 @@ export default function ColourShowcaseSection() {
   const [sliderPos, setSliderPos] = useState(50);
   const [lightboxData, setLightboxData] = useState(null);
 
-  // Pull live CMS portfolio items safely to enrich Couple Portrait supporting frame if present
-  const { items: cmsPortfolio } = useCmsCollection("/api/v1/cms/portfolio", "portfolio");
-
-  const scenes = useMemo(() => {
-    // Only enrich Couple Portrait when CMS offers a distinct non-meadow portfolio image
-    const firstValidCmsPhoto = Array.isArray(cmsPortfolio)
-      ? cmsPortfolio.find((item) => {
-          const url = item && (item.coverImage || item.image);
-          return (
-            url &&
-            !/^https?:\/\/images\.unsplash\.com/.test(url) &&
-            !/an4_4936/i.test(url)
-          );
-        })
-      : null;
-
-    if (!firstValidCmsPhoto) return BASE_COLOUR_SCENES;
-
-    const cmsUrl = mediaUrl(firstValidCmsPhoto.coverImage || firstValidCmsPhoto.image);
-    return BASE_COLOUR_SCENES.map((scene) => {
-      if (scene.id !== "couple-portrait") return scene;
-      return {
-        ...scene,
-        supportingImages: [
-          scene.supportingImages[0],
-          {
-            id: "couple-cms-featured",
-            src: cmsUrl,
-            fallbackSrc: scene.supportingImages[1].fallbackSrc,
-            title: firstValidCmsPhoto.title || "Editorial Couple Study",
-            note: "Live portfolio highlight calibrated for natural skin balance"
-          }
-        ]
-      };
-    });
-  }, [cmsPortfolio]);
-
+  const scenes = BASE_COLOUR_SCENES;
   const activeScene = scenes[activeSceneIndex] || scenes[0];
 
-  // Preload all scene photos and thumbnails on mount so AnimatePresence scene transitions paint without delay
+  // Preload all scene photos on mount so AnimatePresence scene transitions paint without delay
   useEffect(() => {
     if (typeof window === "undefined") return;
     const urls = new Set();
     scenes.forEach((s) => {
       if (s.mainImage) urls.add(s.mainImage);
       if (s.mainFallback) urls.add(s.mainFallback);
-      if (s.thumbnail) urls.add(s.thumbnail);
-      if (s.thumbnailFallback) urls.add(s.thumbnailFallback);
-      s.supportingImages?.forEach((supp) => {
-        if (supp?.src) urls.add(supp.src);
-        if (supp?.fallbackSrc) urls.add(supp.fallbackSrc);
-      });
     });
     urls.forEach((src) => {
       const img = new window.Image();
@@ -428,6 +268,7 @@ export default function ColourShowcaseSection() {
     let targetProgress = 0;
     let currentProgress = 0;
     let isTickerAttached = false;
+    let lastTickMs = 0;
 
     const getExactProgress = () => {
       const el = trackRef.current;
@@ -437,12 +278,15 @@ export default function ColourShowcaseSection() {
       return clamp(-rect.top / travel, 0, 1);
     };
 
-    const tick = (_time, deltaTime) => {
-      const dt = Math.min(0.05, Math.max(0.001, (deltaTime || 16.67) / 1000));
-      const alpha = 1 - Math.exp(-9.0 * dt);
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.25, Math.max(0.001, (now - lastTickMs) / 1000));
+      lastTickMs = now;
+      // Exponential time-constant filter driven by real elapsed frame time so inertia stays silky without stalling on dropped frames
+      const alpha = 1 - Math.exp(-12.5 * dt);
       const diff = targetProgress - currentProgress;
 
-      if (Math.abs(diff) < 0.0003) {
+      if (Math.abs(diff) < 0.0004) {
         currentProgress = targetProgress;
         applyReelProgress(currentProgress, false);
         gsap.ticker.remove(tick);
@@ -456,6 +300,7 @@ export default function ColourShowcaseSection() {
 
     const ensureTicker = () => {
       if (!isTickerAttached && !reduced) {
+        lastTickMs = performance.now();
         isTickerAttached = true;
         gsap.ticker.add(tick);
       }
@@ -711,7 +556,7 @@ export default function ColourShowcaseSection() {
 
                   {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
                   <div
-                    className="relative w-full h-[108px] sm:h-[170px] lg:h-[195px] min-[1400px]:h-[235px] rounded-lg sm:rounded-xl overflow-hidden border border-[#263D2D]/15 bg-[#1D241E] select-none shadow-sm"
+                    className="relative w-full h-[116px] sm:h-[188px] lg:h-[218px] min-[1400px]:h-[255px] rounded-lg sm:rounded-xl overflow-hidden border border-[#263D2D]/15 bg-[#1D241E] select-none shadow-sm"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       isDraggingSliderRef.current = true;
@@ -781,122 +626,17 @@ export default function ColourShowcaseSection() {
                         e.stopPropagation();
                         isDraggingSliderRef.current = true;
                       }}
+                      onPointerUp={endSliderDrag}
+                      onPointerCancel={endSliderDrag}
                       onTouchStart={(e) => {
                         e.stopPropagation();
                         isDraggingSliderRef.current = true;
                       }}
+                      onTouchEnd={endSliderDrag}
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => setSliderPos(Number(e.target.value))}
                       className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 z-20"
                     />
-                  </div>
-
-                  {/* Active Scene Supporting RAW / GRADED & Study Thumbnails ONLY */}
-                  <div className="grid grid-cols-5 gap-1 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSliderPos(84)}
-                      title={activeScene.rawNote}
-                      className="group relative h-8 sm:h-12 rounded-md sm:rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
-                    >
-                      <img
-                        src={activeScene.mainImage}
-                        alt={`${activeScene.title} RAW preview`}
-                        onError={(e) => {
-                          if (activeScene.mainFallback && e.currentTarget.src !== activeScene.mainFallback) {
-                            e.currentTarget.src = activeScene.mainFallback;
-                          }
-                        }}
-                        style={{ filter: activeScene.rawFilter }}
-                        className={`h-full w-full object-cover ${activeScene.sliderObjectPos || "object-[50%_26%]"} group-hover:scale-105 transition-transform duration-300`}
-                      />
-                      <span className="absolute inset-x-0 bottom-0 bg-black/65 px-0.5 py-0.5 text-[6.5px] sm:text-[8px] font-bold uppercase tracking-wider text-white text-center">
-                        RAW
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSliderPos(16)}
-                      title={activeScene.gradedNote}
-                      className="group relative h-8 sm:h-12 rounded-md sm:rounded-lg overflow-hidden border border-[#D9883A]/70 bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
-                    >
-                      <img
-                        src={activeScene.mainImage}
-                        alt={`${activeScene.title} GRADED preview`}
-                        onError={(e) => {
-                          if (activeScene.mainFallback && e.currentTarget.src !== activeScene.mainFallback) {
-                            e.currentTarget.src = activeScene.mainFallback;
-                          }
-                        }}
-                        style={{ filter: activeScene.gradedFilter }}
-                        className={`h-full w-full object-cover ${activeScene.sliderObjectPos || "object-[50%_26%]"} group-hover:scale-105 transition-transform duration-300`}
-                      />
-                      <span className="absolute inset-x-0 bottom-0 bg-[#D9883A]/95 px-0.5 py-0.5 text-[6.5px] sm:text-[8px] font-bold uppercase tracking-wider text-white text-center">
-                        GRADED
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-label={`Inspect ${activeScene.title} study frame`}
-                      onClick={() =>
-                        setLightboxData({
-                          src: activeScene.thumbnail,
-                          fallbackSrc: activeScene.thumbnailFallback,
-                          title: `${activeScene.title} Study`,
-                          subtitle: activeScene.caption,
-                          note: activeScene.gradedNote,
-                          palette: activeScene.palette
-                        })
-                      }
-                      className="group relative h-8 sm:h-12 rounded-md sm:rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C6647]"
-                    >
-                      <img
-                        src={activeScene.thumbnail}
-                        alt={`${activeScene.title} study`}
-                        loading="eager"
-                        decoding="sync"
-                        onError={(e) => {
-                          if (activeScene.thumbnailFallback && e.currentTarget.src !== activeScene.thumbnailFallback) {
-                            e.currentTarget.src = activeScene.thumbnailFallback;
-                          }
-                        }}
-                        className={`h-full w-full object-cover ${activeScene.thumbObjectPos || "object-[50%_24%]"} group-hover:scale-105 transition-transform duration-300`}
-                      />
-                    </button>
-
-                    {activeScene.supportingImages.map((supp) => (
-                      <button
-                        key={supp.id}
-                        type="button"
-                        aria-label={`Inspect ${supp.title}`}
-                        onClick={() =>
-                          setLightboxData({
-                            src: supp.src,
-                            fallbackSrc: supp.fallbackSrc,
-                            title: supp.title,
-                            subtitle: activeScene.title,
-                            note: supp.note,
-                            palette: activeScene.palette
-                          })
-                        }
-                        className="group relative h-8 sm:h-12 rounded-md sm:rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C6647]"
-                      >
-                        <img
-                          src={supp.src}
-                          alt={supp.title}
-                          loading="eager"
-                          decoding="sync"
-                          onError={(e) => {
-                            if (supp.fallbackSrc && e.currentTarget.src !== supp.fallbackSrc) {
-                              e.currentTarget.src = supp.fallbackSrc;
-                            }
-                          }}
-                          className={`h-full w-full object-cover ${supp.objectPos || activeScene.thumbObjectPos || "object-[50%_24%]"} group-hover:scale-105 transition-transform duration-300`}
-                        />
-                      </button>
-                    ))}
                   </div>
                 </motion.div>
               </AnimatePresence>
