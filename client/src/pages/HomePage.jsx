@@ -4,7 +4,6 @@ import ContactSection from "../components/landing/ContactSection.jsx";
 import EditorialShowcase3DSection from "../components/landing/EditorialShowcase3DSection.jsx";
 import GlobalReachSection from "../components/landing/GlobalReachSection.jsx";
 import HeroSection from "../components/landing/HeroSection.jsx";
-import ProcessSection from "../components/landing/ProcessSection.jsx";
 import StatsSection from "../components/landing/StatsSection.jsx";
 import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 
@@ -13,7 +12,6 @@ const HOME_SECTIONS = [
   { key: "global-reach", name: "Global Reach & Collaborations", Component: GlobalReachSection },
   { key: "editorial", name: "Editorial Showcase", Component: EditorialShowcase3DSection },
   { key: "colour", name: "Colour Showcase", Component: ColourShowcaseSection },
-  { key: "process", name: "Process", Component: ProcessSection },
   { key: "stats", name: "Stats", Component: StatsSection },
   { key: "why-us", name: "Why Choose Us", Component: WhyChooseUsSection },
   { key: "contact", name: "Contact", Component: ContactSection }

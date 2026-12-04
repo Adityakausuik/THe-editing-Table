@@ -18,10 +18,6 @@ const SECTION_THEMES = {
     bg: "#FFFFFF",
     glow: "rgba(72, 125, 72, 0.15)"
   },
-  process: {
-    bg: "#F6F8F4",
-    glow: "rgba(72, 125, 72, 0.25)"
-  },
   gallery: {
     bg: "#F2F7F0",
     glow: "rgba(72, 125, 72, 0.20)"
