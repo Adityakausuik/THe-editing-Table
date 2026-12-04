@@ -1,302 +1,321 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+/* global ResizeObserver */
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform
-} from "framer-motion";
-import { X } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ChevronRight, Maximize2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import Container from "../ui/Container.jsx";
 import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
-import {
-  EDITORIAL_CARD_FRAME_CLASS,
-  EDITORIAL_PERSPECTIVE,
-  EDITORIAL_PROGRESS_STOPS,
-  EDITORIAL_SPRING,
-  buildInitialHorizontalRow,
-  computeEditorialOrbitSamples,
-  getResponsiveCardSize
-} from "../../lib/editorial3DMotion.js";
+import { mediaUrl } from "../../lib/api.js";
+import { useCmsCollection } from "../../lib/useCmsCollection.js";
 
-// Existing studio colour-grading & portfolio photography assets (unfiltered natural grades)
-import champagnePeachPhoto from "../../assets/colour-showcase/colour-grade-champagne-peach.jpg";
-import royalCeremonyPhoto from "../../assets/colour-showcase/colour-grade-royal-ceremony.jpg";
-import meadowCouplePhoto from "../../assets/hero-collage/hero-01-couple-meadow.webp";
-import bridesmaidsCandidPhoto from "../../assets/hero-collage/hero-03-bridesmaids-candid.webp";
-import goldCelebrationPhoto from "../../assets/hero-collage/hero-04-gold-celebration.webp";
+// Existing studio assets strictly partitioned across the 5 independent scenes (zero overlap)
+import hero01MeadowPhoto from "../../assets/hero-collage/hero-01-couple-meadow.webp";
+import hero02JuttiPhoto from "../../assets/hero-collage/hero-02-jutti-smile.webp";
+import hero03BridesmaidsPhoto from "../../assets/hero-collage/hero-03-bridesmaids-candid.webp";
+import hero04GoldPhoto from "../../assets/hero-collage/hero-04-gold-celebration.webp";
+import hero05ShoesPhoto from "../../assets/hero-collage/hero-05-shoes-cream.webp";
 import veilStudyPhoto from "../../assets/global-showcase/photo-1-veil.jpg";
 import bridalPartyPhoto from "../../assets/global-showcase/photo-2-bridal-party.jpg";
+import ceremonyRingPhoto from "../../assets/global-showcase/photo-3-ceremony.jpg";
+import royalArchDetailPhoto from "../../assets/global-showcase/photo-4-royal-arch.jpg";
+import royalCeremonyPhoto from "../../assets/colour-showcase/colour-grade-royal-ceremony.jpg";
+import champagnePeachPhoto from "../../assets/colour-showcase/colour-grade-champagne-peach.jpg";
 import royalColorGradePhoto from "../../assets/editorial-3d/09-royal-color-grade.webp";
 
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
 /**
- * Curated 8-frame Signature Colour Grading showcase using the studio's actual
- * colour-graded photographs at their exact natural pixel ratios and true colours.
+ * Five independent Color Science & Signature Grading photography scenes.
+ * Every scene maintains unique main photography, aligned RAW vs GRADED comparison
+ * calibration profiles, unique supporting frames, and distinct editorial metadata.
  */
-const COLOUR_SHOWCASE_FRAMES = [
+const BASE_COLOUR_SCENES = [
   {
-    id: "meadow-pastel",
-    index: "01",
-    src: meadowCouplePhoto,
-    width: 682,
-    height: 1024,
-    title: "Outdoor Pastel & Ivory Balance",
-    subtitle: "Natural Daylight Highlight Roll-Off",
-    alt: "Bride and groom in wildflower meadow with preserved sky and gown highlights",
-    palette: [
-      { name: "Meadow Sage", hex: "#7E8B63" },
-      { name: "Ivory Lace", hex: "#EAE7E0" },
-      { name: "Wheat Ochre", hex: "#A88F59" },
-      { name: "Cloud Mist", hex: "#D6D8DC" }
+    id: "bride-portrait",
+    number: "01",
+    title: "Bride Portrait",
+    shortTitle: "Bride",
+    caption: "Natural skin luminance & silk zari micro-contrast",
+    description:
+      "Natural tones, rich skin detail, and our signature warm filmic grade calibrated to preserve fine bridal jewellery and vibrant handwoven silk without clipping highlights.",
+    mainImage: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    mainFallback: hero04GoldPhoto,
+    thumbnail: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85",
+    thumbnailFallback: hero04GoldPhoto,
+    cardObjectPos: "object-[50%_20%]",
+    sliderObjectPos: "object-[50%_28%]",
+    thumbObjectPos: "object-[50%_22%]",
+    rawFilter: "saturate(0.18) contrast(0.86) brightness(0.96)",
+    gradedFilter: "saturate(1.12) contrast(1.05) brightness(1.02)",
+    rawNote: "Flat Log C camera negative",
+    gradedNote: "Kodak 2383 Warm Bridal LUT",
+    supportingImages: [
+      {
+        id: "bride-supp-1",
+        src: hero04GoldPhoto,
+        fallbackSrc: hero04GoldPhoto,
+        title: "Golden Zari Silk Speculars",
+        note: "Warm tungsten highlight control across gold embroidery"
+      },
+      {
+        id: "bride-supp-2",
+        src: hero03BridesmaidsPhoto,
+        fallbackSrc: hero03BridesmaidsPhoto,
+        title: "Crimson Silk Separation",
+        note: "Preserved facial tones beside deep magenta & vermilion drapes"
+      }
     ],
-    editorialNote:
-      "Balanced open-sky latitude and soft overcast skin luminance while separating delicate ivory beading against muted meadow greens.",
-    colorScience:
-      "Soft highlight roll-off curve preserving fine veil texture in daylight without introducing artificial cyan or magenta sky shifts."
+    palette: ["#C82332", "#C69850", "#DFB195", "#261E1B"]
   },
   {
-    id: "bridesmaids-candid",
-    index: "02",
-    src: bridesmaidsCandidPhoto,
-    width: 682,
-    height: 1024,
-    title: "Crimson & Candlelight Separation",
-    subtitle: "Mixed Tungsten Skin Precision",
-    alt: "Warm indoor bridal ceremony reaction preserving natural skin and gold embroidery",
-    palette: [
-      { name: "Royal Vermilion", hex: "#C82332" },
-      { name: "Champagne Zari", hex: "#D9C39A" },
-      { name: "Warm Amber", hex: "#B7835E" },
-      { name: "Deep Espresso", hex: "#2A1F1D" }
+    id: "couple-portrait",
+    number: "02",
+    title: "Couple Portrait",
+    shortTitle: "Couple",
+    caption: "Atmospheric sky latitude & ivory couture harmony",
+    description:
+      "Filmic dual-subject exposure balancing delicate ivory lace beadwork against soft meadow greens and overcast coastal skies with natural romantic depth.",
+    mainImage: hero01MeadowPhoto,
+    mainFallback: hero01MeadowPhoto,
+    thumbnail: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85",
+    thumbnailFallback: veilStudyPhoto,
+    cardObjectPos: "object-[50%_26%]",
+    sliderObjectPos: "object-[50%_30%]",
+    thumbObjectPos: "object-[50%_24%]",
+    rawFilter: "saturate(0.24) contrast(0.84) brightness(0.95)",
+    gradedFilter: "saturate(1.08) contrast(1.04) brightness(1.02)",
+    rawNote: "Neutral S-Log3 daytime capture",
+    gradedNote: "Airy Editorial Romance Curve",
+    supportingImages: [
+      {
+        id: "couple-supp-1",
+        src: veilStudyPhoto,
+        fallbackSrc: veilStudyPhoto,
+        title: "Veil Halation & Mist",
+        note: "Smooth highlight roll-off through translucent bridal veil"
+      },
+      {
+        id: "couple-supp-2",
+        src: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85",
+        fallbackSrc: veilStudyPhoto,
+        title: "Outdoor Confetti Vows",
+        note: "Balanced deep navy suiting and crisp floral whites"
+      }
     ],
-    editorialNote:
-      "Calibrated complex interior tungsten lighting so saturated bridal crimson and warm complexions remain vibrant yet true to life.",
-    colorScience:
-      "Localized hue-vs-saturation control protecting delicate skin undertones from crimson spill and ambient hall cast."
+    palette: ["#7E8B63", "#EAE7E0", "#A88F59", "#3B4A38"]
   },
   {
-    id: "champagne-peach",
-    index: "03",
-    src: champagnePeachPhoto,
-    width: 682,
-    height: 1024,
-    title: "Heritage Bridal Reception",
-    subtitle: "Soft Pastel Champagne & Pearl Tones",
-    alt: "Heritage Bridal Reception color grading showcase",
-    palette: [
-      { name: "Pastel Peach", hex: "#E8BEAC" },
-      { name: "Silver Pearl", hex: "#D8D2C6" },
-      { name: "Champagne Silk", hex: "#F4EAE2" },
-      { name: "Muted Shadow", hex: "#2C2B29" }
+    id: "wedding-ceremony",
+    number: "03",
+    title: "Wedding Ceremony",
+    shortTitle: "Ceremony",
+    caption: "Regal crimson, sage & sandstone architectural calibration",
+    description:
+      "Multi-palette ceremonial grading separating rich bridal scarlet, pistachio silk, and warm sandstone arches under challenging ambient mandap illumination.",
+    mainImage: royalCeremonyPhoto,
+    mainFallback: royalCeremonyPhoto,
+    thumbnail: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=85",
+    thumbnailFallback: ceremonyRingPhoto,
+    cardObjectPos: "object-[50%_42%]",
+    sliderObjectPos: "object-[50%_44%]",
+    thumbObjectPos: "object-[50%_30%]",
+    rawFilter: "saturate(0.22) contrast(0.85) brightness(0.94)",
+    gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.01)",
+    rawNote: "Uncalibrated indoor raw exposure",
+    gradedNote: "Regal Heritage Chromatic Pass",
+    supportingImages: [
+      {
+        id: "ceremony-supp-1",
+        src: ceremonyRingPhoto,
+        fallbackSrc: ceremonyRingPhoto,
+        title: "Sacred Ritual Exchange",
+        note: "True skin warmth across multi-generational family portraits"
+      },
+      {
+        id: "ceremony-supp-2",
+        src: royalArchDetailPhoto,
+        fallbackSrc: royalArchDetailPhoto,
+        title: "Rose Petal Brass Thali",
+        note: "Rich contrast in floral centerpieces and gold zardozi hems"
+      }
     ],
-    editorialNote:
-      "A delicate, high-key celebration captured with luminous champagne hues. Our color timing unified contrasting blush and peach bridesmaid ensembles against intricate silver bridal zardozi work. By preserving organic highlight roll-off and silky skin tones, the final grade captures the radiant, airy emotion of the celebration.",
-    colorScience:
-      "High-key luxury bridal grading balancing multi-subject pastel silk attire, ambient white drapery highlight recovery, fine silver embroidery sparkle, and authentic luminous skin tones."
+    palette: ["#B22222", "#8FA876", "#C59B73", "#E4C582"]
   },
   {
-    id: "gold-celebration",
-    index: "04",
-    src: goldCelebrationPhoto,
-    width: 682,
-    height: 1024,
-    title: "Burnished Gold & Silk Specular",
-    subtitle: "Metallic Texture & Warm Contrast",
-    alt: "Golden embroidered silk celebration portrait with natural complexion highlights",
-    palette: [
-      { name: "Burnished Gold", hex: "#C69850" },
-      { name: "Teal Satin", hex: "#385869" },
-      { name: "Sandstone Cream", hex: "#E6D9C7" },
-      { name: "Velvet Onyx", hex: "#231D1A" }
+    id: "jewellery-details",
+    number: "04",
+    title: "Jewellery & Details",
+    shortTitle: "Details",
+    caption: "Precious metal specular recovery & fine-art texture",
+    description:
+      "Precision micro-contrast shaping for brushed yellow gold bands, heritage Kundan craftsmanship, hand-stitched juttis, and heirloom Chantilly lace textures.",
+    mainImage: "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85",
+    mainFallback: hero02JuttiPhoto,
+    thumbnail: hero02JuttiPhoto,
+    thumbnailFallback: hero02JuttiPhoto,
+    cardObjectPos: "object-center",
+    sliderObjectPos: "object-center",
+    thumbObjectPos: "object-[50%_24%]",
+    rawFilter: "saturate(0.20) contrast(0.86) brightness(0.96)",
+    gradedFilter: "saturate(1.12) contrast(1.06) brightness(1.02)",
+    rawNote: "Low-contrast macro raw capture",
+    gradedNote: "Metallic Luster & Texture Finish",
+    supportingImages: [
+      {
+        id: "jewellery-supp-1",
+        src: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85",
+        fallbackSrc: hero05ShoesPhoto,
+        title: "Diamond Ring & Lace Sleeve",
+        note: "Crisp white lace detail beside sunlit botanical foliage"
+      },
+      {
+        id: "jewellery-supp-2",
+        src: hero05ShoesPhoto,
+        fallbackSrc: hero05ShoesPhoto,
+        title: "Embroidered Heirloom Craft",
+        note: "Warm metallic thread definition without highlight blowout"
+      }
     ],
-    editorialNote:
-      "Preserved metallic brocade sheen alongside cool slate-blue accents, anchoring natural skin radiance across indoor celebration lights.",
-    colorScience:
-      "Split-tone highlight shaping holding intricate gold weave detail while keeping neutral ivory walls clean."
+    palette: ["#D4AF37", "#E6D9C7", "#7D6A52", "#2D2926"]
   },
   {
-    id: "royal-color-grade",
-    index: "05",
-    src: royalColorGradePhoto,
-    width: 682,
-    height: 1024,
-    title: "Sage, Marigold & Blush Film Curve",
-    subtitle: "Multi-Hue Wardrobe Harmony",
-    alt: "Full-color royal wedding bridal family portrait with sage green and marigold backdrop",
-    palette: [
-      { name: "Pistachio Sage", hex: "#B5BE97" },
-      { name: "Marigold Ochre", hex: "#CF7539" },
-      { name: "Forest Emerald", hex: "#3D4C3E" },
-      { name: "Blush Coral", hex: "#D5897E" }
+    id: "reception-decor",
+    number: "05",
+    title: "Reception & Decor",
+    shortTitle: "Decor",
+    caption: "Champagne silk radiance & evening floral ambiance",
+    description:
+      "Luminous high-key reception grading unifying champagne drapery, blush-peach ensembles, candlelit floral arches, and twilight lantern reflections.",
+    mainImage: champagnePeachPhoto,
+    mainFallback: champagnePeachPhoto,
+    thumbnail: royalColorGradePhoto,
+    thumbnailFallback: royalColorGradePhoto,
+    cardObjectPos: "object-[50%_20%]",
+    sliderObjectPos: "object-[50%_18%]",
+    thumbObjectPos: "object-[50%_22%]",
+    rawFilter: "saturate(0.22) contrast(0.85) brightness(0.95)",
+    gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.02)",
+    rawNote: "Mixed stage spotlight raw frame",
+    gradedNote: "Champagne Velvet Master Grade",
+    supportingImages: [
+      {
+        id: "reception-supp-1",
+        src: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85",
+        fallbackSrc: bridalPartyPhoto,
+        title: "Poolside Lantern Dusk",
+        note: "Balanced water reflections and festive evening sky tones"
+      },
+      {
+        id: "reception-supp-2",
+        src: bridalPartyPhoto,
+        fallbackSrc: bridalPartyPhoto,
+        title: "Chiffon Stage Luminance",
+        note: "Clean white drapery whites paired with warm peach silk"
+      }
     ],
-    editorialNote:
-      "Filmic color calibration letting sage kurta tones, emerald embroidery, blush bridal silk, and vibrant floral arches sit in effortless harmony.",
-    colorScience:
-      "Custom 3D LUT print curve balancing high-chroma background florals so multi-generational skin tones remain balanced and natural."
-  },
-  {
-    id: "bridal-party",
-    index: "06",
-    src: bridalPartyPhoto,
-    width: 682,
-    height: 1024,
-    title: "Silver Zardozi & Peach Silk",
-    subtitle: "High-Key Luminous Editorial Grade",
-    alt: "Candid laughter surrounded by peach bridal silk and white floral stage lighting",
-    palette: [
-      { name: "Peach Silk", hex: "#E2AA91" },
-      { name: "Ice Drapery", hex: "#DDE1EB" },
-      { name: "Sage Floral", hex: "#8FA06D" },
-      { name: "Cocoa Shadow", hex: "#282220" }
-    ],
-    editorialNote:
-      "Refined balance between cool silk stage drapery and warm foreground blush sarees without sacrificing shadow depth.",
-    colorScience:
-      "White-point neutral alignment preserving cool sheen in background chiffon while maintaining rich skin contrast."
-  },
-  {
-    id: "veil-study",
-    index: "07",
-    src: veilStudyPhoto,
-    width: 682,
-    height: 1024,
-    title: "Filmic Halation & Atmospheric Mist",
-    subtitle: "Soft-Focus Depth & Sky Tonal Transition",
-    alt: "Impressionistic couple silhouette through wedding veil against overcast lakeside marsh",
-    palette: [
-      { name: "Dove Sky", hex: "#C8C8C8" },
-      { name: "Golden Marsh", hex: "#CDB38B" },
-      { name: "Moss Reed", hex: "#4D5540" },
-      { name: "Espresso Silhouette", hex: "#2D231C" }
-    ],
-    editorialNote:
-      "Delicate atmospheric contrast curve elevating shallow-depth veil bloom and golden shoreline reflections.",
-    colorScience:
-      "Gentle toe-lift and highlight compression preserving painterly cloud texture and optical halation."
-  },
-  {
-    id: "royal-ceremony",
-    index: "08",
-    src: royalCeremonyPhoto,
-    width: 1024,
-    height: 683,
-    title: "Traditional Royal Ceremony",
-    subtitle: "Regal Warmth & Multi-Tone Archway",
-    alt: "Traditional Royal Ceremony color grading showcase",
-    palette: [
-      { name: "Ceremonial Red", hex: "#B22222" },
-      { name: "Pistachio Sage", hex: "#8FA876" },
-      { name: "Terracotta Arch", hex: "#C59B73" },
-      { name: "Ivory Gold", hex: "#E4C582" }
-    ],
-    editorialNote:
-      "An intricate ceremony under an earthen terracotta archway celebrating generational family traditions. Our color grading engineered distinct chromatic separation between rich bridal crimson, pistachio green, and golden silk, while maintaining authentic warmth across varying complexions in ambient room illumination.",
-    colorScience:
-      "Complex multi-palette calibration balancing contrasting bridal red, pistachio sage, and sandy architectural arches under warm ceremony lighting with cinematic color separation."
+    palette: ["#E8BEAC", "#D8D2C6", "#CF7539", "#3D4C3E"]
   }
 ];
 
-const TOTAL_FRAMES = COLOUR_SHOWCASE_FRAMES.length;
-const ORBIT_START = 0.13;
-const ORBIT_END = 0.85;
-const ORBIT_SPAN = ORBIT_END - ORBIT_START;
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
 
-/**
- * Pure GPU-accelerated MotionValue card mirroring The Creators section 1:1.
- * Displays unmodified authentic color-graded photographs with zero artificial filters.
- */
-function ColourScrollCard3D({
-  frame,
-  idx,
-  size,
-  initPos,
-  tier,
-  motionProgress,
-  shouldReduceMotion,
-  onSelect
-}) {
-  const curves = useMemo(
-    () =>
-      computeEditorialOrbitSamples({
-        idx,
-        totalFrames: TOTAL_FRAMES,
-        initPos,
-        tier,
-        shouldReduceMotion,
-        orbitStart: ORBIT_START,
-        orbitEnd: ORBIT_END,
-        focalIdx: TOTAL_FRAMES - 1
-      }),
-    [idx, initPos, tier, shouldReduceMotion]
-  );
-
-  const x = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.xs);
-  const y = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.ys);
-  const z = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.zs);
-  const scale = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.scales);
-  const rotateY = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateYs);
-  const rotateX = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateXs);
-  const rotateZ = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.rotateZs);
-  const opacity = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.opacities);
-  const zIndex = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.zIndexes);
-
-  return (
-    <motion.div
-      role="button"
-      tabIndex={0}
-      aria-label={`Focus or inspect color grade ${frame.index}: ${frame.title}`}
-      onClick={() => onSelect(idx)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(idx);
-        }
-      }}
-      style={{
-        x,
-        y,
-        z,
-        scale,
-        rotateY,
-        rotateX,
-        rotateZ,
-        opacity,
-        zIndex,
-        width: `${size.width}px`,
-        height: `${size.height}px`,
-        aspectRatio: `${frame.width} / ${frame.height}`,
-        transformStyle: "preserve-3d",
-        backfaceVisibility: "hidden",
-        outline: "1px solid transparent",
-        willChange: "transform, opacity"
-      }}
-      className={`absolute origin-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${EDITORIAL_CARD_FRAME_CLASS}`}
-    >
-      <img
-        src={frame.src}
-        alt={frame.alt}
-        width={frame.width}
-        height={frame.height}
-        loading="eager"
-        decoding="async"
-        draggable={false}
-        className="w-full h-full object-cover object-top"
-      />
-    </motion.div>
-  );
+function getReelGeometry(tier) {
+  if (tier === "mobile") {
+    return {
+      upStep1: 38,
+      upStep2: 60,
+      downStep1: 38,
+      downStep2: 60,
+      xShift: 7,
+      zActive: 70,
+      zDepthStep: 68
+    };
+  }
+  if (tier === "tablet") {
+    return {
+      upStep1: 64,
+      upStep2: 100,
+      downStep1: 64,
+      downStep2: 100,
+      xShift: 11,
+      zActive: 95,
+      zDepthStep: 84
+    };
+  }
+  return {
+    upStep1: 112,
+    upStep2: 168,
+    downStep1: 128,
+    downStep2: 192,
+    xShift: 16,
+    zActive: 115,
+    zDepthStep: 96
+  };
 }
 
 export default function ColourShowcaseSection() {
   const trackRef = useRef(null);
-  const shouldReduceMotion = useReducedMotion();
+  const cardRefs = useRef([]);
+  const glowRefs = useRef([]);
+  const progressRailRef = useRef(null);
+  const activeIndexRef = useRef(0);
+  const scrubProgressRef = useRef(0);
+  const sliderId = useId();
+
   const [viewportTier, setViewportTier] = useState("desktop");
-  const [activeModalIndex, setActiveModalIndex] = useState(null);
+  const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+  const [sliderPos, setSliderPos] = useState(50);
+  const [isDraggingSlider, setIsDraggingSlider] = useState(false);
+  const [lightboxData, setLightboxData] = useState(null);
 
-  const activeModalItem =
-    activeModalIndex !== null ? COLOUR_SHOWCASE_FRAMES[activeModalIndex] : null;
+  // Pull live CMS portfolio items safely to enrich Scene 02 supporting reel if present
+  const { items: cmsPortfolio } = useCmsCollection("/api/v1/cms/portfolio", "portfolio");
 
+  const scenes = useMemo(() => {
+    const firstValidCmsPhoto = Array.isArray(cmsPortfolio)
+      ? cmsPortfolio.find(
+          (item) =>
+            item &&
+            (item.coverImage || item.image) &&
+            !/^https?:\/\/images\.unsplash\.com/.test(item.coverImage || item.image)
+        )
+      : null;
+
+    if (!firstValidCmsPhoto) return BASE_COLOUR_SCENES;
+
+    const cmsUrl = mediaUrl(firstValidCmsPhoto.coverImage || firstValidCmsPhoto.image);
+    return BASE_COLOUR_SCENES.map((scene) => {
+      if (scene.id !== "couple-portrait") return scene;
+      return {
+        ...scene,
+        thumbnail: cmsUrl,
+        supportingImages: [
+          scene.supportingImages[0],
+          {
+            id: "couple-cms-featured",
+            src: cmsUrl,
+            fallbackSrc: scene.supportingImages[1].src,
+            title: firstValidCmsPhoto.title || "Editorial Couple Study",
+            note: "Live portfolio highlight calibrated for natural skin balance"
+          }
+        ]
+      };
+    });
+  }, [cmsPortfolio]);
+
+  const activeScene = scenes[activeSceneIndex] || scenes[0];
+
+  // Reset RAW vs GRADED slider cleanly whenever active scene switches
+  useEffect(() => {
+    setSliderPos(50);
+  }, [activeSceneIndex]);
+
+  // Responsive viewport tier listener (fires state update only when tier flips)
   useEffect(() => {
     const updateTier = () => {
       const w = window.innerWidth;
@@ -308,206 +327,787 @@ export default function ColourShowcaseSection() {
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // Keyboard navigation inside the full-resolution color grade inspection modal
-  useEffect(() => {
-    if (activeModalIndex === null) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setActiveModalIndex(null);
-      } else if (e.key === "ArrowLeft") {
-        setActiveModalIndex((prev) => (prev === 0 ? TOTAL_FRAMES - 1 : prev - 1));
-      } else if (e.key === "ArrowRight") {
-        setActiveModalIndex((prev) => (prev === TOTAL_FRAMES - 1 ? 0 : prev + 1));
+  // Core vertical 3D card reel solver driven purely via GSAP transforms (zero React re-renders per frame)
+  const applyReelProgress = useCallback(
+    (rawProgress, reducedMotion = false) => {
+      const p = clamp(rawProgress, 0, 1);
+      scrubProgressRef.current = p;
+
+      const totalTransitions = scenes.length - 1;
+      const activeFloat = p * totalTransitions;
+      const nextIdx = Math.round(activeFloat);
+
+      if (nextIdx !== activeIndexRef.current && nextIdx >= 0 && nextIdx < scenes.length) {
+        activeIndexRef.current = nextIdx;
+        setActiveSceneIndex(nextIdx);
       }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeModalIndex]);
 
-  // Independent scroll timeline scoped strictly to #colour-grading-showcase
-  const { scrollYProgress } = useScroll({
-    target: trackRef,
-    offset: ["start start", "end end"]
-  });
+      if (progressRailRef.current) {
+        gsap.set(progressRailRef.current, {
+          scaleY: clamp(0.18 + p * 0.82, 0.18, 1),
+          transformOrigin: "top center"
+        });
+      }
 
-  const springProgress = useSpring(scrollYProgress, EDITORIAL_SPRING);
-  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+      const geom = getReelGeometry(viewportTier);
+      const fracBetweenStops = Math.abs(activeFloat - Math.round(activeFloat));
+      const transitionMotionBlur = reducedMotion ? 0 : Math.sin(fracBetweenStops * Math.PI) * 0.9;
 
-  // Parallax drift matching The Creators section
-  const bgWordmarkY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [18, -22]);
-  const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
+      cardRefs.current.forEach((cardEl, i) => {
+        if (!cardEl) return;
+        const glowEl = glowRefs.current[i];
 
-  const cardSizes = useMemo(
-    () =>
-      COLOUR_SHOWCASE_FRAMES.map((frame) =>
-        getResponsiveCardSize(frame.width, frame.height, viewportTier)
-      ),
-    [viewportTier]
+        if (reducedMotion) {
+          const isCurrent = i === nextIdx;
+          const offset = i - nextIdx;
+          gsap.set(cardEl, {
+            x: 0,
+            y: offset * (viewportTier === "mobile" ? 52 : 96),
+            z: isCurrent ? geom.zActive : -60,
+            scale: isCurrent ? 1 : 0.82,
+            rotationX: 0,
+            rotationY: 0,
+            rotationZ: 0,
+            opacity: Math.abs(offset) <= 1 ? (isCurrent ? 1 : 0.65) : 0,
+            zIndex: isCurrent ? 50 : 25 - Math.abs(offset) * 5,
+            filter: isCurrent ? "blur(0px) brightness(1)" : "blur(1.2px) brightness(0.84)"
+          });
+          if (glowEl) gsap.set(glowEl, { opacity: isCurrent ? 1 : 0 });
+          return;
+        }
+
+        const d = i - activeFloat;
+        const absD = Math.abs(d);
+
+        // Compute progressive vertical staircase with receding upper/lower stack depth
+        let y = 0;
+        if (d < 0) {
+          const upMag = absD <= 1 ? absD * geom.upStep1 : geom.upStep1 + (absD - 1) * (geom.upStep2 - geom.upStep1);
+          y = -upMag;
+        } else if (d > 0) {
+          const downMag =
+            absD <= 1 ? absD * geom.downStep1 : geom.downStep1 + (absD - 1) * (geom.downStep2 - geom.downStep1);
+          y = downMag;
+        }
+
+        const x = d * geom.xShift;
+        const z = geom.zActive - absD * geom.zDepthStep;
+        const scale = clamp(1 - absD * 0.145, 0.56, 1.0);
+        const rotationY = 8.5 + (d < 0 ? Math.min(4.5, absD * 3) : Math.min(3.5, absD * 2));
+        const rotationX = d < 0 ? clamp(absD * 6.5, 0, 12) : -clamp(absD * 5.5, 0, 10);
+        const rotationZ = -1.2 + d * 2.1;
+
+        let opacity = 1;
+        if (absD > 0.6) {
+          opacity = clamp(1 - (absD - 0.6) * 0.42, 0, 0.92);
+        }
+        if (absD > 2.35) {
+          opacity = clamp(opacity * (1 - (absD - 2.35) * 1.4), 0, 1);
+        }
+
+        const blurPx = absD < 0.08 ? 0 : clamp(absD * 1.65 + transitionMotionBlur * (1 - Math.min(1, absD)), 0, 4.2);
+        const brightness = clamp(1 - absD * 0.16, 0.62, 1.02);
+        const zIndex = Math.round(60 - absD * 12);
+
+        gsap.set(cardEl, {
+          x: Number(x.toFixed(1)),
+          y: Number(y.toFixed(1)),
+          z: Number(z.toFixed(1)),
+          scale: Number(scale.toFixed(3)),
+          rotationX: Number(rotationX.toFixed(2)),
+          rotationY: Number(rotationY.toFixed(2)),
+          rotationZ: Number(rotationZ.toFixed(2)),
+          opacity: Number(opacity.toFixed(3)),
+          zIndex,
+          filter: `blur(${blurPx.toFixed(2)}px) brightness(${brightness.toFixed(2)})`
+        });
+
+        if (glowEl) {
+          const glowOpacity = clamp(1 - absD * 1.75, 0, 1);
+          gsap.set(glowEl, { opacity: Number(glowOpacity.toFixed(3)) });
+        }
+      });
+    },
+    [scenes.length, viewportTier]
   );
 
-  const initialPositions = useMemo(
-    () => buildInitialHorizontalRow(cardSizes, viewportTier),
-    [cardSizes, viewportTier]
-  );
+  // Scoped GSAP + ScrollTrigger timeline attached strictly to #colour-grading-showcase
+  useEffect(() => {
+    if (typeof window === "undefined" || !trackRef.current) return undefined;
 
-  // Clicking an off-center print scrolls smoothly to focus it in 3D; clicking a centered print opens full inspection
-  const handleSelectFrame = useCallback(
-    (idx) => {
-      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, idx));
-      const targetP = ORBIT_START + (clamped / (TOTAL_FRAMES - 1)) * ORBIT_SPAN;
-      const currentP = scrollYProgress.get();
-      const isClosingFocal = clamped === TOTAL_FRAMES - 1 && currentP >= ORBIT_END - 0.065;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = motionQuery.matches;
 
-      if (Math.abs(currentP - targetP) <= 0.065 || isClosingFocal) {
-        setActiveModalIndex(clamped);
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        applyReelProgress(0, true);
         return;
       }
 
-      const node = trackRef.current;
-      if (!node) return;
-      const trackTop = window.scrollY + node.getBoundingClientRect().top;
-      const travel = Math.max(0, node.offsetHeight - window.innerHeight);
+      const smoothState = { progress: 0 };
+
+      const getExactSectionProgress = () => {
+        const el = trackRef.current;
+        if (!el) return 0;
+        const rect = el.getBoundingClientRect();
+        const travel = Math.max(1, el.offsetHeight - window.innerHeight);
+        return clamp(-rect.top / travel, 0, 1);
+      };
+
+      const tweenToExact = (targetP, immediate = false) => {
+        if (immediate) {
+          gsap.killTweensOf(smoothState);
+          smoothState.progress = targetP;
+          applyReelProgress(targetP, false);
+          return;
+        }
+        gsap.to(smoothState, {
+          progress: targetP,
+          duration: 0.28,
+          ease: "power2.out",
+          overwrite: "auto",
+          onUpdate: () => {
+            applyReelProgress(smoothState.progress, false);
+          }
+        });
+      };
+
+      let lastKnownTop = trackRef.current.offsetTop;
+
+      ScrollTrigger.create({
+        trigger: trackRef.current,
+        start: "top-=80 top",
+        end: "bottom+=80 bottom",
+        onRefresh: () => {
+          lastKnownTop = trackRef.current?.offsetTop ?? lastKnownTop;
+          tweenToExact(getExactSectionProgress(), true);
+        },
+        onUpdate: () => {
+          const curTop = trackRef.current?.offsetTop ?? lastKnownTop;
+          if (Math.abs(curTop - lastKnownTop) > 2) {
+            lastKnownTop = curTop;
+            ScrollTrigger.refresh();
+          }
+          tweenToExact(getExactSectionProgress(), false);
+        },
+        onLeave: () => tweenToExact(1, false),
+        onLeaveBack: () => tweenToExact(0, false)
+      });
+
+      // Immediately hydrate exact frame for initial scroll position
+      ScrollTrigger.refresh();
+      tweenToExact(getExactSectionProgress(), true);
+    }, trackRef);
+
+    // Keep ScrollTrigger bounds synced if async CMS/sections above shift layout
+    let lastObservedTop = trackRef.current.offsetTop;
+    let lastObservedDocH = document.documentElement.scrollHeight;
+    let refreshRaf = 0;
+    const syncLayoutRefresh = () => {
+      cancelAnimationFrame(refreshRaf);
+      refreshRaf = requestAnimationFrame(() => {
+        const nextTop = trackRef.current?.offsetTop ?? 0;
+        const nextDocH = document.documentElement.scrollHeight;
+        if (Math.abs(nextTop - lastObservedTop) > 2 || Math.abs(nextDocH - lastObservedDocH) > 2) {
+          lastObservedTop = nextTop;
+          lastObservedDocH = nextDocH;
+          ScrollTrigger.refresh();
+        }
+      });
+    };
+
+    const rootTarget = document.getElementById("root") || document.body;
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncLayoutRefresh) : null;
+    observer?.observe(rootTarget);
+    observer?.observe(document.body);
+    window.addEventListener("load", syncLayoutRefresh);
+
+    return () => {
+      cancelAnimationFrame(refreshRaf);
+      window.removeEventListener("load", syncLayoutRefresh);
+      observer?.disconnect();
+      ctx.revert();
+    };
+  }, [applyReelProgress]);
+
+  // Lightbox keyboard handlers (Escape + Left/Right browsing within scene assets)
+  useEffect(() => {
+    if (!lightboxData) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setLightboxData(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxData]);
+
+  // Direct right-side scene navigation synchronized smoothly with scroll position
+  const scrollToScene = useCallback(
+    (idx) => {
+      const clamped = clamp(idx, 0, scenes.length - 1);
+      const trackNode = trackRef.current;
+      if (!trackNode) return;
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const targetFraction = clamped / Math.max(1, scenes.length - 1);
+      const trackTop = window.scrollY + trackNode.getBoundingClientRect().top;
+      const travel = Math.max(0, trackNode.offsetHeight - window.innerHeight);
+      const targetY = Math.round(trackTop + targetFraction * travel);
+
+      if (reduced) {
+        applyReelProgress(targetFraction, true);
+      }
+
       window.scrollTo({
-        top: Math.round(trackTop + targetP * travel),
-        behavior: shouldReduceMotion ? "auto" : "smooth"
+        top: targetY,
+        behavior: reduced ? "auto" : "smooth"
       });
     },
-    [scrollYProgress, shouldReduceMotion]
+    [scenes.length, applyReelProgress]
   );
+
+  // Keyboard arrow navigation when user focuses inside comparison slider handle or scene list
+  const handleSliderContainerPointerDown = (e) => {
+    e.stopPropagation();
+    setIsDraggingSlider(true);
+  };
+
+  useEffect(() => {
+    if (!isDraggingSlider) return undefined;
+    const endDrag = () => setIsDraggingSlider(false);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    return () => {
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+    };
+  }, [isDraggingSlider]);
 
   return (
     <section
       ref={trackRef}
       id="colour-grading-showcase"
       data-section="colour-grading"
+      data-active-scene={activeScene.id}
       aria-label="Color Science & Signature Grading"
-      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16 border-t border-sage-border/50"
+      className="relative z-10 h-[355vh] sm:h-[385vh] lg:h-[420vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16 border-t border-sage-border/60"
     >
-      {/* Semantic section heading matching visible monumental backdrop typography */}
-      <h2 className="sr-only">COLOR SCIENCE &amp; SIGNATURE GRADING</h2>
-
-      {/* Pinned sticky viewport stage mirroring The Creators 3D showcase */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
+      {/* Sticky full-viewport editorial stage scoped cleanly inside this section */}
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-[72px] pb-3 sm:pt-20 sm:pb-4 lg:pt-[76px] min-[1400px]:pt-20 min-[1400px]:pb-6">
         <EditorialPaperGrain id="colour-showcase-grain" />
 
-        <Container className="relative flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
-          {/* Isolated z-0 monumental backdrop heading matching The Creators font, treatment & parallax */}
-          <motion.div
-            style={{ x: bgWordmarkX, y: bgWordmarkY }}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-5 sm:bottom-8 flex flex-col items-center justify-end overflow-hidden z-0"
-          >
-            <span className="font-heading text-[1.85rem] sm:text-[3.7rem] md:text-[4.6rem] lg:text-[6.1rem] xl:text-[7.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.88] text-[#1D2B1F]/[0.09] text-center whitespace-nowrap">
-              COLOR SCIENCE &amp;
-            </span>
-            <span className="font-heading text-[1.85rem] sm:text-[3.7rem] md:text-[4.6rem] lg:text-[6.1rem] xl:text-[7.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.88] text-[#1D2B1F]/[0.09] text-center whitespace-nowrap">
-              SIGNATURE GRADING
-            </span>
-          </motion.div>
-
-          {/* True CSS 3D Perspective Stage */}
-          <div
-            className="relative z-10 w-full h-full flex items-center justify-center overflow-visible"
-            style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
-          >
-            {COLOUR_SHOWCASE_FRAMES.map((frame, idx) => (
-              <ColourScrollCard3D
-                key={frame.id}
-                frame={frame}
-                idx={idx}
-                size={cardSizes[idx]}
-                initPos={initialPositions[idx]}
-                tier={viewportTier}
-                motionProgress={motionProgress}
-                shouldReduceMotion={Boolean(shouldReduceMotion)}
-                onSelect={handleSelectFrame}
+        <Container className="relative z-10 max-w-[1260px] w-full my-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-2.5 sm:gap-4 lg:gap-8 min-[1400px]:gap-10">
+            {/* LEFT COLUMN: Vertical 3D Layered Photography Reel */}
+            <div className="lg:col-span-6 relative flex items-center justify-center order-1">
+              {/* Warm ambient backdrop aura subtly echoing the active scene glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute w-[260px] sm:w-[360px] lg:w-[410px] min-[1400px]:w-[440px] h-[220px] sm:h-[310px] lg:h-[340px] min-[1400px]:h-[380px] rounded-full bg-[radial-gradient(circle,rgba(226,152,68,0.16)_0%,rgba(226,152,68,0)_72%)] blur-2xl"
               />
-            ))}
+
+              <div
+                className="relative w-full h-[228px] sm:h-[316px] lg:h-[430px] min-[1400px]:h-[530px] flex items-center justify-center overflow-visible"
+                style={{ perspective: "1350px", transformStyle: "preserve-3d" }}
+              >
+                {scenes.map((scene, idx) => {
+                  const isActive = idx === activeSceneIndex;
+                  return (
+                    <div
+                      key={scene.id}
+                      ref={(el) => {
+                        cardRefs.current[idx] = el;
+                      }}
+                      data-colour-reel-card={scene.id}
+                      data-active={isActive ? "true" : "false"}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View scene ${scene.number}: ${scene.title}`}
+                      onClick={() => scrollToScene(idx)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          scrollToScene(idx);
+                        }
+                      }}
+                      style={{
+                        transformStyle: "preserve-3d",
+                        backfaceVisibility: "hidden",
+                        willChange: "transform, opacity, filter"
+                      }}
+                      className="absolute origin-center w-[216px] sm:w-[310px] lg:w-[375px] min-[1400px]:w-[445px] aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-[#1D241E] shadow-[0_24px_54px_-12px_rgba(24,34,20,0.42)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
+                    >
+                      <img
+                        src={scene.mainImage}
+                        alt={`${scene.title} — ${scene.caption}`}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        onError={(e) => {
+                          if (scene.mainFallback && e.currentTarget.src !== scene.mainFallback) {
+                            e.currentTarget.src = scene.mainFallback;
+                          }
+                        }}
+                        className={`w-full h-full object-cover ${scene.cardObjectPos || "object-[50%_24%]"}`}
+                      />
+
+                      {/* Warm cinematic glowing perimeter edge active on foreground frame */}
+                      <div
+                        ref={(el) => {
+                          glowRefs.current[idx] = el;
+                        }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl"
+                        style={{
+                          boxShadow:
+                            "inset 0 0 0 2px rgba(242, 179, 102, 0.92), inset 0 0 22px rgba(229, 146, 56, 0.35), 0 0 28px rgba(229, 146, 56, 0.45)"
+                        }}
+                      />
+
+                      {/* Subtle top-left scene pill & high-res inspect action on active frame */}
+                      <div
+                        className={`absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between transition-opacity duration-300 ${
+                          isActive ? "opacity-100" : "opacity-0 pointer-events-none"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#162118]/80 backdrop-blur-md border border-[#F2B366]/45 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-white shadow-sm">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#F2B366]" />
+                          {scene.number} · {scene.title}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Expand ${scene.title} photograph`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLightboxData({
+                              src: scene.mainImage,
+                              fallbackSrc: scene.mainFallback,
+                              title: scene.title,
+                              subtitle: `${scene.number} · ${scene.caption}`,
+                              note: scene.description,
+                              palette: scene.palette
+                            });
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#162118]/75 backdrop-blur-md border border-white/25 text-white hover:bg-[#162118] transition-colors"
+                        >
+                          <Maximize2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN: Synchronized Scene Details, RAW/GRADED Slider & Timeline */}
+            <div className="lg:col-span-6 order-2 relative z-20 flex flex-col gap-2 min-[1400px]:gap-3.5 min-w-0 mt-1 sm:mt-2 lg:mt-0">
+              {/* Section Heading & Subtitle matching design reference & brand typography */}
+              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-sage-border/70 pb-1.5 min-[1400px]:pb-2.5">
+                <div>
+                  <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.22em] text-[#78866A] mb-0.5">
+                    CINEMATIC COLOUR, CONSISTENT STORYTELLING.
+                  </p>
+                  <h2 className="font-heading text-lg sm:text-2xl lg:text-[1.68rem] min-[1400px]:text-[2.15rem] font-normal leading-[1.06] tracking-tight text-[#263D2D] uppercase">
+                    COLOR SCIENCE &amp;
+                    <span className="italic font-normal text-[#3C6647] block">
+                      SIGNATURE GRADING
+                    </span>
+                  </h2>
+                </div>
+
+                {/* Live Scroll / Scene Progress Pill */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#D9883A]/35 bg-white/80 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold text-[#263D2D] shadow-2xs">
+                    <Sparkles className="h-3 w-3 text-[#D9883A]" />
+                    <span data-testid="colour-active-counter">
+                      {activeScene.number} / 0{scenes.length}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Mobile Compact Horizontal Scene Navigation Bar (< lg) showing all 5 scenes cleanly */}
+              <div className="grid lg:hidden grid-cols-5 gap-1 sm:gap-1.5 py-0.5">
+                {scenes.map((scene, idx) => {
+                  const isCurrent = idx === activeSceneIndex;
+                  return (
+                    <button
+                      key={scene.id}
+                      type="button"
+                      data-scene-nav={scene.id}
+                      aria-current={isCurrent ? "step" : undefined}
+                      onClick={() => scrollToScene(idx)}
+                      className={`inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg sm:rounded-full px-1 sm:px-2.5 py-1 text-[9px] sm:text-[10px] font-semibold transition-all duration-200 border min-w-0 ${
+                        isCurrent
+                          ? "bg-[#263D2D] text-white border-[#D9883A] shadow-sm"
+                          : "bg-white/80 text-[#343A35] border-sage-border hover:border-[#263D2D]/40"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex items-center justify-center w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full text-[8px] sm:text-[9px] font-bold shrink-0 ${
+                          isCurrent ? "bg-[#D9883A] text-white" : "bg-[#E9EFE5] text-[#263D2D]"
+                        }`}
+                      >
+                        {scene.number}
+                      </span>
+                      <span className="truncate max-w-full">{scene.shortTitle}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Main Right-Side Editorial Timeline + Synchronized Active Scene Panel */}
+              <div className="relative pl-0 lg:pl-7">
+                {/* Vertical Progress Rail (desktop timeline) */}
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:block absolute left-2.5 top-3 bottom-3 w-[2px] bg-[#263D2D]/12 rounded-full overflow-hidden"
+                >
+                  <div
+                    ref={progressRailRef}
+                    className="w-full h-full bg-gradient-to-b from-[#D9883A] via-[#E5A35A] to-[#3C6647]"
+                    style={{ transformOrigin: "top center", transform: "scaleY(0.18)" }}
+                  />
+                </div>
+
+                {/* Desktop 5-Scene Interactive Timeline List; Mobile displays active panel directly above thumbnails */}
+                <div className="space-y-1 min-[1400px]:space-y-2">
+                  {scenes.map((scene, idx) => {
+                    const isCurrent = idx === activeSceneIndex;
+                    const isVisited = idx < activeSceneIndex;
+
+                    return (
+                      <div key={scene.id} className={isCurrent ? "block" : "hidden lg:block"}>
+                        {/* Scene Header Row / Timeline Step Trigger */}
+                        <div className="relative flex items-center">
+                          {/* Timeline Circle Badge aligned with vertical rail on desktop */}
+                          <button
+                            type="button"
+                            data-scene-trigger={scene.id}
+                            aria-expanded={isCurrent}
+                            onClick={() => scrollToScene(idx)}
+                            className={`w-full group flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-1 min-[1400px]:py-1.5 sm:px-3 transition-all duration-300 text-left ${
+                              isCurrent
+                                ? "bg-white/95 border border-[#D9883A]/45 shadow-[0_8px_24px_-6px_rgba(38,61,45,0.12)]"
+                                : "bg-white/50 hover:bg-white/85 border border-sage-border/70"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`inline-flex h-6 w-6 min-[1400px]:h-7 min-[1400px]:w-7 shrink-0 items-center justify-center rounded-full text-[10px] min-[1400px]:text-[11px] font-bold transition-all duration-300 ${
+                                  isCurrent
+                                    ? "bg-[#D9883A] text-white ring-4 ring-[#D9883A]/20"
+                                    : isVisited
+                                    ? "bg-[#3C6647] text-white"
+                                    : "bg-[#EFECE3] text-[#263D2D] border border-[#263D2D]/15"
+                                }`}
+                              >
+                                {scene.number}
+                              </span>
+                              <div className="min-w-0">
+                                <span
+                                  className={`block font-heading tracking-tight truncate ${
+                                    isCurrent
+                                      ? "text-sm sm:text-base min-[1400px]:text-lg italic text-[#263D2D]"
+                                      : "text-xs sm:text-sm text-[#343A35] group-hover:text-[#263D2D]"
+                                  }`}
+                                >
+                                  {scene.title}
+                                </span>
+                              </div>
+                            </div>
+
+                            {!isCurrent ? (
+                              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-sage-border text-[#263D2D]/70 group-hover:bg-[#263D2D] group-hover:text-white transition-colors">
+                                <ChevronRight className="h-3 w-3" />
+                              </span>
+                            ) : (
+                              <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider text-[#D9883A] shrink-0">
+                                Active Grade
+                              </span>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Active Scene Expanded Body: Caption, Interactive RAW/GRADED Slider, & Unique Thumbnails */}
+                        {isCurrent && (
+                          <div
+                            key={`panel-${scene.id}`}
+                            data-testid={`scene-panel-${scene.id}`}
+                            className="mt-1.5 min-[1400px]:mt-2 rounded-2xl bg-white/95 border border-sage-border/80 p-2 sm:p-2.5 min-[1400px]:p-3.5 shadow-sm space-y-1.5 min-[1400px]:space-y-2.5 transition-all duration-300"
+                          >
+                            {/* Short Editorial Description & Caption */}
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#3C6647]">
+                                {scene.caption}
+                              </span>
+                              <p className="text-[11px] min-[1400px]:text-xs text-[#343A35] leading-snug line-clamp-2">
+                                {scene.description}
+                              </p>
+                            </div>
+
+                            {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
+                            <div
+                              className="relative w-full h-[132px] sm:h-[158px] lg:h-[138px] min-[1400px]:h-[186px] rounded-xl overflow-hidden border border-[#263D2D]/15 bg-[#1D241E] select-none shadow-sm"
+                              onPointerDown={handleSliderContainerPointerDown}
+                            >
+                              {/* LEFT LAYER: Original Uncalibrated RAW Look */}
+                              <img
+                                src={scene.mainImage}
+                                alt={`${scene.title} RAW footage before color grading`}
+                                draggable={false}
+                                onError={(e) => {
+                                  if (scene.mainFallback && e.currentTarget.src !== scene.mainFallback) {
+                                    e.currentTarget.src = scene.mainFallback;
+                                  }
+                                }}
+                                style={{ filter: scene.rawFilter }}
+                                className={`h-full w-full object-cover ${scene.sliderObjectPos || "object-[50%_26%]"}`}
+                              />
+
+                              {/* RIGHT LAYER: Matched GRADED Signature Output clipped from sliderPos% to 100% */}
+                              <div
+                                className="absolute inset-0 overflow-hidden pointer-events-none"
+                                style={{ clipPath: `inset(0 0 0 ${sliderPos}%)` }}
+                              >
+                                <img
+                                  src={scene.mainImage}
+                                  alt={`${scene.title} Signature Graded master color output`}
+                                  draggable={false}
+                                  onError={(e) => {
+                                    if (scene.mainFallback && e.currentTarget.src !== scene.mainFallback) {
+                                      e.currentTarget.src = scene.mainFallback;
+                                    }
+                                  }}
+                                  style={{ filter: scene.gradedFilter }}
+                                  className={`h-full w-full object-cover ${scene.sliderObjectPos || "object-[50%_26%]"}`}
+                                />
+                              </div>
+
+                              {/* RAW (Left) & GRADED (Right) corner badges */}
+                              <div className="pointer-events-none absolute top-2 left-2 rounded-full bg-black/65 border border-white/25 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm z-10">
+                                RAW
+                              </div>
+                              <div className="pointer-events-none absolute top-2 right-2 rounded-full bg-[#D9883A]/95 border border-white/40 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm shadow-sm z-10">
+                                GRADED
+                              </div>
+
+                              {/* Draggable Vertical Center Divider Line & Circular Knob */}
+                              <div
+                                className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-[#F2B366] shadow-[0_0_10px_rgba(229,146,56,0.9)] z-10"
+                                style={{ left: `${sliderPos}%` }}
+                              >
+                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#F2B366] bg-white text-[#263D2D] shadow-md">
+                                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                                </div>
+                              </div>
+
+                              {/* Accessible Full-Area Interactive Range Input */}
+                              <input
+                                id={`${sliderId}-${scene.id}`}
+                                data-testid="colour-comparison-slider"
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={sliderPos}
+                                aria-label={`Compare RAW and GRADED for ${scene.title}`}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onTouchStart={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => setSliderPos(Number(e.target.value))}
+                                className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 z-20"
+                              />
+                            </div>
+
+                            {/* Supporting RAW / GRADED Preview Tiles + Scene Supporting Photography */}
+                            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                              {/* Quick-Snap RAW Thumbnail of Active Scene */}
+                              <button
+                                type="button"
+                                onClick={() => setSliderPos(84)}
+                                title={scene.rawNote}
+                                className="group relative h-11 sm:h-12 rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
+                              >
+                                <img
+                                  src={scene.mainImage}
+                                  alt={`${scene.title} RAW thumbnail`}
+                                  onError={(e) => {
+                                    if (scene.mainFallback && e.currentTarget.src !== scene.mainFallback) {
+                                      e.currentTarget.src = scene.mainFallback;
+                                    }
+                                  }}
+                                  style={{ filter: scene.rawFilter }}
+                                  className={`h-full w-full object-cover ${scene.sliderObjectPos || "object-[50%_26%]"} group-hover:scale-105 transition-transform duration-300`}
+                                />
+                                <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white text-center">
+                                  RAW
+                                </span>
+                              </button>
+
+                              {/* Quick-Snap GRADED Thumbnail of Active Scene */}
+                              <button
+                                type="button"
+                                onClick={() => setSliderPos(16)}
+                                title={scene.gradedNote}
+                                className="group relative h-11 sm:h-12 rounded-lg overflow-hidden border border-[#D9883A]/70 bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
+                              >
+                                <img
+                                  src={scene.mainImage}
+                                  alt={`${scene.title} GRADED thumbnail`}
+                                  onError={(e) => {
+                                    if (scene.mainFallback && e.currentTarget.src !== scene.mainFallback) {
+                                      e.currentTarget.src = scene.mainFallback;
+                                    }
+                                  }}
+                                  style={{ filter: scene.gradedFilter }}
+                                  className={`h-full w-full object-cover ${scene.sliderObjectPos || "object-[50%_26%]"} group-hover:scale-105 transition-transform duration-300`}
+                                />
+                                <span className="absolute inset-x-0 bottom-0 bg-[#D9883A]/95 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white text-center">
+                                  GRADED
+                                </span>
+                              </button>
+
+                              {/* Scene Signature Thumbnail Preview */}
+                              <button
+                                type="button"
+                                title={`${scene.title} signature study`}
+                                aria-label={`Inspect ${scene.title} study photograph`}
+                                onClick={() =>
+                                  setLightboxData({
+                                    src: scene.thumbnail,
+                                    fallbackSrc: scene.thumbnailFallback,
+                                    title: `${scene.title} Study`,
+                                    subtitle: `${scene.number} · ${scene.caption}`,
+                                    note: scene.gradedNote,
+                                    palette: scene.palette
+                                  })
+                                }
+                                className="group relative h-11 sm:h-12 rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C6647]"
+                              >
+                                <img
+                                  src={scene.thumbnail}
+                                  alt={`${scene.title} study preview`}
+                                  onError={(e) => {
+                                    if (scene.thumbnailFallback && e.currentTarget.src !== scene.thumbnailFallback) {
+                                      e.currentTarget.src = scene.thumbnailFallback;
+                                    }
+                                  }}
+                                  className={`h-full w-full object-cover ${scene.thumbObjectPos || "object-[50%_24%]"} group-hover:scale-105 transition-transform duration-300`}
+                                />
+                              </button>
+
+                              {/* Scene Supporting Unique Photography Previews */}
+                              {scene.supportingImages.map((supp) => (
+                                <button
+                                  key={supp.id}
+                                  type="button"
+                                  title={`${supp.title} — ${supp.note}`}
+                                  aria-label={`Inspect ${supp.title}`}
+                                  onClick={() =>
+                                    setLightboxData({
+                                      src: supp.src,
+                                      fallbackSrc: supp.fallbackSrc,
+                                      title: supp.title,
+                                      subtitle: `${scene.number} · ${scene.title}`,
+                                      note: supp.note,
+                                      palette: scene.palette
+                                    })
+                                  }
+                                  className="group relative h-11 sm:h-12 rounded-lg overflow-hidden border border-sage-border bg-[#1D241E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3C6647]"
+                                >
+                                  <img
+                                    src={supp.src}
+                                    alt={supp.title}
+                                    onError={(e) => {
+                                      if (supp.fallbackSrc && e.currentTarget.src !== supp.fallbackSrc) {
+                                        e.currentTarget.src = supp.fallbackSrc;
+                                      }
+                                    }}
+                                    className={`h-full w-full object-cover ${scene.thumbObjectPos || "object-[50%_24%]"} group-hover:scale-105 transition-transform duration-300`}
+                                  />
+                                  <span className="sr-only">{supp.title}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         </Container>
       </div>
 
-      {/* Preserved High-Resolution Color Grade Inspection Lightbox Modal */}
+      {/* Portal High-Resolution Supporting / Active Photo Lightbox Modal */}
       {typeof document !== "undefined" &&
+        lightboxData &&
         createPortal(
-          <AnimatePresence>
-            {activeModalItem && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 sm:p-6 backdrop-blur-md"
-                onClick={() => setActiveModalIndex(null)}
-                role="dialog"
-                aria-modal="true"
-                aria-label={`${activeModalItem.title} full color grade`}
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 sm:p-6 backdrop-blur-md"
+            onClick={() => setLightboxData(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${lightboxData.title} full color inspection`}
+          >
+            <div
+              className="relative max-w-3xl w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-white/20 bg-[#162118] text-white shadow-2xl p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxData(null)}
+                aria-label="Close photograph viewer"
+                className="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors cursor-pointer"
               >
-                <div
-                  className="relative max-w-4xl w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-white/20 bg-[#162118] text-white shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto no-scrollbar"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveModalIndex(null)}
-                    aria-label="Close color grade viewer"
-                    className="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors cursor-pointer"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+                <X className="h-5 w-5" />
+              </button>
 
-                  <div className="relative rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[60vh]">
-                    <img
-                      src={activeModalItem.src}
-                      alt={`${activeModalItem.title} full color grade inspection`}
-                      className="max-h-[60vh] w-auto max-w-full object-contain mx-auto"
-                    />
-                  </div>
+              <div className="relative rounded-2xl overflow-hidden bg-black/60 flex items-center justify-center max-h-[58vh]">
+                <img
+                  src={lightboxData.src}
+                  alt={lightboxData.title}
+                  onError={(e) => {
+                    if (lightboxData.fallbackSrc && e.currentTarget.src !== lightboxData.fallbackSrc) {
+                      e.currentTarget.src = lightboxData.fallbackSrc;
+                    }
+                  }}
+                  className="max-h-[58vh] w-auto max-w-full object-contain mx-auto"
+                />
+              </div>
 
-                  <div className="space-y-3 pt-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/10 pb-3">
-                      <div>
-                        <span className="text-[10px] font-semibold tracking-widest uppercase text-emerald-400">
-                          {activeModalItem.subtitle}
-                        </span>
-                        <h3 className="font-serif text-2xl font-normal text-white">
-                          {activeModalItem.title}
-                        </h3>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {activeModalItem.palette.map((swatch) => (
-                          <div
-                            key={swatch.name}
-                            className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs"
-                          >
-                            <span
-                              className="w-3 h-3 rounded-full border border-white/30 shrink-0"
-                              style={{ backgroundColor: swatch.hex }}
-                            />
-                            <span className="text-[11px] text-white/90">{swatch.hex}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2 text-xs text-white/80 leading-relaxed">
-                      <div className="rounded-xl bg-white/5 p-3.5 border border-white/10">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 block mb-1">
-                          Color Science Approach
-                        </span>
-                        <p className="text-white/85">{activeModalItem.colorScience}</p>
-                      </div>
-                      <div className="rounded-xl bg-white/5 p-3.5 border border-white/10">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 block mb-1">
-                          Editorial Calibration
-                        </span>
-                        <p className="text-white/85">{activeModalItem.editorialNote}</p>
-                      </div>
-                    </div>
-                  </div>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-white/10 pt-3">
+                <div>
+                  <span className="text-[10px] font-semibold tracking-widest uppercase text-[#F2B366]">
+                    {lightboxData.subtitle}
+                  </span>
+                  <h3 className="font-serif text-xl sm:text-2xl font-normal text-white">
+                    {lightboxData.title}
+                  </h3>
+                  <p className="text-xs text-white/80 mt-0.5">{lightboxData.note}</p>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+
+                {Array.isArray(lightboxData.palette) && (
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {lightboxData.palette.map((hex) => (
+                      <span
+                        key={hex}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/90"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border border-white/30 shrink-0"
+                          style={{ backgroundColor: hex }}
+                        />
+                        {hex}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>,
           document.body
         )}
     </section>
