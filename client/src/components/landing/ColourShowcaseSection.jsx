@@ -1,4 +1,3 @@
-/* global ResizeObserver */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
@@ -438,6 +437,8 @@ export default function ColourShowcaseSection() {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reduced = motionQuery.matches;
 
+    let onWindowScroll = null;
+
     const ctx = gsap.context(() => {
       if (reduced) {
         applyReelProgress(0, true);
@@ -445,6 +446,8 @@ export default function ColourShowcaseSection() {
       }
 
       const smoothState = { progress: 0 };
+      let lastDispatchedP = -1;
+      let settledEdge = -1;
 
       const getExactSectionProgress = () => {
         const el = trackRef.current;
@@ -455,6 +458,8 @@ export default function ColourShowcaseSection() {
       };
 
       const tweenToExact = (targetP, immediate = false) => {
+        if (!immediate && Math.abs(targetP - lastDispatchedP) < 0.0002) return;
+        lastDispatchedP = targetP;
         if (immediate) {
           gsap.killTweensOf(smoothState);
           smoothState.progress = targetP;
@@ -463,7 +468,7 @@ export default function ColourShowcaseSection() {
         }
         gsap.to(smoothState, {
           progress: targetP,
-          duration: 0.28,
+          duration: 0.24,
           ease: "power2.out",
           overwrite: "auto",
           onUpdate: () => {
@@ -472,61 +477,51 @@ export default function ColourShowcaseSection() {
         });
       };
 
-      let lastKnownTop = trackRef.current.offsetTop;
+      const syncFromDom = (immediate = false) => {
+        const el = trackRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || 900;
+        if (rect.top > vh + 120) {
+          if (settledEdge !== 0) {
+            settledEdge = 0;
+            tweenToExact(0, true);
+          }
+          return;
+        }
+        if (rect.bottom < -120) {
+          if (settledEdge !== 1) {
+            settledEdge = 1;
+            tweenToExact(1, true);
+          }
+          return;
+        }
+        settledEdge = -1;
+        tweenToExact(getExactSectionProgress(), immediate);
+      };
 
+      onWindowScroll = () => syncFromDom(false);
+      window.addEventListener("scroll", onWindowScroll, { passive: true });
+      window.addEventListener("resize", onWindowScroll, { passive: true });
+
+      // Coordinated GSAP ScrollTrigger scoped strictly to #colour-grading-showcase
       ScrollTrigger.create({
         trigger: trackRef.current,
-        start: "top-=80 top",
-        end: "bottom+=80 bottom",
-        onRefresh: () => {
-          lastKnownTop = trackRef.current?.offsetTop ?? lastKnownTop;
-          tweenToExact(getExactSectionProgress(), true);
-        },
-        onUpdate: () => {
-          const curTop = trackRef.current?.offsetTop ?? lastKnownTop;
-          if (Math.abs(curTop - lastKnownTop) > 2) {
-            lastKnownTop = curTop;
-            ScrollTrigger.refresh();
-          }
-          tweenToExact(getExactSectionProgress(), false);
-        },
-        onLeave: () => tweenToExact(1, false),
-        onLeaveBack: () => tweenToExact(0, false)
+        start: 0,
+        end: "max",
+        onRefresh: () => syncFromDom(true),
+        onUpdate: () => syncFromDom(false)
       });
 
       // Immediately hydrate exact frame for initial scroll position
-      ScrollTrigger.refresh();
-      tweenToExact(getExactSectionProgress(), true);
+      syncFromDom(true);
     }, trackRef);
 
-    // Keep ScrollTrigger bounds synced if async CMS/sections above shift layout
-    let lastObservedTop = trackRef.current.offsetTop;
-    let lastObservedDocH = document.documentElement.scrollHeight;
-    let refreshRaf = 0;
-    const syncLayoutRefresh = () => {
-      cancelAnimationFrame(refreshRaf);
-      refreshRaf = requestAnimationFrame(() => {
-        const nextTop = trackRef.current?.offsetTop ?? 0;
-        const nextDocH = document.documentElement.scrollHeight;
-        if (Math.abs(nextTop - lastObservedTop) > 2 || Math.abs(nextDocH - lastObservedDocH) > 2) {
-          lastObservedTop = nextTop;
-          lastObservedDocH = nextDocH;
-          ScrollTrigger.refresh();
-        }
-      });
-    };
-
-    const rootTarget = document.getElementById("root") || document.body;
-    const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncLayoutRefresh) : null;
-    observer?.observe(rootTarget);
-    observer?.observe(document.body);
-    window.addEventListener("load", syncLayoutRefresh);
-
     return () => {
-      cancelAnimationFrame(refreshRaf);
-      window.removeEventListener("load", syncLayoutRefresh);
-      observer?.disconnect();
+      if (onWindowScroll) {
+        window.removeEventListener("scroll", onWindowScroll);
+        window.removeEventListener("resize", onWindowScroll);
+      }
       ctx.revert();
     };
   }, [applyReelProgress]);
