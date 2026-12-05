@@ -5,7 +5,6 @@ import ContactSection from "../components/landing/ContactSection.jsx";
 import GlobalReachSection from "../components/landing/GlobalReachSection.jsx";
 import HeroSection from "../components/landing/HeroSection.jsx";
 import StatsSection from "../components/landing/StatsSection.jsx";
-import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 
 export default function LandingPage() {
   return (
@@ -21,7 +20,6 @@ export default function LandingPage() {
           <HeroSection />
           <GlobalReachSection />
           <StatsSection />
-          <WhyChooseUsSection />
           <ContactSection />
         </m.main>
         <Footer />
