@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
+import { EDITORIAL_SPRING } from "../../lib/editorial3DMotion.js";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
 import HeroFloatingGallery, { computeHeroLayout, getHeroScrubDistance } from "./HeroFloatingGallery.jsx";
 import heroWallTexture from "../../assets/hero-wall-texture.webp";
@@ -77,52 +79,19 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   justify-content:center;
 }
 
-/* Unified Single-Line Editorial Typography — "YOU SHOOT. WE EDIT." directly below collage */
+/* Unified Single-Line Monumental Editorial Heading matching The Creators typography */
 .hero-title-slot{
   position:absolute;
   left:0;right:0;width:100%;
   display:flex;
   justify-content:center;
+  align-items:center;
+  overflow:visible;
   pointer-events:none;
   user-select:none;
   z-index:3;
   top:50%;
   transform:translateY(calc(-50% + 286px));
-}
-
-.hero-title-line{
-  width:100%;
-  text-align:center;
-  font-family:'Playfair Display',Georgia,serif;
-  font-style:italic;
-  font-weight:500;
-  text-transform:uppercase;
-  font-size:clamp(2.4rem,7.6vw,7.75rem);
-  line-height:1.02;
-  letter-spacing:-0.01em;
-  white-space:nowrap;
-  padding:0 clamp(14px,3vw,36px);
-  perspective:900px;
-}
-
-.hero-title-group{
-  display:inline;
-}
-
-.hero-title-word{
-  display:inline-block;
-  will-change:transform,opacity;
-  transform-origin:50% 65%;
-}
-
-.hero-word-shoot{
-  color:rgba(255,255,255,0.96);
-  text-shadow:0 2px 22px rgba(28,36,30,0.22),0 1px 4px rgba(20,28,22,0.14);
-}
-
-.hero-word-edit{
-  color:rgba(150,158,151,0.92);
-  text-shadow:0 1px 10px rgba(255,255,255,0.34),0 2px 16px rgba(30,38,32,0.10);
 }
 
 /* Center Video Anchor — always 100% mathematically centered in stage */
@@ -285,17 +254,11 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
   .hero-title-slot{
     transform:translateY(calc(-50% + 240px));
   }
-  .hero-title-line{
-    font-size:clamp(2.2rem,6.7vw,5.6rem);
-  }
 }
 
 @media (max-width:1023px){
   .hero-title-slot{
     transform:translateY(calc(-50% + 188px));
-  }
-  .hero-title-line{
-    font-size:clamp(2.1rem,7.2vw,4.4rem);
   }
   .hero-center-video{
     width:clamp(250px,44vw,400px);
@@ -311,13 +274,6 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Disp
     height:100svh;
     min-height:540px;
   }
-  .hero-title-line{
-    white-space:normal;
-    line-height:1.04;
-  }
-  .hero-title-group{
-    display:block;
-  }
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -330,21 +286,21 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const HERO_HEADLINE_WORDS = [
-  { text: "YOU", toneClass: "hero-word-shoot" },
-  { text: "SHOOT.", toneClass: "hero-word-shoot" },
-  { text: "WE", toneClass: "hero-word-edit" },
-  { text: "EDIT.", toneClass: "hero-word-edit" }
-];
-
 export default function HeroSection() {
   const heroTrackRef = useRef(null);
-  const heroHeadlineIntroRef = useRef(null);
-  const heroHeadlineWordRefs = useRef([]);
-  const heroHeadlineScrollRef = useRef(null);
   const heroVideoIntroRef = useRef(null);
   const heroVideoScrollRef = useRef(null);
   const hasPlayedIntroRef = useRef(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroTrackRef,
+    offset: ["start start", "end end"]
+  });
+  const heroSpringProgress = useSpring(heroScrollProgress, EDITORIAL_SPRING);
+  const heroMotionProgress = shouldReduceMotion ? heroScrollProgress : heroSpringProgress;
+  const heroWordmarkY = useTransform(heroMotionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [18, -22]);
+  const heroWordmarkX = useTransform(heroMotionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
 
   const [heroSlides, setHeroSlides] = useState([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -375,44 +331,18 @@ export default function HeroSection() {
     return () => window.removeEventListener("resize", updateLayout);
   }, []);
 
-  // 1. One-Time Initial Page Load Animation (Word-by-word headline appears FIRST before photos)
+  // 1. One-Time Initial Video Load Reveal (independent of heading spring parallax)
   useEffect(() => {
     if (typeof window === "undefined" || !heroTrackRef.current || hasPlayedIntroRef.current) return;
     hasPlayedIntroRef.current = true;
 
-    const wordEls = heroHeadlineWordRefs.current.filter(Boolean);
     const reduced = prefersReducedMotion() || window.scrollY > 120;
     const ctx = gsap.context(() => {
       if (reduced) {
-        if (heroHeadlineIntroRef.current) gsap.set(heroHeadlineIntroRef.current, { opacity: 1 });
-        if (wordEls.length) gsap.set(wordEls, { opacity: 1, y: 0, z: 0, scale: 1 });
         if (heroVideoIntroRef.current) gsap.set(heroVideoIntroRef.current, { opacity: 1, scale: 1 });
         return;
       }
 
-      if (wordEls.length) {
-        gsap.fromTo(
-          wordEls,
-          { opacity: 0, y: 20, z: -18, scale: 0.965 },
-          {
-            opacity: 1,
-            y: 0,
-            z: 0,
-            scale: 1,
-            duration: 1.0,
-            delay: 0.08,
-            stagger: 0.14,
-            ease: "power3.out",
-            clearProps: "transform"
-          }
-        );
-      } else if (heroHeadlineIntroRef.current) {
-        gsap.fromTo(
-          heroHeadlineIntroRef.current,
-          { opacity: 0, y: 18, scale: 0.97 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.95, delay: 0.08, ease: "power3.out" }
-        );
-      }
       if (heroVideoIntroRef.current) {
         gsap.fromTo(
           heroVideoIntroRef.current,
@@ -425,14 +355,13 @@ export default function HeroSection() {
     return () => ctx.revert();
   }, [heroSlides.length]);
 
-  // 2. Independent Scroll-Controlled Exit/Restore Timeline for Headline & Video (strictly scoped to heroTrackRef)
+  // 2. Independent Scroll-Controlled Exit/Restore Timeline for Center Video (strictly scoped to heroTrackRef)
   useEffect(() => {
     if (typeof window === "undefined" || !heroTrackRef.current) return;
 
     const reduced = prefersReducedMotion();
     const ctx = gsap.context(() => {
       if (reduced) {
-        if (heroHeadlineScrollRef.current) gsap.set(heroHeadlineScrollRef.current, { clearProps: "all" });
         if (heroVideoScrollRef.current) gsap.set(heroVideoScrollRef.current, { clearProps: "all" });
         return;
       }
@@ -454,23 +383,6 @@ export default function HeroSection() {
 
       // Normalize timeline to full 0..1 Hero track duration
       heroTl.to({}, { duration: 1 }, 0);
-
-      if (heroHeadlineScrollRef.current) {
-        // Gentle text-only scroll parallax across Hero travel
-        heroTl.fromTo(
-          heroHeadlineScrollRef.current,
-          { y: 0 },
-          { y: -32, duration: 0.78, ease: "none" },
-          0
-        );
-        // Smooth opacity & subtle depth scale fade cleanly reversed on upward scroll
-        heroTl.fromTo(
-          heroHeadlineScrollRef.current,
-          { opacity: 1, scale: 1 },
-          { opacity: 0, scale: 0.985, duration: 0.36, ease: "power1.inOut" },
-          0.42
-        );
-      }
 
       if (heroVideoScrollRef.current) {
         heroTl.fromTo(
@@ -549,7 +461,7 @@ export default function HeroSection() {
 
       <div className="hero">
         <div className="hero-stage">
-          {/* Unified Headline positioned cleanly below the complete collage */}
+          {/* Unified Monumental Serif Headline matching The Creators exact typography & spring drift */}
           {!activeSlide && (
             <div
               className="hero-title-slot"
@@ -558,45 +470,17 @@ export default function HeroSection() {
                 transform: "translateY(-50%)"
               }}
             >
-              <div ref={heroHeadlineScrollRef} className="w-full">
-                <div
-                  ref={heroHeadlineIntroRef}
-                  className="hero-title-line"
-                  style={{ fontSize: `${heroLayout.titleFontPx}px` }}
-                  aria-label="YOU SHOOT. WE EDIT."
-                >
-                  <span className="hero-title-group">
-                    {HERO_HEADLINE_WORDS.slice(0, 2).map((word, idx) => (
-                      <span key={word.text}>
-                        {idx > 0 ? " " : null}
-                        <span
-                          ref={(el) => {
-                            heroHeadlineWordRefs.current[idx] = el;
-                          }}
-                          className={`hero-title-word ${word.toneClass}`}
-                        >
-                          {word.text}
-                        </span>
-                      </span>
-                    ))}
-                  </span>{" "}
-                  <span className="hero-title-group">
-                    {HERO_HEADLINE_WORDS.slice(2, 4).map((word, idx) => (
-                      <span key={word.text}>
-                        {idx > 0 ? " " : null}
-                        <span
-                          ref={(el) => {
-                            heroHeadlineWordRefs.current[idx + 2] = el;
-                          }}
-                          className={`hero-title-word ${word.toneClass}`}
-                        >
-                          {word.text}
-                        </span>
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              </div>
+              <motion.div
+                data-testid="hero-creators-wordmark"
+                style={{ x: heroWordmarkX, y: heroWordmarkY }}
+                aria-label="YOU SHOOT. WE EDIT."
+                className="pointer-events-none flex flex-col items-center justify-center overflow-visible px-3 py-5 sm:px-6 text-center"
+              >
+                <span className="font-heading text-[2.35rem] sm:text-[3.35rem] md:text-[4.4rem] lg:text-[5.9rem] xl:text-[7.1rem] 2xl:text-[8.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-normal sm:whitespace-nowrap select-none">
+                  <span className="block sm:inline">YOU SHOOT.</span>{" "}
+                  <span className="block sm:inline">WE EDIT.</span>
+                </span>
+              </motion.div>
             </div>
           )}
 
