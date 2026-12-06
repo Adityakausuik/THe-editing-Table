@@ -1,162 +1,103 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import heroVideoPoster from "../../assets/hero-video-poster.jpg";
 
 /**
- * HeroSectionVideo.jsx
- *
- * Center-framed video player for the Hero Section editorial composition.
- * Plays Video 1 (hero-video-1.mp4 / IMG_2952.MOV) -> Video 2 (IMG_2953.MP4) -> Repeat infinitely.
- * Uses exact first frame poster so there is zero black screen or loading flash.
+ * Independent single-frame muted inline video player for the Hero Section.
+ * Each frame manages its own DOM ref, autoplay/visibility playback, and fallback
+ * cleanly without affecting any sibling video frame.
  */
-
-const LOCAL_HERO_VIDEOS = [
-  {
-    id: "hero-video-1",
-    name: "Hero Video 1",
-    primarySrc: "/hero-section-video/hero-video-1.mp4",
-    fallbackSrc: "/hero-section-video/IMG_2952.MOV",
-    type: "video/mp4"
-  },
-  {
-    id: "hero-video-2",
-    name: "Hero Video 2",
-    primarySrc: "/hero-section-video/IMG_2953.MP4",
-    fallbackSrc: "/hero-section-video/hero-video-2.mp4",
-    type: "video/mp4"
-  }
-];
-
 export default function HeroSectionVideo({
-  overlayOpacity = 0.05,
+  primarySrc,
+  fallbackSrc,
+  title = "Hero editorial reel",
+  preload = "auto",
+  startOffsetSeconds = 0,
+  frameId,
   className = ""
 }) {
-  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
-  const videoRef0 = useRef(null);
-  const videoRef1 = useRef(null);
-  const videoRefs = [videoRef0, videoRef1];
+  const videoRef = useRef(null);
+  const appliedOffsetRef = useRef(false);
+  const [currentSrc, setCurrentSrc] = useState(primarySrc);
 
-  // Advance to next video sequentially: 0 -> 1 -> 0 -> 1...
-  const handleVideoEnded = useCallback((endedIndex) => {
-    const nextIndex = (endedIndex + 1) % LOCAL_HERO_VIDEOS.length;
-    const nextVideoEl = videoRefs[nextIndex]?.current;
+  useEffect(() => {
+    setCurrentSrc(primarySrc);
+    appliedOffsetRef.current = false;
+  }, [primarySrc]);
 
-    if (nextVideoEl) {
-      try {
-        nextVideoEl.currentTime = 0;
-        const playPromise = nextVideoEl.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            // Autoplay prevented by browser policy
-          });
-        }
-      } catch {
-        // Video switch error — will advance
-      }
+  const attemptPlay = useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = true;
+    el.defaultMuted = true;
+    el.playsInline = true;
+    el.loop = true;
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        // Autoplay restricted on battery saver / browser policy
+      });
     }
-
-    setActiveVideoIndex(nextIndex);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Handle video error gracefully
-  const handleVideoError = useCallback((failedIndex) => {
-    const videoEl = videoRefs[failedIndex]?.current;
-    const fallback = LOCAL_HERO_VIDEOS[failedIndex]?.fallbackSrc;
-
-    if (videoEl && fallback && !videoEl.src.includes(fallback)) {
-      videoEl.src = fallback;
-      videoEl.load();
-      videoEl.play().catch(() => handleVideoEnded(failedIndex));
-    } else {
-      handleVideoEnded(failedIndex);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handleVideoEnded]);
-
-  // Initial autoplay and metadata preloading
-  useEffect(() => {
-    const currentEl = videoRefs[activeVideoIndex]?.current;
-    if (currentEl) {
-      currentEl.muted = true;
-      currentEl.playsInline = true;
-      const playPromise = currentEl.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {});
+  const handleLoadedMetadata = useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (!appliedOffsetRef.current && startOffsetSeconds > 0 && Number.isFinite(el.duration) && el.duration > startOffsetSeconds + 1) {
+      appliedOffsetRef.current = true;
+      try {
+        el.currentTime = startOffsetSeconds;
+      } catch {
+        // Ignore seek failure prior to buffer readiness
       }
     }
+    attemptPlay();
+  }, [attemptPlay, startOffsetSeconds]);
 
-    const nextIndex = (activeVideoIndex + 1) % LOCAL_HERO_VIDEOS.length;
-    const nextEl = videoRefs[nextIndex]?.current;
-    if (nextEl) {
-      nextEl.muted = true;
-      nextEl.playsInline = true;
-      nextEl.preload = "metadata";
+  const handleError = useCallback(() => {
+    if (fallbackSrc && currentSrc !== fallbackSrc) {
+      setCurrentSrc(fallbackSrc);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeVideoIndex]);
+  }, [currentSrc, fallbackSrc]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return undefined;
+
+    attemptPlay();
+
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          attemptPlay();
+        }
+      },
+      { threshold: 0.05, rootMargin: "160px 0px" }
+    );
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, [attemptPlay, currentSrc]);
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden ${className}`}
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        borderRadius: "inherit",
-        backgroundColor: "#18241A"
-      }}
-      aria-hidden="true"
+      data-testid={frameId ? `hero-video-wrapper-${frameId}` : "hero-video-wrapper"}
+      className={`relative w-full h-full overflow-hidden bg-[#18241A] ${className}`}
+      aria-label={title}
     >
-      {LOCAL_HERO_VIDEOS.map((item, index) => {
-        const isActive = activeVideoIndex === index;
-        return (
-          <video
-            key={item.id}
-            ref={videoRefs[index]}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              objectPosition: "center",
-              opacity: isActive ? 1 : 0,
-              zIndex: isActive ? 1 : 0,
-              pointerEvents: "none",
-              transition: "opacity 0.6s ease-in-out"
-            }}
-            src={item.primarySrc}
-            poster={index === 0 ? heroVideoPoster : undefined}
-            autoPlay={index === 0}
-            muted
-            playsInline
-            preload={index === 0 ? "auto" : "metadata"}
-            onEnded={() => handleVideoEnded(index)}
-            onError={() => handleVideoError(index)}
-          >
-            <source src={item.primarySrc} type={item.type} />
-            <source src={item.fallbackSrc} type="video/mp4" />
-          </video>
-        );
-      })}
-
-      {/* Subtle protective overlay */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          width: "100%",
-          height: "100%",
-          backgroundColor: "rgba(0, 0, 0, 1)",
-          opacity: overlayOpacity,
-          pointerEvents: "none",
-          zIndex: 10
-        }}
+      <video
+        ref={videoRef}
+        data-testid={frameId ? `hero-video-el-${frameId}` : "hero-video-el"}
+        data-primary-src={primarySrc}
+        src={currentSrc}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload={preload}
+        onLoadedMetadata={handleLoadedMetadata}
+        onCanPlay={attemptPlay}
+        onError={handleError}
+        className="block w-full h-full object-cover object-center pointer-events-none select-none"
       />
     </div>
   );
