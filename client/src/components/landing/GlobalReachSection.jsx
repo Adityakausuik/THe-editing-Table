@@ -2,8 +2,8 @@
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Globe2, MapPin } from "lucide-react";
-import { apiFetch, mediaUrl, subscribeToCmsChanges } from "../../lib/api.js";
+import { MapPin } from "lucide-react";
+import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
@@ -584,48 +584,6 @@ export default function GlobalReachSection() {
     );
   }, [allHubLocations, activeCountry?.code]);
 
-  const collabSummaryMetrics = useMemo(() => {
-    const avatarSeen = new Set();
-    const avatars = [];
-    let ratingSum = 0;
-    let ratingCount = 0;
-
-    const pushAvatar = (id, name, src) => {
-      const cleanSrc = String(src || "").trim();
-      if (!cleanSrc || avatarSeen.has(cleanSrc) || avatars.length >= 5) return;
-      avatarSeen.add(cleanSrc);
-      avatars.push({ id, name: name || "Partner studio", src: cleanSrc });
-    };
-
-    collaborations.forEach((item, i) => {
-      const id = item._id || item.id || `c-${i}`;
-      const name = item.brandName || item.clientName || item.title || "";
-      pushAvatar(id, name, item.clientPhoto || item.brandLogo || item.logo || item.portfolioThumbnail);
-      const r = parseFiniteRating(item.rating);
-      if (r !== null) {
-        ratingSum += r;
-        ratingCount += 1;
-      }
-    });
-
-    approvedReviews.forEach((rev, i) => {
-      const id = rev._id || rev.id || `r-${i}`;
-      const name = rev.name || rev.company || "";
-      pushAvatar(id, name, rev.profileImage || rev.projectImage);
-      const r = parseFiniteRating(rev.rating);
-      if (r !== null) {
-        ratingSum += r;
-        ratingCount += 1;
-      }
-    });
-
-    return {
-      avatars,
-      ratingCount,
-      avgRating: ratingCount > 0 ? (ratingSum / ratingCount).toFixed(1) : null
-    };
-  }, [collaborations, approvedReviews]);
-
   const globeActiveLocation = useMemo(() => {
     if (focusedOrbitCountry) return focusedOrbitCountry;
     const targetCountry = scrollActiveCountry || workingCountries[0];
@@ -1165,87 +1123,6 @@ export default function GlobalReachSection() {
             />
           </div>
         )}
-      </div>
-
-      {/* ================= 3. CLEAN LOWER GEOGRAPHIC & SOCIAL-PROOF EDITORIAL ROW ================= */}
-      <div className="relative z-10 max-w-[1260px] mx-auto px-5 sm:px-8 lg:px-12 mt-14 sm:mt-20 lg:mt-24">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14 items-start">
-          {/* Column 1: Real Collaboration & Footprint Count */}
-          <div className="space-y-2.5 text-left">
-            <Globe2 className="h-5 w-5 text-[#486843]" aria-hidden="true" />
-            <p className="font-heading text-4xl sm:text-[2.75rem] font-normal tracking-tight text-[#1D2B1F] tabular-nums leading-none">
-              {collaborations.length > 0 ? collaborations.length : workingCountries.length}
-            </p>
-            <p className="text-sm font-medium text-[#1D2B1F]">
-              {collaborations.length > 0 ? "Active Studio Collaborations" : "Global Editing Destinations"}
-            </p>
-            <p className="text-xs sm:text-[13px] text-[#526B55] leading-relaxed max-w-[30ch]">
-              Synced live across {workingCountries.length}{" "}
-              {workingCountries.length === 1 ? "country" : "countries"} and {allHubLocations.length} studio{" "}
-              {allHubLocations.length === 1 ? "hub" : "hubs"}.
-            </p>
-          </div>
-
-          {/* Column 2: Uniform Flag Mosaic & Cross-Region Coverage */}
-          <div className="space-y-3 text-left">
-            <div className="flex flex-wrap items-center gap-2.5">
-              {workingCountries.slice(0, 7).map((country) => (
-                <button
-                  key={`footer-flag-${country.id}`}
-                  type="button"
-                  onClick={() => handleOrbitCountryClick(country)}
-                  aria-label={`Focus globe on ${country.name}`}
-                  className="inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-opacity duration-200 hover:opacity-85"
-                >
-                  <UniformFlagTile
-                    country={country}
-                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
-                  />
-                </button>
-              ))}
-            </div>
-            <p className="font-heading text-lg sm:text-xl font-normal text-[#1D2B1F] leading-snug">
-              Tailored for Every Region &amp; Format
-            </p>
-            <p className="text-xs sm:text-[13px] text-[#526B55] leading-relaxed max-w-[34ch]">
-              Select any country flag or city hub above to inspect regional collaborations directly on the 3D globe.
-            </p>
-          </div>
-
-          {/* Column 3: Verified Collaborators Avatar Cluster & Real Rating */}
-          <div className="space-y-3 text-left">
-            {collabSummaryMetrics.avatars.length > 0 && (
-              <div className="flex items-center -space-x-2">
-                {collabSummaryMetrics.avatars.map((avatar) => (
-                  <div
-                    key={avatar.id}
-                    className="h-9 w-9 overflow-hidden rounded-full bg-[#EAE4D4] ring-2 ring-[#F7F4EC] shrink-0"
-                  >
-                    <img
-                      src={mediaUrl(avatar.src)}
-                      alt={avatar.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="font-heading text-lg sm:text-xl font-normal text-[#1D2B1F] leading-snug">
-              {collaborations.length > 0
-                ? "Verified Collaborating Brands"
-                : "Global Production Presence"}
-            </p>
-            <p className="text-xs sm:text-[13px] text-[#526B55] leading-relaxed max-w-[34ch]">
-              {collabSummaryMetrics.avgRating
-                ? `Rated ${collabSummaryMetrics.avgRating}/5 across ${collabSummaryMetrics.ratingCount} published client ${collabSummaryMetrics.ratingCount === 1 ? "review" : "reviews"}.`
-                : `Active post-production partnerships connecting filmmakers across ${workingCountries.length} regions.`}
-            </p>
-          </div>
-        </div>
       </div>
     </section>
   );
