@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Globe2, MapPin } from "lucide-react";
 import { apiFetch, mediaUrl, subscribeToCmsChanges } from "../../lib/api.js";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
 
@@ -890,20 +891,13 @@ export default function GlobalReachSection() {
       id="global-reach"
       ref={sectionTrackRef}
       aria-label="Why we're the smart choice for growth"
-      className="relative z-10 border-b border-[#D8D2C2]/80 bg-[#F4EFE6] pt-20 sm:pt-24 lg:pt-28 pb-16 sm:pb-20 lg:pb-24 overflow-x-clip transition-colors duration-500 scroll-mt-16"
+      className="relative z-10 bg-[#F7F4EC] pt-20 sm:pt-24 lg:pt-28 pb-16 sm:pb-20 lg:pb-24 overflow-x-clip transition-colors duration-500 scroll-mt-16"
     >
-      {/* Subtle Plaster Surface Texture matching overall site palette */}
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.26] mix-blend-multiply select-none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <filter id="global-reach-plaster-texture">
-          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="4" stitchTiles="stitch" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.82  0 0 0 0 0.76  0 0 0 0.65 0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#global-reach-plaster-texture)" />
-      </svg>
+      <ConnectedSectionBackground
+        variant="global-reach"
+        targetRef={sectionTrackRef}
+        grainId="global-reach-plaster-grain"
+      />
 
       {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
       <div className="relative z-10 max-w-[760px] mx-auto px-5 sm:px-8 text-center mb-10 sm:mb-14 lg:mb-16">
@@ -1274,7 +1268,7 @@ export default function GlobalReachSection() {
                 {collabSummaryMetrics.avatars.map((avatar) => (
                   <div
                     key={avatar.id}
-                    className="h-9 w-9 overflow-hidden rounded-full bg-[#EAE4D4] ring-2 ring-[#F4EFE6] shrink-0"
+                    className="h-9 w-9 overflow-hidden rounded-full bg-[#EAE4D4] ring-2 ring-[#F7F4EC] shrink-0"
                   >
                     <img
                       src={mediaUrl(avatar.src)}

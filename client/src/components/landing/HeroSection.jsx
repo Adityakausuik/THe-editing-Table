@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import Container from "../ui/Container.jsx";
 
 const HERO_VIDEO_1 = {
@@ -51,15 +53,22 @@ const HERO_VIDEO_FRAMES = [
 ];
 
 export default function HeroSection() {
+  const sectionRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <section
+      ref={sectionRef}
       id="hero-section"
       data-theme="hero"
       aria-label="Hero Showcase — You Shoot. We Edit."
-      className="relative z-10 overflow-x-clip bg-[#F8FBF7] pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 lg:pb-24 select-none"
+      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 lg:pb-24 select-none"
     >
+      <ConnectedSectionBackground
+        variant="hero"
+        targetRef={sectionRef}
+        grainId="hero-plaster-grain"
+      />
       <Container className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Centered Editorial Headline, Approved Brand Copy & Primary CTA */}
         <motion.div

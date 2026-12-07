@@ -1,5 +1,6 @@
 import { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import Container from "../ui/Container.jsx";
 
 /**
@@ -14,6 +15,7 @@ import Container from "../ui/Container.jsx";
  * - Optimized with IntersectionObserver and prefers-reduced-motion support
  */
 export default function ContactSection() {
+  const sectionRef = useRef(null);
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function ContactSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="contact"
       data-theme="contact"
       aria-label="Inquiry Hero Section"
@@ -96,6 +99,12 @@ export default function ContactSection() {
           background:
             "linear-gradient(to bottom, rgba(16, 30, 16, 0.65) 0%, rgba(16, 30, 16, 0.48) 50%, rgba(16, 30, 16, 0.70) 100%)"
         }}
+      />
+
+      <ConnectedSectionBackground
+        variant="contact"
+        targetRef={sectionRef}
+        grainId="contact-plaster-grain"
       />
 
       {/* 3. Centered Luxury Editorial Content */}

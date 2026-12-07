@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import founderPortrait from "../../assets/achievement-founder-portrait.jpg";
 import Container from "../ui/Container.jsx";
-import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -162,10 +162,13 @@ export default function StatsSection() {
       aria-label="Key Studio Achievements"
       className="relative z-10 h-[290vh] bg-[#F7F4EC] text-[#263D2D] select-none"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 h-px bg-sage-border/50 z-20" />
       {/* Pinned Stage Keeping Uploaded Portrait Fixed on Left While Achievements Scrub on Right */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-16 pb-6 sm:pt-20 sm:pb-8">
-        <EditorialPaperGrain id="achievements-paper-grain" />
+        <ConnectedSectionBackground
+          variant="achievements"
+          targetRef={sectionRef}
+          grainId="achievements-paper-grain"
+        />
 
         <Container className="relative z-10 max-w-[1040px] w-full px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] items-center gap-3 sm:gap-8 lg:gap-12">

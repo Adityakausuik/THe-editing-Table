@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SlidersHorizontal, X } from "lucide-react";
 import Container from "../ui/Container.jsx";
-import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 
 // Existing studio fallback assets for the 5 independent scenes (zero overlap)
 import hero01MeadowPhoto from "../../assets/hero-collage/hero-01-couple-meadow.webp";
@@ -405,11 +405,15 @@ export default function ColourShowcaseSection() {
       data-section="colour-grading"
       data-active-scene={activeScene.id}
       aria-label="Color Science & Signature Grading"
-      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16 border-t border-sage-border/60"
+      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16"
     >
       {/* Unified Pinned Two-Column Stage across Desktop, Tablet, and Mobile */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-16 pb-4 sm:pt-20 sm:pb-6">
-        <EditorialPaperGrain id="colour-showcase-grain" />
+        <ConnectedSectionBackground
+          variant="colour"
+          targetRef={trackRef}
+          grainId="colour-showcase-grain"
+        />
 
         <Container className="relative z-10 max-w-[1260px] w-full px-3 sm:px-6">
           <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-3 sm:gap-6 lg:gap-10">

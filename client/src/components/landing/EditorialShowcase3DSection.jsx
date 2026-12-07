@@ -7,7 +7,7 @@ import {
   useReducedMotion
 } from "framer-motion";
 import Container from "../ui/Container.jsx";
-import EditorialPaperGrain from "../ui/EditorialPaperGrain.jsx";
+import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import {
   EDITORIAL_CARD_FRAME_CLASS,
   EDITORIAL_IMAGE_GRADE_CLASS,
@@ -303,10 +303,14 @@ export default function EditorialShowcase3DSection() {
     >
       {/* Pinned sticky viewport stage that remains centered during the 3D scroll journey */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
-        <EditorialPaperGrain id="editorial-gallery-grain" />
+        <ConnectedSectionBackground
+          variant="creators"
+          targetRef={trackRef}
+          grainId="editorial-gallery-grain"
+        />
 
         {/* 3D Scroll-Driven Orbital Carousel Over Monumental Serif Wordmark */}
-        <Container className="relative flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
+        <Container className="relative z-10 flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
           {/* Isolated z-0 backdrop layer prevents preserve-3d Z-buffer clipping with rear orbital cards */}
           <motion.div
             style={{ x: bgWordmarkX, y: bgWordmarkY }}
