@@ -143,7 +143,8 @@ function easeOutCubic(t) {
 }
 
 /**
- * Crisp Flag Renderer using SVG (CH, CA) and FlagCDN PNG with emoji fallback
+ * Crisp Uniform Flag Renderer using FlagCDN PNG (preserve natural proportions via object-contain)
+ * with inline SVG/emoji fallback inside identical rectangular containers.
  */
 function CountryFlag({ code, country, flagEmoji, flagUrl }) {
   const normalized = (code || "").toLowerCase();
@@ -154,31 +155,9 @@ function CountryFlag({ code, country, flagEmoji, flagUrl }) {
         src={flagUrl}
         alt={`${country} flag`}
         loading="eager"
+        draggable={false}
         className="h-full w-full object-contain"
       />
-    );
-  }
-
-  if (normalized === "ch") {
-    return (
-      <svg viewBox="0 0 32 32" className="w-full h-full" aria-hidden="true">
-        <rect width="32" height="32" fill="#D52B1E" />
-        <rect x="13" y="6" width="6" height="20" fill="#FFFFFF" rx="0.5" />
-        <rect x="6" y="13" width="20" height="6" fill="#FFFFFF" rx="0.5" />
-      </svg>
-    );
-  }
-
-  if (normalized === "ca") {
-    return (
-      <svg viewBox="0 0 32 32" className="w-full h-full" aria-hidden="true">
-        <rect width="32" height="32" fill="#D80027" />
-        <rect x="8" width="16" height="32" fill="#F0F0F0" />
-        <path
-          d="M16 8l1.5 3.5 2.5-.8-1 3.3 2.5 1-1.8 1.8.8 3.2-3-.8-1.5 4-1.5-4-3 .8.8-3.2-1.8-1.8 2.5-1-1-3.3 2.5.8L16 8z"
-          fill="#D80027"
-        />
-      </svg>
     );
   }
 
@@ -190,21 +169,56 @@ function CountryFlag({ code, country, flagEmoji, flagUrl }) {
           srcSet={`https://flagcdn.com/w160/${normalized}.png 2x`}
           alt={`${country} flag`}
           loading="eager"
+          draggable={false}
           className="h-full w-full object-contain"
           onError={(e) => {
             e.currentTarget.style.display = "none";
             const fallback = e.currentTarget.nextElementSibling;
-            if (fallback) fallback.style.display = "inline";
+            if (fallback) fallback.style.display = "flex";
           }}
         />
       ) : null}
       <span
-        className="text-[10px] leading-none"
-        style={{ display: normalized ? "none" : "inline" }}
+        className="h-full w-full items-center justify-center text-[10px] leading-none"
+        style={{ display: normalized ? "none" : "flex" }}
         aria-hidden="true"
       >
-        {flagEmoji || getFlagEmoji(normalized) || "🌐"}
+        {normalized === "ch" ? (
+          <svg viewBox="0 0 32 32" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+            <rect width="32" height="32" fill="#D52B1E" />
+            <rect x="13" y="6" width="6" height="20" fill="#FFFFFF" rx="0.5" />
+            <rect x="6" y="13" width="20" height="6" fill="#FFFFFF" rx="0.5" />
+          </svg>
+        ) : normalized === "ca" ? (
+          <svg viewBox="0 0 48 24" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+            <rect width="48" height="24" fill="#D80027" />
+            <rect x="12" width="24" height="24" fill="#FFFFFF" />
+            <path
+              d="M24 5.5l1.3 2.9 2.2-.7-.9 2.8 2.2.9-1.5 1.5.7 2.7-2.6-.7-1.4 3.4-1.4-3.4-2.6.7.7-2.7-1.5-1.5 2.2-.9-.9-2.8 2.2.7L24 5.5z"
+              fill="#D80027"
+            />
+          </svg>
+        ) : (
+          flagEmoji || getFlagEmoji(normalized) || "🌐"
+        )}
       </span>
+    </span>
+  );
+}
+
+const UNIFORM_FLAG_SURFACE_CLASS =
+  "relative inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#FAF8F2] ring-1 ring-[#1D2B1F]/12";
+
+function UniformFlagTile({ country, sizeClass = "h-[20px] w-[30px] rounded-[3px] p-[1.5px]", shadowClass = "shadow-[0_2px_7px_rgba(21,36,23,0.10)]" }) {
+  if (!country) return null;
+  return (
+    <span className={`${UNIFORM_FLAG_SURFACE_CLASS} ${sizeClass} ${shadowClass}`}>
+      <CountryFlag
+        code={country.code}
+        country={country.name}
+        flagEmoji={country.flag}
+        flagUrl={country.flagUrl}
+      />
     </span>
   );
 }
@@ -676,23 +690,23 @@ export default function GlobalReachSection() {
     const isTablet = viewportW >= 640 && viewportW < 1024;
     const isLaptop = viewportW >= 1024 && (width < 680 || height < 500);
 
-    const targetGlobe = isMobile ? 164 : isTablet ? 232 : isLaptop ? 274 : 316;
-    const targetRx = isMobile ? 128 : isTablet ? 225 : isLaptop ? 256 : 294;
-    const targetRy = isMobile ? 130 : isTablet ? 168 : isLaptop ? 188 : 210;
+    const targetGlobe = isMobile ? 160 : isTablet ? 232 : isLaptop ? 274 : 316;
+    const targetRx = isMobile ? 134 : isTablet ? 222 : isLaptop ? 248 : 272;
+    const targetRy = isMobile ? 124 : isTablet ? 168 : isLaptop ? 196 : 216;
 
-    const padX = isMobile ? 46 : isTablet ? 64 : 80;
-    const padY = isMobile ? 26 : 32;
+    const padX = isMobile ? 30 : isTablet ? 44 : 46;
+    const padY = isMobile ? 22 : 28;
 
-    const maxRx = Math.max(76, Math.floor(width / 2 - padX));
-    const minRx = isMobile ? Math.min(82, maxRx) : Math.min(130, maxRx);
+    const maxRx = Math.max(82, Math.floor(width / 2 - padX));
+    const minRx = isMobile ? Math.min(92, maxRx) : Math.min(136, maxRx);
     const maxRy = Math.max(96, Math.floor(height / 2 - padY));
-    const minRy = isMobile ? Math.min(106, maxRy) : Math.min(132, maxRy);
+    const minRy = isMobile ? Math.min(106, maxRy) : Math.min(134, maxRy);
 
     const orbitRx = Math.round(Math.max(minRx, Math.min(targetRx, maxRx)));
     const orbitRy = Math.round(Math.max(minRy, Math.min(targetRy, maxRy)));
     const minGlobe = isMobile ? 140 : 184;
     const globeDim = Math.round(
-      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.4, orbitRy * 1.32))
+      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.38, orbitRy * 1.32))
     );
 
     return { globeDim, orbitRx, orbitRy, isMobile, isTablet };
@@ -715,14 +729,18 @@ export default function GlobalReachSection() {
       const count = workingCountries.length;
       if (count === 0) return;
 
-      const { orbitRx, orbitRy, isMobile } = orbitGeometry;
-      const startAngleRad = Math.PI * 0.46; // Front-center focal point for India upon arrival
+      const { orbitRx, orbitRy, isMobile, isTablet } = orbitGeometry;
+      const startAngleRad = Math.PI * 0.46; // Balanced angular distribution around the globe
 
       const orbitT = reducedMotion ? 0 : smoothstep(0.32, 0.94, p);
       const orbitSweepRad = orbitT * (Math.PI * 1.18);
 
       const revealWindow = easeOutCubic(clamp01(p / 0.24));
-      const useCollisionAvoidance = (isMobile || stageDims.width < 600) && count >= 7;
+      // Only separate if an unusually dense CMS list (>14 countries) shares a small mobile ring
+      const useCollisionAvoidance = (isMobile || stageDims.width < 540) && count > 14;
+
+      const tileW = isMobile ? 30 : isTablet ? 36 : 45;
+      const tileH = isMobile ? 20 : isTablet ? 24 : 30;
 
       let frontMostCountry = null;
       let frontMostDepth = -2;
@@ -748,21 +766,11 @@ export default function GlobalReachSection() {
           ? 1
           : 0.72 + 0.28 * clamp01(revealWindow * 1.15 - (i / Math.max(1, count - 1)) * 0.15);
 
-        const revealRadius = 0.88 + 0.12 * itemReveal;
+        const revealRadius = 0.90 + 0.10 * itemReveal;
         const x = cosA * orbitRx * revealRadius;
         const y = sinA * orbitRy * revealRadius;
 
-        const depthScale = 0.86 + (depth + 1) * 0.095;
-        const entryScale = 0.88 + 0.12 * itemReveal;
-        const totalScale = depthScale * entryScale;
-
-        const rotYDeg = -cosA * 10;
-        const depthOpacityMod = 0.84 + (depth + 1) * 0.08;
-
-        const labelText = String(workingCountries[i]?.name || "");
-        const isLong = labelText.length > 15;
-        const estW = (isLong ? 68 : Math.max(40, labelText.length * 4.4 + 20)) * totalScale;
-        const estH = (isLong ? 20 : 14) * totalScale;
+        const depthOpacityMod = 0.86 + (depth + 1) * 0.07;
 
         visibleNodes.push({
           el,
@@ -770,11 +778,9 @@ export default function GlobalReachSection() {
           y,
           depth,
           finalAlphaBase: itemReveal,
-          totalScale,
-          rotYDeg,
           depthOpacityMod,
-          estW,
-          estH
+          estW: tileW,
+          estH: tileH
         });
       }
 
@@ -784,8 +790,8 @@ export default function GlobalReachSection() {
             for (let b = a + 1; b < visibleNodes.length; b++) {
               const A = visibleNodes[a];
               const B = visibleNodes[b];
-              const reqX = (A.estW + B.estW) * 0.5 + 6;
-              const reqY = (A.estH + B.estH) * 0.5 + 7;
+              const reqX = (A.estW + B.estW) * 0.5 + 8;
+              const reqY = (A.estH + B.estH) * 0.5 + 8;
               const dx = Math.abs(A.x - B.x);
               const dy = Math.abs(A.y - B.y);
               if (dx < reqX && dy < reqY) {
@@ -807,7 +813,8 @@ export default function GlobalReachSection() {
 
       for (let k = 0; k < visibleNodes.length; k++) {
         const node = visibleNodes[k];
-        node.el.style.transform = `translate3d(calc(-50% + ${node.x.toFixed(1)}px), calc(-50% + ${node.y.toFixed(1)}px), 0px) perspective(900px) rotateY(${node.rotYDeg.toFixed(1)}deg) scale(${node.totalScale.toFixed(3)})`;
+        // Translate only (no per-flag scale or perspective skew) so every orbiting flag keeps identical pixel dimensions
+        node.el.style.transform = `translate3d(calc(-50% + ${node.x.toFixed(1)}px), calc(-50% + ${node.y.toFixed(1)}px), 0px)`;
         node.el.style.opacity = (node.finalAlphaBase * node.depthOpacityMod).toFixed(3);
         node.el.style.zIndex = String(node.depth > 0.1 ? 32 : 21);
         node.el.style.pointerEvents = "auto";
@@ -917,23 +924,18 @@ export default function GlobalReachSection() {
               Results That Matter
             </h3>
 
-            {/* Real CMS Active Destination & Reach Readout (Open Borderless Typography) */}
+            {/* Real CMS Active Destination & Reach Readout (Uniform Selected Flag Instead of Country Name) */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-[13px] text-[#465548]">
               {activeCountry && (
-                <span className="inline-flex items-center gap-2 font-medium text-[#1D2B1F]">
-                  <span className="relative flex h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px]">
-                    <CountryFlag
-                      code={activeCountry.code}
-                      country={activeCountry.name}
-                      flagEmoji={activeCountry.flag}
-                      flagUrl={activeCountry.flagUrl}
-                    />
-                  </span>
-                  <span>
-                    {globeActiveLocation?.city && globeActiveLocation.city !== activeCountry.name
-                      ? `${globeActiveLocation.city}, ${activeCountry.name}`
-                      : activeCountry.name}
-                  </span>
+                <span
+                  aria-label={`Active destination flag`}
+                  className="inline-flex items-center"
+                  data-active-country-flag={activeCountry.code}
+                >
+                  <UniformFlagTile
+                    country={activeCountry}
+                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
+                  />
                 </span>
               )}
               {workingCountries.length > 0 && (
@@ -990,10 +992,10 @@ export default function GlobalReachSection() {
             </div>
           </div>
 
-          {/* Borderless Interactive Country Flag & City-to-Company Navigation */}
+          {/* Borderless Interactive Uniform Country Flags & City-to-Company Navigation */}
           {workingCountries.length > 0 && (
             <div className="space-y-3" data-country-selector="true">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
                 {workingCountries.map((country) => {
                   const activeIso = resolveIsoCode(
                     globeActiveLocation?.countryCode,
@@ -1006,24 +1008,19 @@ export default function GlobalReachSection() {
                       type="button"
                       onClick={() => handleOrbitCountryClick(country)}
                       data-selector-country={country.code}
+                      aria-label={`Select ${country.name}`}
                       aria-pressed={isSelected}
-                      className={`group relative inline-flex items-center gap-1.5 bg-transparent border-0 p-0 pb-1 text-left cursor-pointer transition-colors duration-200 ${
-                        isSelected
-                          ? "text-[#152417] font-semibold"
-                          : "text-[#48574A] hover:text-[#152417] font-normal"
-                      }`}
+                      className="group relative inline-flex items-center justify-center bg-transparent border-0 p-0 pb-1.5 cursor-pointer transition-opacity duration-200"
                     >
-                      <span className="relative flex h-3 w-[18px] shrink-0 overflow-hidden rounded-[2px]">
-                        <CountryFlag
-                          code={country.code}
-                          country={country.name}
-                          flagEmoji={country.flag}
-                          flagUrl={country.flagUrl}
-                        />
-                      </span>
-                      <span className="text-xs sm:text-[13px] leading-none tracking-tight">
-                        {country.name}
-                      </span>
+                      <UniformFlagTile
+                        country={country}
+                        sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
+                        shadowClass={
+                          isSelected
+                            ? "shadow-[0_4px_10px_rgba(200,109,59,0.22)] ring-1 ring-[#C86D3B]"
+                            : "shadow-[0_2px_7px_rgba(21,36,23,0.10)] opacity-85 group-hover:opacity-100"
+                        }
+                      />
                       {isSelected && (
                         <span
                           aria-hidden="true"
@@ -1100,7 +1097,7 @@ export default function GlobalReachSection() {
               </Suspense>
             </div>
 
-            {/* Dynamic 3D Orbiting Country Flags & Labels (Borderless directly on cream canvas) */}
+            {/* Uniform Equally Sized Orbiting Country Flags (No Country Name Labels) */}
             <div className="absolute inset-0 pointer-events-none">
               {workingCountries.map((country, idx) => {
                 const activeIso = resolveIsoCode(
@@ -1108,31 +1105,11 @@ export default function GlobalReachSection() {
                   globeActiveLocation?.country
                 );
                 const isSelected = Boolean(activeIso && activeIso === country.code);
-                const isIndia =
-                  country.code === "IN" ||
-                  String(country.name || "").trim().toLowerCase() === "india";
-                const flagSizeClass = orbitGeometry.isMobile
-                  ? isIndia
-                    ? "h-[14px] w-[21px]"
-                    : "h-[11px] w-[16px]"
+                const orbitFlagSizeClass = orbitGeometry.isMobile
+                  ? "h-[20px] w-[30px] rounded-[4px] p-[1.5px]"
                   : orbitGeometry.isTablet
-                    ? isIndia
-                      ? "h-[18px] w-[26px]"
-                      : "h-[13px] w-[19px]"
-                    : isIndia
-                      ? "h-5 w-7"
-                      : "h-3.5 w-5";
-                const buttonTextClass = orbitGeometry.isMobile
-                  ? isIndia
-                    ? "gap-1 text-[9.5px]"
-                    : "gap-1 text-[8px] tracking-[-0.015em]"
-                  : orbitGeometry.isTablet
-                    ? isIndia
-                      ? "gap-1.5 text-[12px]"
-                      : "gap-1.5 text-[10.5px]"
-                    : isIndia
-                      ? "gap-2 text-[13px]"
-                      : "gap-2 text-xs";
+                    ? "h-[24px] w-[36px] rounded-[4px] p-[2px]"
+                    : "h-[30px] w-[45px] rounded-[5px] p-[2px]";
 
                 return (
                   <button
@@ -1144,37 +1121,25 @@ export default function GlobalReachSection() {
                     onClick={() => handleOrbitCountryClick(country)}
                     data-country-code={country.code}
                     data-country-name={country.name}
-                    className={`global-reach-orbit-country absolute left-1/2 top-1/2 inline-flex items-center bg-transparent border-0 p-0 cursor-pointer transition-colors duration-200 ${
-                      orbitGeometry.isMobile ? "max-w-[84px]" : "whitespace-nowrap"
-                    } ${buttonTextClass} ${
-                      isSelected
-                        ? "text-[#152417] font-semibold"
-                        : "text-[#2A3B2D]/85 hover:text-[#152417] font-medium"
-                    }`}
+                    aria-label={`Select ${country.name}`}
+                    aria-pressed={isSelected}
+                    className="global-reach-orbit-country group absolute left-1/2 top-1/2 inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-opacity duration-200"
                     style={{
-                      opacity: 0.72,
-                      transform: "translate3d(-50%, -50%, 0px) scale(0.88)",
+                      opacity: 0.86,
+                      transform: "translate3d(-50%, -50%, 0px)",
                       willChange: "transform, opacity",
                       boxShadow: "none"
                     }}
                   >
-                    <span className={`relative flex shrink-0 overflow-hidden rounded-[2px] ${flagSizeClass}`}>
-                      <CountryFlag
-                        code={country.code}
-                        country={country.name}
-                        flagEmoji={country.flag}
-                        flagUrl={country.flagUrl}
-                      />
-                    </span>
-                    <span
-                      className={`font-heading tracking-tight ${
-                        orbitGeometry.isMobile
-                          ? "leading-[1.08] text-left"
-                          : "leading-none whitespace-nowrap"
-                      }`}
-                    >
-                      {country.name}
-                    </span>
+                    <UniformFlagTile
+                      country={country}
+                      sizeClass={orbitFlagSizeClass}
+                      shadowClass={
+                        isSelected
+                          ? "shadow-[0_6px_16px_rgba(200,109,59,0.28)] ring-2 ring-[#C86D3B] ring-offset-2 ring-offset-[#F7F4EC]"
+                          : "shadow-[0_4px_12px_rgba(21,36,23,0.12)] group-hover:ring-[#263D2D]/35 group-hover:shadow-[0_6px_14px_rgba(21,36,23,0.18)]"
+                      }
+                    />
                   </button>
                 );
               })}
@@ -1191,21 +1156,10 @@ export default function GlobalReachSection() {
               visible={orbitStageVisible || Boolean(focusedOrbitCountry) || Boolean(activeCountry)}
               flagElement={
                 activeCountry ? (
-                  <span
-                    className={`relative flex shrink-0 overflow-hidden rounded-[2px] ${
-                      activeCountry.code === "IN" ||
-                      String(activeCountry.name || "").trim().toLowerCase() === "india"
-                        ? "h-4 w-6"
-                        : "h-3.5 w-5"
-                    }`}
-                  >
-                    <CountryFlag
-                      code={activeCountry.code}
-                      country={activeCountry.name}
-                      flagEmoji={activeCountry.flag}
-                      flagUrl={activeCountry.flagUrl}
-                    />
-                  </span>
+                  <UniformFlagTile
+                    country={activeCountry}
+                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
+                  />
                 ) : null
               }
             />
@@ -1232,7 +1186,7 @@ export default function GlobalReachSection() {
             </p>
           </div>
 
-          {/* Column 2: Clean Flag Mosaic & Cross-Region Coverage */}
+          {/* Column 2: Uniform Flag Mosaic & Cross-Region Coverage */}
           <div className="space-y-3 text-left">
             <div className="flex flex-wrap items-center gap-2.5">
               {workingCountries.slice(0, 7).map((country) => (
@@ -1240,15 +1194,12 @@ export default function GlobalReachSection() {
                   key={`footer-flag-${country.id}`}
                   type="button"
                   onClick={() => handleOrbitCountryClick(country)}
-                  title={country.name}
                   aria-label={`Focus globe on ${country.name}`}
-                  className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent border-0 p-0 cursor-pointer transition-transform duration-200 hover:scale-110"
+                  className="inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-opacity duration-200 hover:opacity-85"
                 >
-                  <CountryFlag
-                    code={country.code}
-                    country={country.name}
-                    flagEmoji={country.flag}
-                    flagUrl={country.flagUrl}
+                  <UniformFlagTile
+                    country={country}
+                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
                   />
                 </button>
               ))}

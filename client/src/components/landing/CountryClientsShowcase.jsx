@@ -122,9 +122,6 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
       <div className="mb-3 sm:mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {flagElement}
-          <h4 className="font-heading text-sm sm:text-base font-medium tracking-tight text-[#1D2B1F] truncate">
-            {country.name}
-          </h4>
         </div>
         <span className="shrink-0 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.08em] text-[#526B55]">
           {clients.length} {clients.length === 1 ? "Partner" : "Partners"}
