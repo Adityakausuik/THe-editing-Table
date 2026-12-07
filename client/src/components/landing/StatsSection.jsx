@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import founderPortrait from "../../assets/achievement-founder-portrait.jpg";
 import Container from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
+import { AchievementEmblem, MetricGoldSwoosh } from "./AchievementEmblems.jsx";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -12,33 +13,63 @@ if (typeof window !== "undefined") {
 const ACHIEVEMENTS = [
   {
     id: "films-mastered",
+    eyebrow: "OUR CREATIVE MILESTONES",
     value: "500+",
+    valueMain: "500",
+    valuePlus: "+",
     label: "Films Mastered",
-    caption: "Verified Metric"
+    tagline: "STORIES EDITED WITH PRECISION & PURPOSE",
+    emblem: "clapperboard",
+    hasSwoosh: true,
+    hasSparkle: true
   },
   {
     id: "global-clients",
+    eyebrow: "TRUSTED WORLDWIDE",
     value: "45+",
+    valueMain: "45",
+    valuePlus: "+",
     label: "Global Clients",
-    caption: "Verified Metric"
+    tagline: "PARTNERING WITH BRANDS & CREATORS ACROSS MARKETS",
+    emblem: "handshake",
+    hasSwoosh: true,
+    hasSparkle: true
   },
   {
     id: "awards-won",
+    eyebrow: "RECOGNITION & AWARDS",
     value: "18",
+    valueMain: "18",
+    valuePlus: "",
     label: "Awards Won",
-    caption: "Verified Metric"
+    tagline: "HONOURED FOR CREATIVITY, CRAFT & STORYTELLING",
+    emblem: "trophy",
+    hasSwoosh: true,
+    hasSparkle: false
   },
   {
     id: "client-satisfaction",
+    eyebrow: "CLIENT EXPERIENCE",
     value: "99%",
+    valueMain: "99%",
+    valuePlus: "",
     label: "Client Satisfaction",
-    caption: "Verified Metric"
+    tagline: "TRUSTED FOR QUALITY, CONSISTENCY & ON-TIME DELIVERY",
+    emblem: "medal",
+    hasSwoosh: false,
+    hasSparkle: false
   },
   {
     id: "turnaround-days",
+    eyebrow: "DELIVERY THAT KEEPS YOU AHEAD",
     value: "5–7",
+    valueMain: "5–7",
+    valuePlus: "",
     label: "Turnaround Days",
-    caption: "Verified Metric"
+    tagline: "FAST, RELIABLE & PRODUCTION-READY DELIVERY",
+    emblem: "clock",
+    hasSwoosh: false,
+    hasSparkle: false
   }
 ];
 
@@ -170,8 +201,8 @@ export default function StatsSection() {
           grainId="achievements-paper-grain"
         />
 
-        <Container className="relative z-10 max-w-[1040px] w-full px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] items-center gap-3 sm:gap-8 lg:gap-12">
+        <Container className="relative z-10 max-w-[1140px] w-full px-3 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-2.5 sm:gap-7 lg:gap-10">
             {/* LEFT SIDE: Fixed, Faded, Seamlessly Blended Direct Portrait (No Card / Border / Box) */}
             <div className="flex items-center justify-center">
               <img
@@ -194,7 +225,7 @@ export default function StatsSection() {
             </div>
 
             {/* RIGHT SIDE: Fixed-Position Scroll-Driven Achievement Sequence (One at a Time) */}
-            <div className="relative min-h-[155px] sm:min-h-[225px] lg:min-h-[265px] flex items-center">
+            <div className="relative min-h-[250px] sm:min-h-[275px] lg:min-h-[310px] flex items-center">
               {ACHIEVEMENTS.map((item, idx) => (
                 <article
                   key={item.id}
@@ -208,17 +239,80 @@ export default function StatsSection() {
                     visibility: idx === 0 ? "visible" : "hidden",
                     willChange: "transform, opacity, filter"
                   }}
-                  className="absolute inset-0 flex flex-col justify-center"
+                  className="absolute inset-0 flex flex-col items-center justify-center text-center"
                 >
-                  <p className="font-heading text-[2.55rem] sm:text-[4.25rem] lg:text-[5.5rem] min-[1400px]:text-[6.25rem] font-normal tracking-tight leading-[0.94] text-[#263D2D]">
-                    {item.value}
+                  {/* Flanked Editorial Eyebrow Header */}
+                  <div className="w-full max-w-[540px] flex items-center justify-center gap-2 sm:gap-3.5">
+                    <span aria-hidden="true" className="h-px flex-1 bg-[#B6BBA9]/75" />
+                    <span className="font-sans text-[7.5px] sm:text-[10.5px] lg:text-[11px] font-semibold uppercase tracking-[0.13em] sm:tracking-[0.23em] text-[#2B3E2E] whitespace-nowrap">
+                      {item.eyebrow}
+                    </span>
+                    <span aria-hidden="true" className="h-px flex-1 bg-[#B6BBA9]/75" />
+                  </div>
+
+                  {/* Center Lockup: Italic Serif Numeral + Title | Hairline Divider | Bespoke Emblem */}
+                  <div className="mt-3 sm:mt-6 lg:mt-7 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-6 lg:gap-8">
+                    {/* Compact Emblem Above Numeral on Mobile */}
+                    <div
+                      aria-hidden="true"
+                      className="sm:hidden w-[72px] h-[54px] flex items-center justify-center shrink-0"
+                    >
+                      <AchievementEmblem kind={item.emblem} />
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <p className="relative inline-flex items-baseline justify-center font-heading italic text-[2.45rem] sm:text-[3.75rem] md:text-[4.25rem] lg:text-[5rem] min-[1400px]:text-[5.5rem] font-normal tracking-tight leading-[0.88] text-[#263D2D]">
+                        <span>{item.valueMain}</span>
+                        {item.valuePlus && (
+                          <span className="not-italic font-light text-[0.76em] leading-none ml-0.5 text-[#344A39]">
+                            {item.valuePlus}
+                          </span>
+                        )}
+                        {item.hasSwoosh && (
+                          <MetricGoldSwoosh showSparkle={item.hasSparkle} />
+                        )}
+                      </p>
+                      <h2 className="mt-1 sm:mt-2.5 font-heading text-[1.1rem] sm:text-[1.45rem] md:text-[1.75rem] lg:text-[2.15rem] min-[1400px]:text-[2.35rem] font-normal leading-[1.08] text-[#2F4334] sm:whitespace-nowrap">
+                        {item.label}
+                      </h2>
+                    </div>
+
+                    {/* Vertical Hairline Rule (Tablet / Desktop) */}
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block w-px h-20 lg:h-24 bg-[#C2C7B8]/80 shrink-0"
+                    />
+
+                    {/* Bespoke Forest-Green & Antique-Gold Emblem (Tablet / Desktop) */}
+                    <div
+                      aria-hidden="true"
+                      className="hidden sm:flex w-[112px] h-[86px] md:w-[126px] md:h-[96px] lg:w-[144px] lg:h-[108px] min-[1400px]:w-[154px] min-[1400px]:h-[114px] items-center justify-center shrink-0"
+                    >
+                      <AchievementEmblem kind={item.emblem} />
+                    </div>
+                  </div>
+
+                  {/* Supporting Editorial Tagline */}
+                  <p className="mt-2.5 sm:mt-6 lg:mt-7 max-w-[230px] sm:max-w-none font-sans text-[8px] sm:text-[10.5px] lg:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.21em] leading-[1.45] text-[#4C5C49]">
+                    {item.tagline}
                   </p>
-                  <h2 className="mt-1.5 sm:mt-3 font-heading text-[1.08rem] sm:text-3xl lg:text-[2.25rem] min-[1400px]:text-[2.55rem] font-normal leading-tight text-[#344A39]">
-                    {item.label}
-                  </h2>
-                  <p className="mt-2 sm:mt-3.5 text-[8.5px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#6B7A69]">
-                    {item.caption}
-                  </p>
+
+                  {/* 5-Dot Slide Progress Indicator */}
+                  <div
+                    aria-hidden="true"
+                    className="mt-2.5 sm:mt-4 flex items-center justify-center gap-2 sm:gap-2.5"
+                  >
+                    {ACHIEVEMENTS.map((dotItem, dotIdx) => (
+                      <span
+                        key={dotItem.id}
+                        className={
+                          dotIdx === idx
+                            ? "w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#263D2D]"
+                            : "w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border border-[#7E8D78]"
+                        }
+                      />
+                    ))}
+                  </div>
                 </article>
               ))}
             </div>
