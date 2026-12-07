@@ -1003,12 +1003,12 @@ export default function Interactive3DGlobe({
         <div
           ref={labelRef}
           style={{ left: 0, top: 0, opacity: 0 }}
-          className="pointer-events-none absolute z-20 flex items-center gap-1 sm:gap-1.5 rounded-full border border-[#E6C578]/50 bg-[#0F1814]/90 px-1.5 py-[1px] sm:px-3 sm:py-1.5 shadow-[0_6px_22px_rgba(12,20,16,0.45)] backdrop-blur-md transition-opacity duration-200"
+          className="pointer-events-none absolute z-20 flex items-center gap-0.5 sm:gap-1.5 rounded-full border border-[#E6C578]/50 bg-[#0F1814]/90 px-1 py-[1px] sm:px-3 sm:py-1.5 shadow-[0_6px_22px_rgba(12,20,16,0.45)] backdrop-blur-md transition-opacity duration-200"
         >
-          <span className="flex h-2.5 w-2.5 sm:h-4 sm:w-4 items-center justify-center rounded-full bg-[#E6C578]/20 text-[#F5D36E]">
-            <MapPin className="h-2 w-2 sm:h-2.5 sm:w-2.5 stroke-[2.5]" />
+          <span className="flex h-2 w-2 sm:h-4 sm:w-4 items-center justify-center rounded-full bg-[#E6C578]/20 text-[#F5D36E] shrink-0">
+            <MapPin className="h-1.5 w-1.5 sm:h-2.5 sm:w-2.5 stroke-[2.5]" />
           </span>
-          <span className="font-heading text-[7.5px] sm:text-[13px] font-medium text-[#FAF7EE] whitespace-nowrap">
+          <span className="font-heading text-[6px] sm:text-[13px] font-medium text-[#FAF7EE] whitespace-nowrap max-w-[78px] sm:max-w-none truncate">
             {activeLocation.label}
           </span>
         </div>
@@ -1036,14 +1036,14 @@ export default function Interactive3DGlobe({
               }}
               onMouseLeave={handleMarkerHoverLeave}
               title={`${company.brandName}${company.title && company.title !== company.brandName ? ` — ${company.title}` : ""}`}
-              className={`group flex items-center gap-1 sm:gap-1.5 rounded-full border px-1.5 py-[1px] sm:px-2.5 sm:py-1 backdrop-blur-md transition-colors duration-200 cursor-pointer shadow-[0_6px_18px_rgba(10,18,14,0.42)] ${
+              className={`group flex items-center gap-0.5 sm:gap-1.5 rounded-full border px-1 py-[1px] sm:px-2.5 sm:py-1 backdrop-blur-md transition-colors duration-200 cursor-pointer shadow-[0_6px_18px_rgba(10,18,14,0.42)] ${
                 isSelected
                   ? "bg-[#16261E]/95 border-[#F5D36E] ring-1 ring-[#F5D36E]/40"
                   : "bg-[#0F1814]/85 border-[#E6C578]/40 hover:bg-[#16261E]/95 hover:border-[#F5D36E]"
               }`}
             >
               {company.brandLogo ? (
-                <span className="flex h-3 w-3 sm:h-5 sm:w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/95 p-[1.5px] sm:p-[2px]">
+                <span className="flex h-2.5 w-2.5 sm:h-5 sm:w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/95 p-[1px] sm:p-[2px]">
                   <img
                     src={mediaUrl(company.brandLogo)}
                     alt={company.brandName}
@@ -1056,7 +1056,7 @@ export default function Interactive3DGlobe({
                 </span>
               ) : null}
 
-              <span className="text-[7px] sm:text-[11px] font-medium tracking-tight text-[#FAF7EE] whitespace-nowrap max-w-[74px] sm:max-w-[144px] truncate">
+              <span className="text-[5.5px] sm:text-[11px] font-medium tracking-tight text-[#FAF7EE] whitespace-nowrap max-w-[54px] sm:max-w-[144px] truncate">
                 {company.brandName}
               </span>
             </button>

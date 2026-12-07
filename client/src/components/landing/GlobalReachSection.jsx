@@ -1,7 +1,9 @@
 /* global BroadcastChannel, ResizeObserver */
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Clapperboard, MapPin } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
@@ -46,6 +48,7 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
       name: rawName,
       company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
       photo: primaryPhoto || portfolioThumb,
+      brandLogo: String(item.brandLogo || item.logo || "").trim(),
       portfolioThumbnail: portfolioThumb,
       videoUrl: String(item.videoUrl || "").trim(),
       collaborationDate: collabDate,
@@ -244,6 +247,7 @@ export default function GlobalReachSection() {
   const lastOrbitProgressRef = useRef(0);
   const manualAnchorProgressRef = useRef(null);
 
+  const shouldReduceMotion = useReducedMotion();
   const [cmsConfig, setCmsConfig] = useState(null);
   const [cmsLoaded, setCmsLoaded] = useState(false);
   const [collaborations, setCollaborations] = useState([]);
@@ -525,6 +529,19 @@ export default function GlobalReachSection() {
     return countryClientsMap.get(activeCountry.code) || [];
   }, [countryClientsMap, activeCountry?.code]);
 
+  const firstPopulatedCountry = useMemo(() => {
+    for (const c of workingCountries) {
+      if ((countryClientsMap.get(c.code) || []).length > 0) return c;
+    }
+    return null;
+  }, [workingCountries, countryClientsMap]);
+
+  const showcaseCountry =
+    activeCountryClients.length > 0 ? activeCountry : firstPopulatedCountry || activeCountry;
+  const showcaseClients = showcaseCountry?.code
+    ? countryClientsMap.get(showcaseCountry.code) || []
+    : [];
+
   const allHubLocations = useMemo(() => {
     const hubMap = new Map();
     allLocations.forEach((loc) => {
@@ -627,31 +644,29 @@ export default function GlobalReachSection() {
     manualAnchorProgressRef.current = lastOrbitProgressRef.current;
   };
 
-  // Proportional responsive geometry fitted safely inside measured globe stage
+  // Proportional responsive geometry fitted safely inside the right orbital column across all screen sizes
   const orbitGeometry = useMemo(() => {
     const { width, height } = stageDims;
     const viewportW = typeof window !== "undefined" ? window.innerWidth : width;
     const isMobile = viewportW < 640;
     const isTablet = viewportW >= 640 && viewportW < 1024;
-    const isLaptop = viewportW >= 1024 && (width < 680 || height < 500);
+    const isLaptop = viewportW >= 1024 && (width < 620 || height < 500);
 
-    const targetGlobe = isMobile ? 160 : isTablet ? 232 : isLaptop ? 274 : 316;
-    const targetRx = isMobile ? 134 : isTablet ? 222 : isLaptop ? 248 : 272;
-    const targetRy = isMobile ? 124 : isTablet ? 168 : isLaptop ? 196 : 216;
+    const targetGlobe = isMobile ? 104 : isTablet ? 205 : isLaptop ? 274 : 316;
+    const targetRx = isMobile ? 84 : isTablet ? 172 : isLaptop ? 248 : 272;
+    const targetRy = isMobile ? 82 : isTablet ? 154 : isLaptop ? 196 : 216;
 
-    const padX = isMobile ? 30 : isTablet ? 44 : 46;
-    const padY = isMobile ? 22 : 28;
+    const padX = isMobile ? 13 : isTablet ? 24 : 38;
+    const padY = isMobile ? 12 : isTablet ? 18 : 26;
 
-    const maxRx = Math.max(82, Math.floor(width / 2 - padX));
-    const minRx = isMobile ? Math.min(92, maxRx) : Math.min(136, maxRx);
-    const maxRy = Math.max(96, Math.floor(height / 2 - padY));
-    const minRy = isMobile ? Math.min(106, maxRy) : Math.min(134, maxRy);
+    const maxRx = Math.max(58, Math.floor(width / 2 - padX));
+    const maxRy = Math.max(58, Math.floor(height / 2 - padY));
 
-    const orbitRx = Math.round(Math.max(minRx, Math.min(targetRx, maxRx)));
-    const orbitRy = Math.round(Math.max(minRy, Math.min(targetRy, maxRy)));
-    const minGlobe = isMobile ? 140 : 184;
+    const orbitRx = Math.round(Math.min(targetRx, maxRx));
+    const orbitRy = Math.round(Math.min(targetRy, maxRy));
+    const minGlobe = isMobile ? 78 : 150;
     const globeDim = Math.round(
-      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.38, orbitRy * 1.32))
+      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.24, orbitRy * 1.28))
     );
 
     return { globeDim, orbitRx, orbitRy, isMobile, isTablet };
@@ -682,10 +697,10 @@ export default function GlobalReachSection() {
 
       const revealWindow = easeOutCubic(clamp01(p / 0.24));
       // Only separate if an unusually dense CMS list (>14 countries) shares a small mobile ring
-      const useCollisionAvoidance = (isMobile || stageDims.width < 540) && count > 14;
+      const useCollisionAvoidance = (isMobile || stageDims.width < 480) && count > 14;
 
-      const tileW = isMobile ? 30 : isTablet ? 36 : 45;
-      const tileH = isMobile ? 20 : isTablet ? 24 : 30;
+      const tileW = isMobile ? 20 : isTablet ? 32 : 46;
+      const tileH = isMobile ? 14 : isTablet ? 22 : 31;
 
       let frontMostCountry = null;
       let frontMostDepth = -2;
@@ -843,7 +858,7 @@ export default function GlobalReachSection() {
       id="global-reach"
       ref={sectionTrackRef}
       aria-label="Why we're the smart choice for growth"
-      className="relative z-10 bg-[#F7F4EC] pt-20 sm:pt-24 lg:pt-28 pb-16 sm:pb-20 lg:pb-24 overflow-x-clip transition-colors duration-500 scroll-mt-16"
+      className="relative z-10 bg-[#F7F4EC] pt-14 sm:pt-20 lg:pt-24 pb-12 sm:pb-18 lg:pb-24 overflow-x-clip transition-colors duration-500 scroll-mt-16"
     >
       <ConnectedSectionBackground
         variant="global-reach"
@@ -852,98 +867,251 @@ export default function GlobalReachSection() {
       />
 
       {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
-      <div className="relative z-10 max-w-[760px] mx-auto px-5 sm:px-8 text-center mb-10 sm:mb-14 lg:mb-16">
-        <h2 className="font-heading text-[2.15rem] sm:text-[2.95rem] md:text-[3.35rem] lg:text-[3.85rem] font-normal tracking-[-0.025em] leading-[1.08] text-[#1D2B1F]">
-          Why we&apos;re the smart choice for growth
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0.9, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.05 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 max-w-[780px] mx-auto px-4 sm:px-8 text-center mb-5 sm:mb-10 lg:mb-12"
+      >
+        <div className="inline-flex items-center justify-center gap-2.5 sm:gap-4 mb-1 sm:mb-2">
+          <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
+          <span className="font-sans text-[8px] sm:text-[11px] font-medium uppercase tracking-[0.22em] text-[#4C584D]">
+            Why We&apos;re the
+          </span>
+          <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
+        </div>
+
+        <h2 className="font-heading text-[1.5rem] sm:text-[2.65rem] md:text-[3.1rem] lg:text-[3.55rem] font-normal tracking-[-0.02em] leading-[1.08] text-[#121713]">
+          Smart Choice for{" "}
+          <span className="relative inline-block italic text-[#1D5E32]">
+            Growth
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 14"
+              fill="none"
+              className="pointer-events-none absolute -bottom-1 left-0 w-full h-[6px] sm:h-[10px]"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M3 10C48 3 122 2 177 8"
+                stroke="#1D5E32"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
         </h2>
-      </div>
+      </motion.div>
 
-      {/* ================= 2. TWO-COLUMN COMPOSITION: LEFT INFO & CLIENTS / RIGHT 3D GLOBE ================= */}
-      <div className="relative z-10 max-w-[1260px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-x-10 lg:gap-x-12 gap-y-7 sm:gap-y-8 items-start">
-        {/* LEFT COLUMN PART A: Supporting Headline, Minimal Performance Rhythm, Country & City Selectors */}
-        <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 flex flex-col gap-6 sm:gap-7 min-w-0">
-          <div className="space-y-4">
-            <h3 className="font-heading text-[1.55rem] sm:text-[1.95rem] lg:text-[2.2rem] font-normal leading-[1.15] tracking-[-0.015em] text-[#1D2B1F]">
-              Content Built to Drive{" "}
-              <br className="hidden sm:inline" />
-              Results That Matter
-            </h3>
+      {/* ================= 2. PERSISTENT TWO-COLUMN COMPOSITION ACROSS DESKTOP, TABLET & MOBILE ================= */}
+      <div className="relative z-10 max-w-[1260px] mx-auto px-2 sm:px-6 lg:px-10 grid grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-1.5 sm:gap-6 lg:gap-10 items-center">
+        {/* LEFT COLUMN: Editorial Headline, 3 KPI Cards, Growth Curve & Client Social Proof */}
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col gap-2.5 sm:gap-5 lg:gap-6 min-w-0"
+        >
+          {/* Two-Tone Editorial Headline */}
+          <h3 className="font-heading text-[13px] sm:text-[1.6rem] lg:text-[2.15rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#121713]">
+            <span className="italic text-[#1D5E32] block">Content Built to Drive</span>
+            <span className="font-semibold text-[#121713] block">Results That Matter</span>
+          </h3>
 
-            {/* Real CMS Active Destination & Reach Readout (Uniform Selected Flag Instead of Country Name) */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-[13px] text-[#465548]">
+          {/* Three Balanced KPI Cards: Countries, City Hubs, Deep Forest-Green Studios Spotlight */}
+          <div
+            data-testid="growth-kpi-cards"
+            className="grid grid-cols-3 gap-1 sm:gap-2 lg:gap-3"
+          >
+            {/* Card 1: Active Country Flag & Count */}
+            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
               {activeCountry && (
                 <span
-                  aria-label={`Active destination flag`}
-                  className="inline-flex items-center"
+                  aria-label="Active destination flag"
+                  className="inline-flex items-center shrink-0"
                   data-active-country-flag={activeCountry.code}
                 >
                   <UniformFlagTile
                     country={activeCountry}
-                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
+                    sizeClass="h-[10px] w-[14px] sm:h-[18px] sm:w-[27px] lg:h-[20px] lg:w-[30px] rounded-[2px] sm:rounded-[3px] p-[1px]"
                   />
                 </span>
               )}
-              {workingCountries.length > 0 && (
-                <span className="tabular-nums text-[#526B55]">
-                  {workingCountries.length} {workingCountries.length === 1 ? "Country" : "Countries"}
-                </span>
-              )}
-              {allHubLocations.length > 0 && (
-                <span className="tabular-nums text-[#526B55]">
-                  {allHubLocations.length} {allHubLocations.length === 1 ? "City Hub" : "City Hubs"}
-                </span>
-              )}
+              <div className="min-w-0">
+                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
+                  {workingCountries.length}
+                </p>
+                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
+                  {workingCountries.length === 1 ? "Country" : "Countries"}
+                </p>
+              </div>
             </div>
 
-            {/* Minimal Rising Growth Curve Graphic (Borderless Visual Hierarchy aligned with reference) */}
-            <div className="pt-6 select-none" aria-hidden="true">
-              <div className="relative flex items-end gap-2 h-[86px] sm:h-[96px] max-w-[240px]">
-                {GROWTH_BAR_PROFILES.map((bar, idx) => {
-                  const isPeak = idx === GROWTH_BAR_PROFILES.length - 1;
-                  const isNearPeak = idx >= GROWTH_BAR_PROFILES.length - 3;
-                  return (
-                    <div
-                      key={bar.id}
-                      className="relative w-3.5 sm:w-4 shrink-0 flex flex-col items-center justify-end h-full"
-                    >
-                      {isPeak && (
-                        <span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C86D3B] px-2.5 py-0.5 text-[10px] font-semibold tracking-tight text-[#FBF9F4] tabular-nums">
-                          {collaborations.length > 0
-                            ? `${collaborations.length} Studios`
-                            : `${workingCountries.length} Regions`}
-                        </span>
-                      )}
-                      <div
-                        ref={(el) => {
-                          growthBarsRef.current[idx] = el;
-                        }}
-                        style={{
-                          height: `${bar.heightPct}%`,
-                          transformOrigin: "bottom",
-                          transform: `scaleY(${bar.baseScale})`
-                        }}
-                        className={`w-full rounded-t-[4px] transition-colors duration-300 ${
-                          isPeak
-                            ? "bg-[#263D2D]/35"
-                            : isNearPeak
-                              ? "bg-[#263D2D]/20"
-                              : "bg-[#263D2D]/10"
-                        }`}
-                      />
-                    </div>
-                  );
-                })}
+            {/* Card 2: City Hubs */}
+            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
+              <span className="flex h-3 w-3 sm:h-6 sm:w-6 lg:h-7 lg:w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EFE7] text-[#263D2D]">
+                <MapPin
+                  style={{
+                    width: orbitGeometry.isMobile ? "7px" : "14px",
+                    height: orbitGeometry.isMobile ? "7px" : "14px",
+                    flexShrink: 0
+                  }}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </span>
+              <div className="min-w-0">
+                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
+                  {allHubLocations.length}
+                </p>
+                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
+                  {allHubLocations.length === 1 ? "City Hub" : "City Hubs"}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 3: Forest Green Spotlight Studios / Regions */}
+            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-[#16512B] text-white px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_10px_24px_rgba(22,81,43,0.22)] min-w-0">
+              <Clapperboard
+                style={{
+                  width: orbitGeometry.isMobile ? "8px" : "18px",
+                  height: orbitGeometry.isMobile ? "8px" : "18px",
+                  flexShrink: 0
+                }}
+                className="text-white/95"
+                strokeWidth={1.9}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-white tabular-nums leading-[1.05]">
+                  {collaborations.length > 0 ? collaborations.length : workingCountries.length}
+                </p>
+                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-white/90 leading-[1.15] whitespace-nowrap">
+                  {collaborations.length > 0
+                    ? collaborations.length === 1
+                      ? "Studio"
+                      : "Studios"
+                    : "Regions"}
+                </p>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* RIGHT COLUMN: Prominent 3D Interactive Earth Globe + Orbiting Country Flags & Company Markers */}
-        <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[96px] w-full">
+          {/* Ascending Sage-to-Forest Growth Bars + Curved Trend Arrow */}
+          <div className="pt-1 sm:pt-2 select-none" aria-hidden="true">
+            <div className="relative flex items-end gap-1 sm:gap-2 h-[42px] sm:h-[76px] lg:h-[86px] max-w-[155px] sm:max-w-[290px]">
+              {/* Curved Upward Forest-Green Trend Arrow Above Bars */}
+              <svg
+                viewBox="0 0 240 46"
+                fill="none"
+                className="pointer-events-none absolute -top-2 sm:-top-3 left-0 w-[86%] h-[22px] sm:h-[38px] z-10 overflow-visible"
+              >
+                <path
+                  d="M6 40 C 78 36, 148 24, 212 6"
+                  stroke="#1D5E32"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M204 4 L214 5.5 L208 14"
+                  stroke="#1D5E32"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+
+              {GROWTH_BAR_PROFILES.map((bar, idx) => {
+                const isPeak = idx === GROWTH_BAR_PROFILES.length - 1;
+                const isMidHigh = idx >= GROWTH_BAR_PROFILES.length - 4;
+                return (
+                  <div
+                    key={bar.id}
+                    className="relative flex-1 flex flex-col items-center justify-end h-full"
+                  >
+                    <div
+                      ref={(el) => {
+                        growthBarsRef.current[idx] = el;
+                      }}
+                      style={{
+                        height: `${bar.heightPct}%`,
+                        transformOrigin: "bottom",
+                        transform: `scaleY(${bar.baseScale})`
+                      }}
+                      className={`w-full rounded-t-[2px] sm:rounded-t-[5px] transition-colors duration-300 ${
+                        isPeak
+                          ? "bg-[#16512B]"
+                          : isMidHigh
+                            ? "bg-[#7FA381]"
+                            : idx >= 2
+                              ? "bg-[#B8C7B7]"
+                              : "bg-[#DFE6DB]"
+                      }`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Editorial Client Proof, Ratings & Partner Badges Below Chart Inside Same Left Column */}
+          {hasAnyCountryClients && showcaseClients.length > 0 && (
+            <div className="w-full min-w-0">
+              <CountryClientsShowcase
+                country={showcaseCountry}
+                clients={showcaseClients}
+                visible={orbitStageVisible || Boolean(focusedOrbitCountry) || Boolean(showcaseCountry)}
+                flagElement={
+                  showcaseCountry ? (
+                    <UniformFlagTile
+                      country={showcaseCountry}
+                      sizeClass="h-[11px] w-[16px] sm:h-[20px] sm:w-[30px] rounded-[2px] sm:rounded-[3px] p-[1px]"
+                    />
+                  ) : null
+                }
+              />
+            </div>
+          )}
+        </motion.div>
+
+        {/* RIGHT COLUMN: Glowing Orbital Halo + 3D Interactive Earth + Uniform Floating Country Flags */}
+        <div className="lg:sticky lg:top-[96px] w-full flex items-center justify-center">
           <div
             ref={orbitStageRef}
-            className="relative h-[320px] sm:h-[410px] lg:h-[510px] xl:h-[550px] w-full flex items-center justify-center select-none"
+            className="relative h-[225px] sm:h-[370px] lg:h-[490px] xl:h-[540px] w-full flex items-center justify-center select-none"
           >
+            {/* Subtle Warm-Gold Orbital Halo Ring Around Earth */}
+            <svg
+              aria-hidden="true"
+              width="2"
+              height="2"
+              viewBox="-1 -1 2 2"
+              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+              style={{ overflow: "visible" }}
+            >
+              <ellipse
+                cx="0"
+                cy="0"
+                rx={orbitGeometry.orbitRx}
+                ry={orbitGeometry.orbitRy}
+                fill="none"
+                stroke="rgba(205, 173, 108, 0.34)"
+                strokeWidth="1.15"
+              />
+              <ellipse
+                cx="0"
+                cy="0"
+                rx={Math.round(orbitGeometry.globeDim * 0.72)}
+                ry={Math.round(orbitGeometry.globeDim * 0.25)}
+                transform="rotate(-18)"
+                fill="none"
+                stroke="rgba(224, 194, 128, 0.42)"
+                strokeWidth="1.25"
+              />
+            </svg>
+
             {/* Centered Realistic 3D Earth Globe */}
             <div
               className="relative z-25 flex items-center justify-center shrink-0"
@@ -955,7 +1123,7 @@ export default function GlobalReachSection() {
               <Suspense
                 fallback={
                   <div className="h-full w-full flex items-center justify-center">
-                    <div className="h-8 w-8 rounded-full border-2 border-[#CBD6C5] border-t-[#263D2D] animate-spin" />
+                    <div className="h-6 w-6 sm:h-8 sm:w-8 rounded-full border-2 border-[#CBD6C5] border-t-[#263D2D] animate-spin" />
                   </div>
                 }
               >
@@ -969,7 +1137,7 @@ export default function GlobalReachSection() {
               </Suspense>
             </div>
 
-            {/* Uniform Equally Sized Orbiting Country Flags (No Country Name Labels) */}
+            {/* Uniform Equally Sized Orbiting Country Flags */}
             <div className="absolute inset-0 pointer-events-none">
               {workingCountries.map((country, idx) => {
                 const activeIso = resolveIsoCode(
@@ -978,10 +1146,10 @@ export default function GlobalReachSection() {
                 );
                 const isSelected = Boolean(activeIso && activeIso === country.code);
                 const orbitFlagSizeClass = orbitGeometry.isMobile
-                  ? "h-[20px] w-[30px] rounded-[4px] p-[1.5px]"
+                  ? "h-[14px] w-[20px] rounded-[2.5px] p-[1px]"
                   : orbitGeometry.isTablet
-                    ? "h-[24px] w-[36px] rounded-[4px] p-[2px]"
-                    : "h-[30px] w-[45px] rounded-[5px] p-[2px]";
+                    ? "h-[22px] w-[32px] rounded-[4px] p-[1.5px]"
+                    : "h-[31px] w-[46px] rounded-[5px] p-[2px]";
 
                 return (
                   <button
@@ -1008,8 +1176,8 @@ export default function GlobalReachSection() {
                       sizeClass={orbitFlagSizeClass}
                       shadowClass={
                         isSelected
-                          ? "shadow-[0_6px_16px_rgba(200,109,59,0.28)] ring-2 ring-[#C86D3B] ring-offset-2 ring-offset-[#F7F4EC]"
-                          : "shadow-[0_4px_12px_rgba(21,36,23,0.12)] group-hover:ring-[#263D2D]/35 group-hover:shadow-[0_6px_14px_rgba(21,36,23,0.18)]"
+                          ? "shadow-[0_6px_16px_rgba(200,109,59,0.32)] ring-2 ring-[#C86D3B] ring-offset-1 ring-offset-[#F7F4EC]"
+                          : "shadow-[0_4px_12px_rgba(21,36,23,0.14)] ring-1 ring-white/90 group-hover:ring-[#263D2D]/35 group-hover:shadow-[0_6px_14px_rgba(21,36,23,0.2)]"
                       }
                     />
                   </button>
@@ -1018,25 +1186,6 @@ export default function GlobalReachSection() {
             </div>
           </div>
         </div>
-
-        {/* LEFT COLUMN PART B: Active Country Client Proof (Beneath Globe on Mobile/Tablet, Below Selectors on Desktop) */}
-        {hasAnyCountryClients && (
-          <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 w-full min-w-0 pt-1">
-            <CountryClientsShowcase
-              country={activeCountry}
-              clients={activeCountryClients}
-              visible={orbitStageVisible || Boolean(focusedOrbitCountry) || Boolean(activeCountry)}
-              flagElement={
-                activeCountry ? (
-                  <UniformFlagTile
-                    country={activeCountry}
-                    sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
-                  />
-                ) : null
-              }
-            />
-          </div>
-        )}
       </div>
     </section>
   );
