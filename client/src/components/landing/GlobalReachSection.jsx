@@ -2,7 +2,6 @@
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { MapPin } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
@@ -577,13 +576,6 @@ export default function GlobalReachSection() {
     return Array.from(hubMap.values());
   }, [allLocations, collaborations]);
 
-  const activeCountryCities = useMemo(() => {
-    if (!activeCountry?.code) return [];
-    return allHubLocations.filter(
-      (loc) => resolveIsoCode(loc.countryCode, loc.country) === activeCountry.code
-    );
-  }, [allHubLocations, activeCountry?.code]);
-
   const globeActiveLocation = useMemo(() => {
     if (focusedOrbitCountry) return focusedOrbitCountry;
     const targetCountry = scrollActiveCountry || workingCountries[0];
@@ -632,11 +624,6 @@ export default function GlobalReachSection() {
         lon: country.lon
       }
     );
-    manualAnchorProgressRef.current = lastOrbitProgressRef.current;
-  };
-
-  const handleCitySelectClick = (cityLoc) => {
-    setFocusedOrbitCountry(cityLoc);
     manualAnchorProgressRef.current = lastOrbitProgressRef.current;
   };
 
@@ -949,80 +936,7 @@ export default function GlobalReachSection() {
               </div>
             </div>
           </div>
-
-          {/* Borderless Interactive Uniform Country Flags & City-to-Company Navigation */}
-          {workingCountries.length > 0 && (
-            <div className="space-y-3" data-country-selector="true">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-                {workingCountries.map((country) => {
-                  const activeIso = resolveIsoCode(
-                    globeActiveLocation?.countryCode,
-                    globeActiveLocation?.country
-                  );
-                  const isSelected = Boolean(activeIso && activeIso === country.code);
-                  return (
-                    <button
-                      key={`selector-${country.id}`}
-                      type="button"
-                      onClick={() => handleOrbitCountryClick(country)}
-                      data-selector-country={country.code}
-                      aria-label={`Select ${country.name}`}
-                      aria-pressed={isSelected}
-                      className="group relative inline-flex items-center justify-center bg-transparent border-0 p-0 pb-1.5 cursor-pointer transition-opacity duration-200"
-                    >
-                      <UniformFlagTile
-                        country={country}
-                        sizeClass="h-[20px] w-[30px] rounded-[3px] p-[1.5px]"
-                        shadowClass={
-                          isSelected
-                            ? "shadow-[0_4px_10px_rgba(200,109,59,0.22)] ring-1 ring-[#C86D3B]"
-                            : "shadow-[0_2px_7px_rgba(21,36,23,0.10)] opacity-85 group-hover:opacity-100"
-                        }
-                      />
-                      {isSelected && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute bottom-0 left-0 right-0 h-[1.5px] rounded-full bg-[#C86D3B]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Country-to-City Navigation Links whenever Active Country has configured or partner cities */}
-              {activeCountryCities.length > 0 && (
-                <div
-                  className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-1"
-                  data-city-selector="true"
-                >
-                  {activeCountryCities.map((cityLoc) => {
-                    const isCityActive =
-                      String(globeActiveLocation?.city || "").trim().toLowerCase() ===
-                      String(cityLoc.city || "").trim().toLowerCase();
-                    return (
-                      <button
-                        key={cityLoc.id}
-                        type="button"
-                        onClick={() => handleCitySelectClick(cityLoc)}
-                        aria-pressed={isCityActive}
-                        className={`inline-flex items-center gap-1 bg-transparent border-0 p-0 text-xs cursor-pointer transition-colors duration-200 ${
-                          isCityActive
-                            ? "text-[#C86D3B] font-semibold"
-                            : "text-[#526B55] hover:text-[#1D2B1F] font-medium"
-                        }`}
-                      >
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span>{cityLoc.city || cityLoc.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          </div>
+        </div>
 
         {/* RIGHT COLUMN: Prominent 3D Interactive Earth Globe + Orbiting Country Flags & Company Markers */}
         <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[96px] w-full">
