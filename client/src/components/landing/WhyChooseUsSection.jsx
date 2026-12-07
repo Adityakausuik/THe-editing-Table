@@ -1,6 +1,6 @@
 /* global ResizeObserver */
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { mediaUrl } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
@@ -111,18 +111,12 @@ function ServicePillIcon({ id }) {
     );
   }
 
-  return (
-    <Sparkles
-      style={iconStyle}
-      className="text-[#141714]"
-      strokeWidth={2}
-      aria-hidden="true"
-    />
-  );
+  return null;
 }
 
 function NeutralImageSlot({ card }) {
   const slotIdx = WHY_CHOOSE_US_CARDS.findIndex((c) => c.id === card.id) + 1;
+  const hasSlotIcon = card.id !== "creative-brand-content";
 
   return (
     <div
@@ -139,10 +133,12 @@ function NeutralImageSlot({ card }) {
           aria-hidden="true"
           className="flex h-[88px] w-[132px] sm:h-[106px] sm:w-[164px] flex-col items-center justify-center rounded-xl border border-dashed border-[#263D2D]/22 bg-[#F7F4EC]/42"
         >
-          <div className="opacity-50">
-            <ServicePillIcon id={card.id} />
-          </div>
-          <span className="mt-1.5 font-sans text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#263D2D]/60">
+          {hasSlotIcon && (
+            <div className="mb-1.5 opacity-50">
+              <ServicePillIcon id={card.id} />
+            </div>
+          )}
+          <span className="font-sans text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#263D2D]/60">
             {`Visual Slot 0${slotIdx}`}
           </span>
         </div>
