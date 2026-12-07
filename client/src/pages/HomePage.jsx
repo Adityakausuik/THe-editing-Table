@@ -5,10 +5,12 @@ import EditorialShowcase3DSection from "../components/landing/EditorialShowcase3
 import GlobalReachSection from "../components/landing/GlobalReachSection.jsx";
 import HeroSection from "../components/landing/HeroSection.jsx";
 import StatsSection from "../components/landing/StatsSection.jsx";
+import WhyChooseUsSection from "../components/landing/WhyChooseUsSection.jsx";
 
 const HOME_SECTIONS = [
   { key: "hero", name: "Hero", Component: HeroSection },
   { key: "global-reach", name: "Global Reach & Collaborations", Component: GlobalReachSection },
+  { key: "why-choose-us", name: "Why Choose Us", Component: WhyChooseUsSection },
   { key: "editorial", name: "Editorial Showcase", Component: EditorialShowcase3DSection },
   { key: "colour", name: "Colour Showcase", Component: ColourShowcaseSection },
   { key: "stats", name: "Stats", Component: StatsSection },

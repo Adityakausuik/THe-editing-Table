@@ -38,6 +38,15 @@ const SECTION_COMPOSITIONS = {
     secondaryGrad: { x1: "0", y1: "450", x2: "450", y2: "450" },
     highlightGrad: { x1: "0", y1: "450", x2: "410", y2: "450" }
   },
+  "why-choose-us": {
+    // One continuous flowing left wave connecting Global Reach (x = 310) down into Creators (x = 310) without overlap
+    primaryPath:
+      "M0,-180 L310,-180 L310,120 C310,275 185,365 185,450 C185,535 310,615 310,730 L310,1080 L0,1080 Z",
+    secondaryPath:
+      "M1440,220 C1310,295 1215,405 1200,525 C1188,625 1270,715 1440,770 Z",
+    primaryGrad: { x1: "0", y1: "450", x2: "450", y2: "450" },
+    secondaryGrad: { x1: "1440", y1: "450", x2: "980", y2: "450" }
+  },
   creators: {
     // Receives Global Reach C1-vertically at top-left x = 310; exits C1-vertically bottom-right at x = 1110
     primaryPath:
