@@ -42,18 +42,19 @@ export const WHY_CHOOSE_US_CARDS = [
   },
   {
     id: "creative-brand-content",
-    pillLabel: "Creative & Brand Content",
-    heading: "Creative content for brands and businesses",
+    pillLabel: "Creative Content",
+    heading: "Creative content for brands",
     description:
-      "Visual storytelling and brand-focused editing crafted for consistent, engaging and high-quality content.",
+      "Visual storytelling and brand-focused editing crafted for consistent, engaging content.",
     image: "",
-    imageAlt: "Creative & Brand Content showcase",
+    imageAlt: "Creative Content showcase",
     imagePosition: "object-center"
   }
 ];
 
-function ServicePillIcon({ id }) {
-  const iconStyle = { width: "16px", height: "16px", flexShrink: 0 };
+function ServicePillIcon({ id, compact = false }) {
+  const dim = compact ? "10px" : "16px";
+  const iconStyle = { width: dim, height: dim, flexShrink: 0 };
 
   if (id === "video-editing") {
     return (
@@ -114,9 +115,10 @@ function ServicePillIcon({ id }) {
   return null;
 }
 
-function NeutralImageSlot({ card }) {
+function NeutralImageSlot({ card, mode = "desktop", compact = false }) {
   const slotIdx = WHY_CHOOSE_US_CARDS.findIndex((c) => c.id === card.id) + 1;
   const hasSlotIcon = card.id !== "creative-brand-content";
+  const isTablet = mode === "tablet";
 
   return (
     <div
@@ -128,17 +130,39 @@ function NeutralImageSlot({ card }) {
       }}
     >
       {/* Safe-area centered architectural viewfinder slot positioned clearly above the bottom text overlay */}
-      <div className="flex h-[calc(100%-108px)] w-full items-center justify-center px-4 pt-5 sm:h-[calc(100%-116px)] sm:pt-6">
+      <div
+        className={`flex w-full items-center justify-center ${
+          compact
+            ? "h-[calc(100%-78px)] px-1.5 pt-2.5"
+            : isTablet
+              ? "h-[calc(100%-128px)] px-3 pt-3"
+              : "h-[calc(100%-108px)] px-4 pt-5 sm:h-[calc(100%-116px)] sm:pt-6"
+        }`}
+      >
         <div
           aria-hidden="true"
-          className="flex h-[88px] w-[132px] sm:h-[106px] sm:w-[164px] flex-col items-center justify-center rounded-xl border border-dashed border-[#263D2D]/22 bg-[#F7F4EC]/42"
+          className={`flex flex-col items-center justify-center border border-dashed border-[#263D2D]/22 bg-[#F7F4EC]/42 ${
+            compact
+              ? "h-[48px] w-[70px] rounded-lg"
+              : isTablet
+                ? "h-[68px] w-[108px] rounded-xl"
+                : "h-[88px] w-[132px] rounded-xl sm:h-[106px] sm:w-[164px]"
+          }`}
         >
           {hasSlotIcon && (
-            <div className="mb-1.5 opacity-50">
-              <ServicePillIcon id={card.id} />
+            <div className={compact ? "mb-1 opacity-50" : "mb-1.5 opacity-50"}>
+              <ServicePillIcon id={card.id} compact={compact} />
             </div>
           )}
-          <span className="font-sans text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#263D2D]/60">
+          <span
+            className={`font-sans font-semibold uppercase text-[#263D2D]/60 ${
+              compact
+                ? "text-[5.8px] tracking-[0.11em]"
+                : isTablet
+                  ? "text-[8px] tracking-[0.14em]"
+                  : "text-[9.5px] tracking-[0.18em]"
+            }`}
+          >
             {`Visual Slot 0${slotIdx}`}
           </span>
         </div>
@@ -151,6 +175,7 @@ function computeCarouselGeometry(width) {
   if (width >= 1200) {
     return {
       mode: "desktop",
+      isCompact: false,
       cardW: 292,
       cardH: 332,
       offset: 266,
@@ -163,6 +188,7 @@ function computeCarouselGeometry(width) {
   if (width >= 960) {
     return {
       mode: "laptop",
+      isCompact: false,
       cardW: 254,
       cardH: 294,
       offset: 230,
@@ -171,25 +197,37 @@ function computeCarouselGeometry(width) {
       stageH: 360
     };
   }
-  if (width >= 720) {
+  if (width >= 640) {
+    const avail = Math.min(width - 44, 728);
+    const cardW = Math.round(avail * 0.27);
+    const cardH = Math.round(cardW * 1.28);
+    const offset = Math.round((avail - cardW) / 3);
     return {
       mode: "tablet",
-      cardW: 236,
-      cardH: 274,
-      offset: 210,
-      trackShiftX: 0,
-      tiltMap: { "-1": -3.2, "0": 0, "1": 3.2, "2": 5.0 },
-      stageH: 340
+      isCompact: false,
+      cardW,
+      cardH,
+      offset,
+      trackShiftX: -Math.round(offset * 0.5),
+      tiltMap: { "-1": -3.6, "0": 0, "1": 2.4, "2": 4.8 },
+      stageH: cardH + 68
     };
   }
+
+  // Proportional mobile scaling so all 4 tilted cards + floating pills stay fully legible side-by-side without horizontal overflow
+  const avail = Math.max(296, width - 22);
+  const cardW = Math.round(avail * 0.285);
+  const cardH = Math.round(cardW * 1.66);
+  const offset = Math.round((avail - cardW) / 3);
   return {
     mode: "mobile",
-    cardW: 248,
-    cardH: 288,
-    offset: 228,
-    trackShiftX: 0,
-    tiltMap: { "-1": -2.6, "0": 0, "1": 2.6, "2": 4.2 },
-    stageH: 348
+    isCompact: true,
+    cardW,
+    cardH,
+    offset,
+    trackShiftX: -Math.round(offset * 0.5),
+    tiltMap: { "-1": -3.6, "0": 0, "1": 2.4, "2": 4.8 },
+    stageH: cardH + 46
   };
 }
 
@@ -245,6 +283,14 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
     setActiveIdx(idx);
   };
 
+  const handleSelectIndex = (idx) => {
+    if (idx === activeIdx) return;
+    const forwardSteps = (idx - activeIdx + items.length) % items.length;
+    const backwardSteps = (activeIdx - idx + items.length) % items.length;
+    setNavDir(forwardSteps <= backwardSteps ? 1 : -1);
+    setActiveIdx(idx);
+  };
+
   const handlePointerDown = (e) => {
     pointerStartX.current = e.clientX;
   };
@@ -270,29 +316,24 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
     }
   };
 
-  // Position prev/next arrows flush with the leftmost and rightmost card borders across desktop, laptop, tablet, and mobile
+  // Position prev/next arrows flush with the outer left and outer right borders of the 4-card composition across all viewports
   const arrowInsetStyle =
-    geo.mode === "desktop" || geo.mode === "laptop"
+    geo.mode === "mobile"
       ? {
+          left: "4px",
+          right: "4px"
+        }
+      : {
           left: `calc(50% + ${geo.trackShiftX - geo.offset - Math.round(geo.cardW * 0.5) - 10}px)`,
           right: `calc(50% - ${geo.trackShiftX + geo.offset * 2 + Math.round(geo.cardW * 0.5) - 6}px)`
-        }
-      : geo.mode === "tablet"
-        ? {
-            left: `calc(50% - ${geo.offset + Math.round(geo.cardW * 0.5) - 6}px)`,
-            right: `calc(50% - ${geo.offset + Math.round(geo.cardW * 0.5) - 6}px)`
-          }
-        : {
-            left: "max(8px, calc(50% - 144px))",
-            right: "max(8px, calc(50% - 144px))"
-          };
+        };
 
   return (
     <section
       ref={sectionRef}
       id="why-choose-us"
       aria-label="Why Choose Us — Built for brands, creators and businesses who want to stand out"
-      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-14 sm:pt-18 lg:pt-20 pb-16 sm:pb-20 lg:pb-24 select-none scroll-mt-16"
+      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-14 sm:pt-18 lg:pt-20 pb-14 sm:pb-20 lg:pb-24 select-none scroll-mt-16"
     >
       <ConnectedSectionBackground
         variant="why-choose-us"
@@ -300,9 +341,9 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
         grainId="why-choose-us-plaster-grain"
       />
 
-      <div className="relative z-10 max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 max-w-[1260px] mx-auto px-2 sm:px-6 lg:px-8">
         {/* Centered Floating Pill + Balanced Editorial Headline */}
-        <div className="max-w-[900px] mx-auto text-center">
+        <div className="max-w-[900px] mx-auto px-2 sm:px-0 text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 sm:px-5 sm:py-2 border border-[#E5E7E0] shadow-[0_6px_18px_rgba(24,32,26,0.08)]">
             <Video
               style={{ width: "15px", height: "15px", flexShrink: 0 }}
@@ -321,7 +362,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
           </h2>
         </div>
 
-        {/* Continuous 4-Card Tilted Overlapping Carousel */}
+        {/* Continuous 4-Card Tilted Overlapping Conveyor Carousel */}
         <div
           ref={stageRef}
           onPointerDown={handlePointerDown}
@@ -332,8 +373,8 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
           aria-roledescription="carousel"
           aria-label="Our Editing Services"
           data-active-service={items[activeIdx].id}
-          style={{ height: `${geo.stageH + 26}px` }}
-          className="relative mt-7 sm:mt-10 lg:mt-11 w-full flex items-center justify-center touch-pan-y focus:outline-none"
+          style={{ height: `${geo.stageH + (geo.isCompact ? 16 : 26)}px` }}
+          className="relative mt-6 sm:mt-10 lg:mt-11 w-full flex items-center justify-center touch-pan-y focus:outline-none"
         >
           {items.map((card, idx) => {
             const rawDiff = (idx - activeIdx + items.length) % items.length;
@@ -342,21 +383,19 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             const isCenter = slot === 0;
             const isFarBack = slot === 2;
             const rotate = geo.tiltMap[String(slot)] ?? 0;
-            const x =
-              geo.mode === "tablet" && isFarBack
-                ? geo.offset + 28
-                : geo.trackShiftX + slot * geo.offset;
-            const y = isCenter ? -6 : isFarBack ? 14 : 7;
-            const scale = isCenter ? 1.04 : isFarBack ? 0.91 : 0.96;
+            const x = geo.trackShiftX + slot * geo.offset;
+            const y = isCenter ? (geo.isCompact ? -8 : -9) : isFarBack ? (geo.isCompact ? 12 : 15) : (geo.isCompact ? 5 : 6);
+            const scale = isCenter ? 1.05 : isFarBack ? 0.9 : 0.96;
+            const opacity = isCenter ? 1 : isFarBack ? 0.94 : 0.98;
 
-            // Assign layering so wrapping back card glides beneath adjacent front cards smoothly
+            // Layer depth so cards flow smoothly across the conveyor behind active prominence without flickering
             let zIndex = 24;
             if (isCenter) {
               zIndex = 36;
             } else if (isFarBack) {
-              zIndex = navDir > 0 ? 10 : 14;
+              zIndex = navDir > 0 ? 8 : 14;
             } else if (slot === -1) {
-              zIndex = navDir < 0 ? 12 : 25;
+              zIndex = navDir < 0 ? 10 : 25;
             } else {
               zIndex = 25;
             }
@@ -370,11 +409,11 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                 data-slot={slot}
                 onClick={() => handleSelectCard(idx, slot)}
                 initial={false}
-                animate={{ x, y, rotate, scale }}
+                animate={{ x, y, rotate, scale, opacity }}
                 transition={
                   shouldReduceMotion
                     ? { duration: 0.01 }
-                    : { type: "spring", stiffness: 255, damping: 28, mass: 0.92 }
+                    : { duration: 0.58, ease: [0.22, 1, 0.36, 1] }
                 }
                 style={{
                   width: `${geo.cardW}px`,
@@ -382,7 +421,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                   left: "50%",
                   top: "50%",
                   marginLeft: `${-geo.cardW / 2}px`,
-                  marginTop: `${-geo.cardH / 2 + 8}px`,
+                  marginTop: `${-geo.cardH / 2 + (geo.isCompact ? 6 : 8)}px`,
                   zIndex
                 }}
                 className={`absolute origin-center select-none ${
@@ -390,16 +429,30 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                 }`}
               >
                 {/* Floating White Service Pill Positioned Above Top Border */}
-                <div className="pointer-events-none absolute -top-[18px] left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white px-3.5 py-1.5 sm:px-4 sm:py-1.5 border border-[#E5E7E0] shadow-[0_8px_20px_rgba(17,24,18,0.12)] whitespace-nowrap">
-                  <ServicePillIcon id={card.id} />
-                  <span className="font-sans text-[11.5px] sm:text-[13.5px] font-bold tracking-[-0.015em] text-[#141714]">
+                <div
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 inline-flex items-center rounded-full bg-white border border-[#E5E7E0] whitespace-nowrap ${
+                    geo.isCompact
+                      ? "-top-[10px] gap-0.5 px-1.5 py-[2px] shadow-[0_4px_10px_rgba(17,24,18,0.12)]"
+                      : "-top-[18px] gap-1.5 sm:gap-2 px-3.5 py-1.5 sm:px-4 sm:py-1.5 shadow-[0_8px_20px_rgba(17,24,18,0.12)]"
+                  }`}
+                >
+                  <ServicePillIcon id={card.id} compact={geo.isCompact} />
+                  <span
+                    className={`font-sans font-bold tracking-[-0.015em] text-[#141714] ${
+                      geo.isCompact ? "text-[6.8px]" : "text-[11.5px] sm:text-[13.5px]"
+                    }`}
+                  >
                     {card.pillLabel}
                   </span>
                 </div>
 
                 {/* Rounded Visual Container with Crisp Border & Soft Shadow */}
                 <div
-                  className={`relative h-full w-full overflow-hidden rounded-[22px] sm:rounded-[26px] border-[3px] border-white/95 bg-[#D5D0C5] ring-1 ring-[#1D2B1F]/10 transition-shadow duration-300 ${
+                  className={`relative h-full w-full overflow-hidden bg-[#D5D0C5] ring-1 ring-[#1D2B1F]/10 transition-shadow duration-300 ${
+                    geo.isCompact
+                      ? "rounded-[13px] border-[2px] border-white/95"
+                      : "rounded-[22px] sm:rounded-[26px] border-[3px] border-white/95"
+                  } ${
                     isCenter
                       ? "shadow-[0_24px_50px_-12px_rgba(17,24,18,0.24)]"
                       : "shadow-[0_18px_38px_-10px_rgba(17,24,18,0.16)]"
@@ -415,7 +468,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                       className={`h-full w-full object-cover ${card.imagePosition || "object-center"} select-none`}
                     />
                   ) : (
-                    <NeutralImageSlot card={card} />
+                    <NeutralImageSlot card={card} mode={geo.mode} compact={geo.isCompact} />
                   )}
 
                   {/* Bottom Dark Gradient Overlay Scrim */}
@@ -427,12 +480,28 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                   {/* Dark Semi-Transparent Glass Overlay Card Containing Independent Heading & Description */}
                   <div
                     style={{ backgroundColor: "rgba(20, 24, 21, 0.84)" }}
-                    className="absolute inset-x-2.5 bottom-2.5 rounded-[14px] sm:rounded-[16px] backdrop-blur-[10px] border border-white/15 px-3 py-2.5 sm:px-3.5 sm:py-3 text-center"
+                    className={`absolute backdrop-blur-[10px] border border-white/15 text-center ${
+                      geo.isCompact
+                        ? "inset-x-1 bottom-1 rounded-[8px] px-1.5 py-1.5"
+                        : "inset-x-2.5 bottom-2.5 rounded-[14px] sm:rounded-[16px] px-3 py-2.5 sm:px-3.5 sm:py-3"
+                    }`}
                   >
-                    <h3 className="font-sans text-[12.5px] sm:text-[13.5px] font-semibold leading-[1.2] tracking-[-0.01em] text-white">
+                    <h3
+                      className={`font-sans font-semibold tracking-[-0.01em] text-white ${
+                        geo.isCompact
+                          ? "text-[7.2px] leading-[1.12]"
+                          : "text-[12.5px] sm:text-[13.5px] leading-[1.2]"
+                      }`}
+                    >
                       {card.heading}
                     </h3>
-                    <p className="mt-1 font-sans text-[10.5px] sm:text-[11.5px] font-normal leading-[1.35] text-white/90">
+                    <p
+                      className={`font-sans font-normal text-white/90 ${
+                        geo.isCompact
+                          ? "mt-0.5 text-[5.7px] leading-[1.2]"
+                          : "mt-1 text-[10.5px] sm:text-[11.5px] leading-[1.35]"
+                      }`}
+                    >
                       {card.description}
                     </p>
                   </div>
@@ -448,10 +517,16 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             data-testid="why-choose-prev"
             aria-label="Previous service card"
             style={{ left: arrowInsetStyle.left }}
-            className="absolute top-1/2 -translate-y-1/2 z-40 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white/95 hover:bg-white text-[#141714] border border-[#E2E5DD] shadow-[0_8px_22px_rgba(17,24,18,0.18)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D]"
+            className={`absolute top-1/2 -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-white/95 hover:bg-white text-[#141714] border border-[#E2E5DD] shadow-[0_8px_22px_rgba(17,24,18,0.18)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${
+              geo.isCompact ? "h-7 w-7" : "h-9 w-9 sm:h-11 sm:w-11"
+            }`}
           >
             <ChevronLeft
-              style={{ width: "18px", height: "18px", flexShrink: 0 }}
+              style={{
+                width: geo.isCompact ? "14px" : "18px",
+                height: geo.isCompact ? "14px" : "18px",
+                flexShrink: 0
+              }}
               strokeWidth={2.4}
               aria-hidden="true"
             />
@@ -464,14 +539,48 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             data-testid="why-choose-next"
             aria-label="Next service card"
             style={{ right: arrowInsetStyle.right }}
-            className="absolute top-1/2 -translate-y-1/2 z-40 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-[#F28C1B] hover:bg-[#E07C10] text-white border-2 border-white/90 shadow-[0_10px_24px_rgba(242,140,27,0.42)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F28C1B] focus-visible:ring-offset-2"
+            className={`absolute top-1/2 -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-[#F28C1B] hover:bg-[#E07C10] text-white border-2 border-white/90 shadow-[0_10px_24px_rgba(242,140,27,0.42)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F28C1B] focus-visible:ring-offset-2 ${
+              geo.isCompact ? "h-8 w-8" : "h-10 w-10 sm:h-12 sm:w-12"
+            }`}
           >
             <ChevronRight
-              style={{ width: "20px", height: "20px", flexShrink: 0 }}
+              style={{
+                width: geo.isCompact ? "16px" : "20px",
+                height: geo.isCompact ? "16px" : "20px",
+                flexShrink: 0
+              }}
               strokeWidth={2.5}
               aria-hidden="true"
             />
           </button>
+        </div>
+
+        {/* Pagination Indicators Synchronized Across Desktop & Mobile */}
+        <div
+          data-testid="why-choose-pagination"
+          role="tablist"
+          aria-label="Service cards pagination"
+          className="mt-3 sm:mt-4 flex items-center justify-center gap-2"
+        >
+          {items.map((card, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <button
+                key={`dot-${card.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`View ${card.pillLabel}`}
+                data-testid={`why-choose-dot-${card.id}`}
+                onClick={() => handleSelectIndex(idx)}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${
+                  isActive
+                    ? "w-6 bg-[#263D2D]"
+                    : "w-2 bg-[#263D2D]/25 hover:bg-[#263D2D]/45"
+                }`}
+              />
+            );
+          })}
         </div>
       </div>
     </section>
