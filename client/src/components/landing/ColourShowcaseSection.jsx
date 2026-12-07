@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SlidersHorizontal, X } from "lucide-react";
+import {
+  ChevronsLeftRight,
+  Layers,
+  Palette,
+  SlidersHorizontal,
+  X
+} from "lucide-react";
 import Container from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 
-// Existing studio fallback assets for the 5 independent scenes (zero overlap)
+// Existing studio fallback assets for the 5 independent scenes
 import hero01MeadowPhoto from "../../assets/hero-collage/hero-01-couple-meadow.webp";
 import hero02JuttiPhoto from "../../assets/hero-collage/hero-02-jutti-smile.webp";
 import hero04GoldPhoto from "../../assets/hero-collage/hero-04-gold-celebration.webp";
@@ -24,16 +30,31 @@ if (typeof window !== "undefined") {
  */
 const BASE_COLOUR_SCENES = [
   {
+    id: "wedding-ceremony",
+    title: "Wedding Ceremony",
+    caption: "Regal crimson, sage & sandstone architectural calibration",
+    description:
+      "Multi-palette ceremonial grading separating bridal scarlet, pistachio silk, and warm sandstone under ambient mandap light.",
+    mainImage: royalCeremonyPhoto,
+    mainFallback: royalCeremonyPhoto,
+    cardObjectPos: "object-[50%_42%]",
+    sliderObjectPos: "object-[50%_44%]",
+    rawFilter: "saturate(0.08) contrast(0.86) brightness(0.98)",
+    gradedFilter: "saturate(1.12) contrast(1.05) brightness(1.02)",
+    palette: ["#B22222", "#8FA876", "#C59B73", "#E4C582"]
+  },
+  {
     id: "bride-portrait",
     title: "Bride Portrait",
     caption: "Natural skin luminance & silk zari micro-contrast",
     description:
       "Natural tones, rich skin detail, and our signature warm grade preserving fine bridal jewellery and luminous handwoven silk.",
-    mainImage: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
+    mainImage:
+      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=85",
     mainFallback: hero04GoldPhoto,
     cardObjectPos: "object-[50%_20%]",
     sliderObjectPos: "object-[50%_28%]",
-    rawFilter: "saturate(0.18) contrast(0.86) brightness(0.96)",
+    rawFilter: "saturate(0.08) contrast(0.86) brightness(0.98)",
     gradedFilter: "saturate(1.12) contrast(1.05) brightness(1.02)",
     palette: ["#C82332", "#C69850", "#DFB195", "#261E1B"]
   },
@@ -47,23 +68,9 @@ const BASE_COLOUR_SCENES = [
     mainFallback: hero01MeadowPhoto,
     cardObjectPos: "object-[50%_26%]",
     sliderObjectPos: "object-[50%_30%]",
-    rawFilter: "saturate(0.24) contrast(0.84) brightness(0.95)",
+    rawFilter: "saturate(0.08) contrast(0.85) brightness(0.97)",
     gradedFilter: "saturate(1.08) contrast(1.04) brightness(1.02)",
     palette: ["#7E8B63", "#EAE7E0", "#A88F59", "#3B4A38"]
-  },
-  {
-    id: "wedding-ceremony",
-    title: "Wedding Ceremony",
-    caption: "Regal crimson, sage & sandstone architectural calibration",
-    description:
-      "Multi-palette ceremonial grading separating bridal scarlet, pistachio silk, and warm sandstone under ambient mandap light.",
-    mainImage: royalCeremonyPhoto,
-    mainFallback: royalCeremonyPhoto,
-    cardObjectPos: "object-[50%_42%]",
-    sliderObjectPos: "object-[50%_44%]",
-    rawFilter: "saturate(0.22) contrast(0.85) brightness(0.94)",
-    gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.01)",
-    palette: ["#B22222", "#8FA876", "#C59B73", "#E4C582"]
   },
   {
     id: "jewellery-details",
@@ -71,11 +78,12 @@ const BASE_COLOUR_SCENES = [
     caption: "Precious metal specular recovery & fine-art texture",
     description:
       "Precision micro-contrast shaping for brushed yellow gold, heirloom Kundan craft, silk embroidery, and fine textures.",
-    mainImage: "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85",
+    mainImage:
+      "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85",
     mainFallback: hero02JuttiPhoto,
     cardObjectPos: "object-center",
     sliderObjectPos: "object-center",
-    rawFilter: "saturate(0.20) contrast(0.86) brightness(0.96)",
+    rawFilter: "saturate(0.08) contrast(0.86) brightness(0.98)",
     gradedFilter: "saturate(1.12) contrast(1.06) brightness(1.02)",
     palette: ["#D4AF37", "#E6D9C7", "#7D6A52", "#2D2926"]
   },
@@ -89,9 +97,30 @@ const BASE_COLOUR_SCENES = [
     mainFallback: champagnePeachPhoto,
     cardObjectPos: "object-[50%_20%]",
     sliderObjectPos: "object-[50%_18%]",
-    rawFilter: "saturate(0.22) contrast(0.85) brightness(0.95)",
+    rawFilter: "saturate(0.08) contrast(0.86) brightness(0.97)",
     gradedFilter: "saturate(1.10) contrast(1.04) brightness(1.02)",
     palette: ["#E8BEAC", "#D8D2C6", "#CF7539", "#3D4C3E"]
+  }
+];
+
+const COLOUR_FEATURE_HIGHLIGHTS = [
+  {
+    id: "true-to-life",
+    Icon: Palette,
+    line1: "True-to-Life",
+    line2: "Colours"
+  },
+  {
+    id: "custom-grading",
+    Icon: SlidersHorizontal,
+    line1: "Custom",
+    line2: "Colour Grading"
+  },
+  {
+    id: "film-finish",
+    Icon: Layers,
+    line1: "Film-Like",
+    line2: "Finish"
   }
 ];
 
@@ -100,39 +129,39 @@ function clamp(v, min, max) {
 }
 
 function getReelGeometry(tier) {
-  // Identical spatial proportions scaled smoothly with card width across breakpoints
+  // Proportional tilted layered card deck geometry across mobile, tablet, and desktop
   if (tier === "mobile") {
     return {
-      yStep: 68,
-      xShift: 7,
-      zActive: 75,
-      zSpan: 155
+      yStep: 11,
+      xShift: 3,
+      zActive: 48,
+      zSpan: 90
     };
   }
   if (tier === "tablet") {
     return {
-      yStep: 112,
-      xShift: 12,
-      zActive: 95,
-      zSpan: 195
+      yStep: 20,
+      xShift: 5,
+      zActive: 70,
+      zSpan: 130
     };
   }
   return {
-    yStep: 146,
-    xShift: 16,
-    zActive: 115,
-    zSpan: 245
+    yStep: 28,
+    xShift: 7,
+    zActive: 86,
+    zSpan: 155
   };
 }
 
 export default function ColourShowcaseSection() {
   const trackRef = useRef(null);
   const cardRefs = useRef([]);
-  const glowRefs = useRef([]);
   const scrimRefs = useRef([]);
   const activeIndexRef = useRef(0);
   const isDraggingSliderRef = useRef(false);
   const sliderId = useId();
+  const shouldReduceMotion = useReducedMotion();
 
   const [viewportTier, setViewportTier] = useState("desktop");
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
@@ -141,8 +170,9 @@ export default function ColourShowcaseSection() {
 
   const scenes = BASE_COLOUR_SCENES;
   const activeScene = scenes[activeSceneIndex] || scenes[0];
+  const isMobileTier = viewportTier === "mobile";
 
-  // Preload all scene photos on mount so AnimatePresence scene transitions paint without delay
+  // Preload all scene photos on mount so transitions and RAW/GRADED comparisons paint immediately
   useEffect(() => {
     if (typeof window === "undefined") return;
     const urls = new Set();
@@ -157,12 +187,12 @@ export default function ColourShowcaseSection() {
     });
   }, [scenes]);
 
-  // Reset RAW vs GRADED comparison divider cleanly whenever active scene switches
+  // Reset RAW vs GRADED divider smoothly when active scene switches
   useEffect(() => {
     setSliderPos(50);
   }, [activeSceneIndex]);
 
-  // Responsive tier detection matching identical proportional scaling across screens
+  // Responsive tier detection preserving identical two-column composition across viewports
   useEffect(() => {
     const updateTier = () => {
       const w = window.innerWidth;
@@ -174,7 +204,7 @@ export default function ColourShowcaseSection() {
     return () => window.removeEventListener("resize", updateTier);
   }, []);
 
-  // C-infinity continuous 3D vertical curve solver driven at 60/120fps on GPU transforms + opacity only
+  // Smooth C-infinity layered deck progression driven by sticky scroll trigger
   const applyReelProgress = useCallback(
     (rawProgress, reducedMotion = false) => {
       const p = clamp(rawProgress, 0, 1);
@@ -182,7 +212,6 @@ export default function ColourShowcaseSection() {
       const activeFloat = p * totalTransitions;
       const nextIdx = clamp(Math.round(activeFloat), 0, scenes.length - 1);
 
-      // Preserve uninterrupted comparison dragging when user actively scrubs the RAW/GRADED slider
       if (!isDraggingSliderRef.current && nextIdx !== activeIndexRef.current) {
         activeIndexRef.current = nextIdx;
         setActiveSceneIndex(nextIdx);
@@ -192,7 +221,6 @@ export default function ColourShowcaseSection() {
 
       cardRefs.current.forEach((cardEl, i) => {
         if (!cardEl) return;
-        const glowEl = glowRefs.current[i];
         const scrimEl = scrimRefs.current[i];
 
         if (reducedMotion) {
@@ -200,36 +228,35 @@ export default function ColourShowcaseSection() {
           const offset = i - nextIdx;
           gsap.set(cardEl, {
             x: 0,
-            y: offset * (viewportTier === "mobile" ? 44 : 90),
-            z: isCurrent ? geom.zActive : -80,
-            scale: isCurrent ? 1 : 0.84,
+            y: offset * geom.yStep * 0.65,
+            z: isCurrent ? geom.zActive : -40,
+            scale: isCurrent ? 1 : 0.92,
             rotationX: 0,
             rotationY: 0,
-            rotationZ: 0,
-            opacity: Math.abs(offset) <= 1 ? (isCurrent ? 1 : 0.65) : 0,
-            zIndex: isCurrent ? 60 : 30 - Math.abs(offset) * 8
+            rotationZ: isCurrent ? -1.4 : -3.6 + offset * 1.4,
+            opacity: Math.abs(offset) <= 2 ? (isCurrent ? 1 : 0.72) : 0,
+            zIndex: isCurrent ? 60 : 32 - Math.abs(offset) * 8
           });
-          if (glowEl) gsap.set(glowEl, { opacity: isCurrent ? 1 : 0 });
-          if (scrimEl) gsap.set(scrimEl, { opacity: isCurrent ? 0 : 0.25 });
+          if (scrimEl) gsap.set(scrimEl, { opacity: isCurrent ? 0 : 0.16 });
           return;
         }
 
         const d = i - activeFloat;
         const absD = Math.abs(d);
 
-        // Smooth C-infinity rational curve & Gaussian bells (zero piecewise kinks or jerks)
-        const y = geom.yStep * (d / (1 + 0.30 * absD));
-        const x = geom.xShift * (d / (1 + 0.35 * absD));
-        const z = geom.zActive - geom.zSpan * (1 - Math.exp(-0.42 * d * d));
-        const scale = 0.54 + 0.46 * Math.exp(-0.24 * d * d);
+        // Compact stacked photo deck keeping subtle tilt and rounded frame layers peeking cleanly behind active card
+        const y = geom.yStep * (d / (1 + 0.35 * absD));
+        const x = geom.xShift * Math.sin(d * 0.9);
+        const z = geom.zActive - geom.zSpan * (1 - Math.exp(-0.55 * d * d));
+        const scale = 0.85 + 0.15 * Math.exp(-0.42 * d * d);
 
-        const rotationY = 7.5 + 4.5 * Math.tanh(absD * 0.9);
-        const rotationX = -7.0 * Math.tanh(d * 0.85);
-        const rotationZ = -1.2 + 2.4 * Math.tanh(d * 0.8);
+        const rotationY = 2.2 * Math.tanh(d * 0.7);
+        const rotationX = -1.8 * Math.tanh(d * 0.7);
+        const rotationZ = -1.4 - 2.3 * Math.tanh(d * 0.85);
 
-        let opacity = Math.exp(-0.21 * d * d);
-        if (absD > 2.0) {
-          opacity *= clamp(1 - (absD - 2.0) * 0.85, 0, 1);
+        let opacity = Math.exp(-0.34 * d * d);
+        if (absD > 2.2) {
+          opacity *= clamp(1 - (absD - 2.2) * 0.9, 0, 1);
         }
 
         const zIndex = Math.round(60 - absD * 12);
@@ -246,13 +273,8 @@ export default function ColourShowcaseSection() {
           zIndex
         });
 
-        if (glowEl) {
-          const glowOpacity = Math.exp(-4.0 * d * d);
-          gsap.set(glowEl, { opacity: Number(glowOpacity.toFixed(3)) });
-        }
-
         if (scrimEl) {
-          const scrimOpacity = (1 - Math.exp(-1.1 * d * d)) * 0.34;
+          const scrimOpacity = (1 - Math.exp(-1.1 * d * d)) * 0.18;
           gsap.set(scrimEl, { opacity: Number(scrimOpacity.toFixed(3)) });
         }
       });
@@ -260,7 +282,7 @@ export default function ColourShowcaseSection() {
     [scenes.length, viewportTier]
   );
 
-  // Persistent exponential GSAP ticker damper driven by isolated ScrollTrigger (zero tween restart jitter)
+  // Smooth exponential GSAP damper synced with vertical scroll
   useEffect(() => {
     if (typeof window === "undefined" || !trackRef.current) return undefined;
 
@@ -282,7 +304,6 @@ export default function ColourShowcaseSection() {
       const now = performance.now();
       const dt = Math.min(0.25, Math.max(0.001, (now - lastTickMs) / 1000));
       lastTickMs = now;
-      // Exponential time-constant filter driven by real elapsed frame time so inertia stays silky without stalling on dropped frames
       const alpha = 1 - Math.exp(-12.5 * dt);
       const diff = targetProgress - currentProgress;
 
@@ -330,7 +351,6 @@ export default function ColourShowcaseSection() {
     window.addEventListener("scroll", onScrollPassive, { passive: true });
     window.addEventListener("resize", onScrollPassive, { passive: true });
 
-    // Initial synchronous hydration at mount scroll offset
     syncTarget(true);
 
     return () => {
@@ -343,7 +363,6 @@ export default function ColourShowcaseSection() {
     };
   }, [applyReelProgress]);
 
-  // Smooth scroll to focus an inactive background photograph when clicked directly
   const focusCardByScroll = useCallback(
     (idx) => {
       const el = trackRef.current;
@@ -361,11 +380,9 @@ export default function ColourShowcaseSection() {
     [scenes.length]
   );
 
-  // Track pointer interactions cleanly so active slider drags never get interrupted
   const endSliderDrag = useCallback(() => {
     if (!isDraggingSliderRef.current) return;
     isDraggingSliderRef.current = false;
-    // Sync discrete panel after pointer release in case user scrolled right at end of drag
     const el = trackRef.current;
     if (el) {
       const travel = Math.max(1, el.offsetHeight - window.innerHeight);
@@ -404,30 +421,44 @@ export default function ColourShowcaseSection() {
       id="colour-grading-showcase"
       data-section="colour-grading"
       data-active-scene={activeScene.id}
-      aria-label="Color Science & Signature Grading"
-      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16"
+      aria-label="Colour Science & Signature Grading"
+      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16"
     >
-      {/* Unified Pinned Two-Column Stage across Desktop, Tablet, and Mobile */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-16 pb-4 sm:pt-20 sm:pb-6">
+      {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-14 pb-4 sm:pt-20 sm:pb-6">
         <ConnectedSectionBackground
           variant="colour"
           targetRef={trackRef}
           grainId="colour-showcase-grain"
         />
 
-        <Container className="relative z-10 max-w-[1260px] w-full px-3 sm:px-6">
-          <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-3 sm:gap-6 lg:gap-10">
-            {/* LEFT SIDE: Vertical 3D Layered Photography Gallery */}
-            <div className="relative flex items-center justify-center">
+        <Container className="relative z-10 max-w-[1260px] w-full px-2.5 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
+            {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="relative flex items-center justify-center"
+            >
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute w-[150px] sm:w-[290px] lg:w-[420px] h-[150px] sm:h-[260px] lg:h-[370px] rounded-full bg-[radial-gradient(circle,rgba(226,152,68,0.16)_0%,rgba(226,152,68,0)_72%)] blur-2xl"
-              />
-
-              <div
-                className="relative w-full h-[260px] sm:h-[380px] lg:h-[490px] min-[1400px]:h-[530px] flex items-center justify-center overflow-visible"
+                className="relative w-full h-[210px] sm:h-[360px] lg:h-[465px] xl:h-[510px] flex items-center justify-center overflow-visible"
                 style={{ perspective: "1350px", transformStyle: "preserve-3d" }}
               >
+                {/* Layered Soft Sage-Green Architectural Mat Plates Peeking Top & Bottom Behind Active Photo */}
+                <div
+                  aria-hidden="true"
+                  style={{ transform: "rotate(-5.8deg) translate(-2px, -1px)" }}
+                  className="pointer-events-none absolute w-[114px] sm:w-[232px] md:w-[290px] lg:w-[392px] xl:w-[436px] aspect-[4/3.65] rounded-[12px] sm:rounded-[20px] bg-[#94A495]/88 border border-white/55 shadow-[0_18px_38px_-14px_rgba(30,45,32,0.28)] z-[4]"
+                />
+                <div
+                  aria-hidden="true"
+                  style={{ transform: "rotate(-3.1deg) translateY(-1px)" }}
+                  className="pointer-events-none absolute w-[122px] sm:w-[248px] md:w-[308px] lg:w-[416px] xl:w-[462px] aspect-[4/3.38] rounded-[12px] sm:rounded-[20px] bg-[#BAC7B9]/92 border border-white/80 shadow-[0_18px_40px_-14px_rgba(30,45,32,0.22)] z-[6]"
+                />
+
+                {/* Interactive Scroll-Driven Layered Photography Deck */}
                 {scenes.map((scene, idx) => {
                   const isActive = idx === activeSceneIndex;
                   return (
@@ -466,7 +497,7 @@ export default function ColourShowcaseSection() {
                         backfaceVisibility: "hidden",
                         willChange: "transform, opacity"
                       }}
-                      className="absolute origin-center w-[142px] sm:w-[250px] md:w-[300px] lg:w-[385px] min-[1400px]:w-[440px] aspect-[4/3] rounded-lg sm:rounded-2xl overflow-hidden bg-[#1D241E] shadow-[0_18px_42px_-10px_rgba(24,34,20,0.42)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9883A]"
+                      className="absolute origin-center w-[132px] sm:w-[262px] md:w-[325px] lg:w-[435px] xl:w-[485px] aspect-[4/3] rounded-[12px] sm:rounded-[20px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] shadow-[0_22px_50px_-14px_rgba(24,36,24,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265336]"
                     >
                       <img
                         src={scene.mainImage}
@@ -479,88 +510,108 @@ export default function ColourShowcaseSection() {
                             e.currentTarget.src = scene.mainFallback;
                           }
                         }}
-                        className={`w-full h-full object-cover ${scene.cardObjectPos || "object-[50%_24%]"} transition-[filter] duration-500 ease-out ${
-                          isActive ? "blur-0" : "blur-[2px]"
-                        }`}
+                        className={`w-full h-full object-cover ${scene.cardObjectPos || "object-[50%_24%]"} transition-[filter] duration-500 ease-out`}
                       />
 
-                      {/* Subtle depth scrim that fades smoothly for recessed inactive layers */}
+                      {/* Subtle recessed depth veil only for inactive stack cards */}
                       <div
                         ref={(el) => {
                           scrimRefs.current[idx] = el;
                         }}
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[#141A15]"
-                        style={{ opacity: isActive ? 0 : 0.25 }}
-                      />
-
-                      {/* Warm cinematic edge glow exclusively illuminating the active photograph */}
-                      <div
-                        ref={(el) => {
-                          glowRefs.current[idx] = el;
-                        }}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-lg sm:rounded-2xl"
-                        style={{
-                          opacity: isActive ? 1 : 0,
-                          boxShadow:
-                            "inset 0 0 0 1.5px rgba(242, 179, 102, 0.92), inset 0 0 18px rgba(229, 146, 56, 0.34), 0 0 24px rgba(229, 146, 56, 0.40)"
-                        }}
+                        className="pointer-events-none absolute inset-0 bg-[#E7ECE4]/40"
+                        style={{ opacity: isActive ? 0 : 0.18 }}
                       />
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </motion.div>
 
-            {/* RIGHT SIDE: Static Section Title + ONLY Active Scene Content (Zero Numbers / Zero Timeline) */}
-            <div className="relative z-20 flex flex-col gap-2 sm:gap-3.5 lg:gap-4 min-w-0">
+            {/* RIGHT SIDE: Editorial Eyebrow, Serif Dual-Tone Headline, 3 Highlights & RAW/GRADED Slider */}
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-20 flex flex-col gap-2 sm:gap-3.5 lg:gap-4 min-w-0"
+            >
+              {/* Small Eyebrow Pill */}
               <div>
-                <p className="text-[7.5px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#78866A] mb-0.5 sm:mb-1">
-                  CINEMATIC COLOUR, CONSISTENT STORYTELLING.
-                </p>
-                <h2 className="font-heading text-[15px] sm:text-2xl lg:text-[1.85rem] min-[1400px]:text-[2.3rem] font-normal leading-[1.06] tracking-tight text-[#263D2D] uppercase">
-                  COLOR SCIENCE &amp;
-                  <span className="italic font-normal text-[#3C6647] block">
-                    SIGNATURE GRADING
+                <div className="inline-flex items-center gap-1 sm:gap-2 rounded-full bg-white/90 border border-[#D7DDD2] px-2 py-[2.5px] sm:px-3.5 sm:py-1 shadow-[0_2px_10px_rgba(30,45,32,0.06)]">
+                  <SlidersHorizontal
+                    style={{
+                      width: isMobileTier ? "9px" : "13px",
+                      height: isMobileTier ? "9px" : "13px",
+                      flexShrink: 0
+                    }}
+                    className="text-[#265336]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="font-sans text-[7px] sm:text-[11px] font-medium tracking-[0.01em] text-[#2B352D] whitespace-nowrap">
+                    Our Colour Expertise
                   </span>
-                </h2>
+                </div>
               </div>
 
-              {/* Exclusively renders ONLY the single currently active scene */}
+              {/* Main Editorial Serif Headline & Supporting Tagline */}
+              <div>
+                <h2 className="font-heading text-[16px] sm:text-[1.85rem] lg:text-[2.45rem] xl:text-[2.85rem] font-normal leading-[1.04] tracking-[-0.02em] text-[#151816]">
+                  Colour Science &amp;
+                  <span className="italic font-normal text-[#1F5E34] block mt-0.5">
+                    Signature Grading
+                  </span>
+                </h2>
+                <p className="mt-1 sm:mt-2 font-sans text-[7.8px] sm:text-[13px] lg:text-[14.5px] font-normal text-[#4F5A51] leading-snug">
+                  Cinematic colour, consistent storytelling.
+                </p>
+              </div>
+
+              {/* Three Editorial Feature Highlights Divided by Subtle Vertical Hairlines */}
+              <div
+                data-testid="colour-feature-highlights"
+                className="flex items-center justify-between gap-1 sm:gap-2.5 lg:gap-4 py-0.5 sm:py-1"
+              >
+                {COLOUR_FEATURE_HIGHLIGHTS.map(({ id, Icon, line1, line2 }, idx) => (
+                  <div
+                    key={id}
+                    className={`flex items-center gap-1 sm:gap-2.5 min-w-0 ${
+                      idx > 0 ? "border-l border-[#263D2D]/15 pl-1.5 sm:pl-3 lg:pl-4" : ""
+                    }`}
+                  >
+                    <Icon
+                      style={{
+                        width: isMobileTier ? "10px" : "20px",
+                        height: isMobileTier ? "10px" : "20px",
+                        flexShrink: 0
+                      }}
+                      className="text-[#265336]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div className="font-sans text-[5.8px] sm:text-[9.8px] md:text-[10.8px] lg:text-[12.5px] font-medium leading-[1.16] text-[#1D241E] whitespace-nowrap">
+                      <span className="block">{line1}</span>
+                      <span className="block">{line2}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeScene.id}
                   data-testid="active-scene-content"
                   data-active-scene-panel={activeScene.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-col gap-2 sm:gap-3 min-w-0"
+                  initial={shouldReduceMotion ? false : { opacity: 0.72 }}
+                  animate={{ opacity: 1 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0.72 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-w-0"
                 >
-                  {/* Active Scene Title, Caption & Description */}
-                  <div className="space-y-0.5 sm:space-y-1">
-                    <h3
-                      data-testid="active-scene-title"
-                      className="font-heading italic text-sm sm:text-xl lg:text-[1.45rem] min-[1400px]:text-[1.65rem] font-normal tracking-tight text-[#263D2D]"
-                    >
-                      {activeScene.title}
-                    </h3>
-                    <p className="text-[8.5px] sm:text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#3C6647]">
-                      {activeScene.caption}
-                    </p>
-                    <p
-                      data-testid="active-scene-description"
-                      className="text-[9.5px] sm:text-xs lg:text-[13px] text-[#343A35] leading-snug sm:leading-relaxed"
-                    >
-                      {activeScene.description}
-                    </p>
-                  </div>
-
-                  {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
                   <div
-                    className="relative w-full h-[116px] sm:h-[188px] lg:h-[218px] min-[1400px]:h-[255px] rounded-lg sm:rounded-xl overflow-hidden border border-[#263D2D]/15 bg-[#1D241E] select-none shadow-sm"
+                    className="relative w-full h-[106px] sm:h-[196px] lg:h-[246px] xl:h-[268px] rounded-[10px] sm:rounded-[18px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       isDraggingSliderRef.current = true;
@@ -599,25 +650,33 @@ export default function ColourShowcaseSection() {
                       />
                     </div>
 
-                    {/* Minimal RAW & GRADED indicator tags */}
-                    <span className="pointer-events-none absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 rounded-full bg-black/65 border border-white/25 px-1.5 sm:px-2 py-0.5 text-[7.5px] sm:text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm z-10">
+                    {/* Clean RAW & GRADED Pill Badges Matching Reference Palette */}
+                    <span className="pointer-events-none absolute top-1.5 left-1.5 sm:top-3 sm:left-3 rounded-full bg-[#242624]/75 border border-white/15 px-1.5 sm:px-2.5 py-[2px] sm:py-0.5 text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-white backdrop-blur-sm z-10">
                       RAW
                     </span>
-                    <span className="pointer-events-none absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 rounded-full bg-[#D9883A]/95 border border-white/40 px-1.5 sm:px-2 py-0.5 text-[7.5px] sm:text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm z-10">
+                    <span className="pointer-events-none absolute top-1.5 right-1.5 sm:top-3 sm:right-3 rounded-full bg-[#215C35] border border-white/20 px-1.5 sm:px-2.5 py-[2px] sm:py-0.5 text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-white shadow-sm z-10">
                       GRADED
                     </span>
 
-                    {/* Draggable Vertical Center Divider & Handle */}
+                    {/* Draggable Crisp White Center Divider & Circular Handle */}
                     <div
-                      className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] sm:w-[2px] bg-[#F2B366] shadow-[0_0_10px_rgba(229,146,56,0.9)] z-10"
+                      className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] sm:w-[2px] bg-white/95 shadow-[0_0_8px_rgba(0,0,0,0.3)] z-10"
                       style={{ left: `${sliderPos}%` }}
                     >
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 sm:h-7 sm:w-7 items-center justify-center rounded-full border-2 border-[#F2B366] bg-white text-[#263D2D] shadow-md">
-                        <SlidersHorizontal className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />
+                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white text-[#1E3324] shadow-[0_4px_14px_rgba(0,0,0,0.22)] ring-1 ring-[#263D2D]/10">
+                        <ChevronsLeftRight
+                          style={{
+                            width: isMobileTier ? "11px" : "15px",
+                            height: isMobileTier ? "11px" : "15px",
+                            flexShrink: 0
+                          }}
+                          strokeWidth={2.2}
+                          aria-hidden="true"
+                        />
                       </div>
                     </div>
 
-                    {/* Accessible Interactive Range Input */}
+                    {/* Accessible Interactive Range Input Supporting Mouse & Touch Drag */}
                     <input
                       id={`${sliderId}-${activeScene.id}`}
                       data-testid="colour-comparison-slider"
@@ -644,7 +703,7 @@ export default function ColourShowcaseSection() {
                   </div>
                 </motion.div>
               </AnimatePresence>
-            </div>
+            </motion.div>
           </div>
         </Container>
       </div>
@@ -688,7 +747,7 @@ export default function ColourShowcaseSection() {
 
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-white/10 pt-3">
                 <div>
-                  <span className="text-[10px] font-semibold tracking-widest uppercase text-[#F2B366]">
+                  <span className="text-[10px] font-semibold tracking-widest uppercase text-[#93B89C]">
                     {lightboxData.subtitle}
                   </span>
                   <h3 className="font-serif text-xl sm:text-2xl font-normal text-white">
