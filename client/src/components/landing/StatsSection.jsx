@@ -2,6 +2,11 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import founderPortrait from "../../assets/achievement-founder-portrait.jpg";
+import {
+  computePinStartTop,
+  getStableViewportHeight,
+  scheduleScrollTriggerRefresh
+} from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import { AchievementEmblem, MetricGoldSwoosh } from "./AchievementEmblems.jsx";
@@ -79,51 +84,32 @@ function clamp(v, min, max) {
 
 export default function StatsSection() {
   const sectionRef = useRef(null);
+  const stageRef = useRef(null);
+  const stRef = useRef(null);
   const itemRefs = useRef([]);
-  const tlRef = useRef(null);
-  const manualSlideRef = useRef(0);
-  const pointerXRef = useRef(null);
 
   const selectAchievement = (targetIdx) => {
-    const sectionEl = sectionRef.current;
-    const tl = tlRef.current;
-    if (!sectionEl || !tl) return;
+    const st = stRef.current;
+    if (!st) return;
     const clampedIdx = clamp(targetIdx, 0, ACHIEVEMENTS.length - 1);
     const frac = clampedIdx / Math.max(1, ACHIEVEMENTS.length - 1);
-
-    if (window.innerWidth >= 1024) {
-      const absTop = window.scrollY + sectionEl.getBoundingClientRect().top;
-      const travel = Math.max(0, sectionEl.offsetHeight - window.innerHeight);
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({
-        top: Math.round(absTop + frac * travel),
-        behavior: reduced ? "auto" : "smooth"
-      });
-      return;
-    }
-
-    manualSlideRef.current = clampedIdx;
-    sectionEl.dataset.activeAchievement = ACHIEVEMENTS[clampedIdx].id;
-    sectionEl.dataset.scrollProgress = frac.toFixed(4);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    gsap.to(tl, {
-      progress: frac,
-      duration: reduced ? 0.01 : 0.42,
-      ease: "power2.out"
+    window.scrollTo({
+      top: Math.round(st.start + frac * Math.max(0, st.end - st.start)),
+      behavior: reduced ? "auto" : "smooth"
     });
   };
 
   useEffect(() => {
-    if (typeof window === "undefined" || !sectionRef.current) return undefined;
+    if (typeof window === "undefined" || !sectionRef.current || !stageRef.current) return undefined;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const yShift = reducedMotion ? 0 : 18;
     const blurInOut = reducedMotion ? "blur(0px)" : "blur(6px)";
 
-    // Build a purely scroll-scrubbed sequential timeline on desktop and clean slide transitions on compact viewports
+    // Build a unified scroll-scrubbed sequential timeline scoped to #achievements across desktop, tablet & mobile
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true });
-      tlRef.current = tl;
       const items = itemRefs.current;
 
       items.forEach((el, idx) => {
@@ -174,58 +160,55 @@ export default function StatsSection() {
       // Pin final hold plateau cleanly through total duration = 4.0
       tl.to({}, { duration: 0.16 }, ACHIEVEMENTS.length - 1 - 0.16);
 
-      const syncWithScroll = () => {
+      const syncFromProgress = (rawP) => {
         const sectionEl = sectionRef.current;
         if (!sectionEl) return;
-
-        if (window.innerWidth < 1024) {
-          const frac = manualSlideRef.current / Math.max(1, ACHIEVEMENTS.length - 1);
-          tl.progress(frac);
-          sectionEl.dataset.activeAchievement = ACHIEVEMENTS[manualSlideRef.current].id;
-          sectionEl.dataset.scrollProgress = frac.toFixed(4);
-          return;
-        }
-
-        const rect = sectionEl.getBoundingClientRect();
-        const travel = Math.max(1, sectionEl.offsetHeight - window.innerHeight);
-        const progress = clamp(-rect.top / travel, 0, 1);
-
+        const progress = clamp(rawP, 0, 1);
         tl.progress(progress);
-
         const nearestIdx = clamp(
           Math.round(progress * (ACHIEVEMENTS.length - 1)),
           0,
           ACHIEVEMENTS.length - 1
         );
-        manualSlideRef.current = nearestIdx;
         sectionEl.dataset.activeAchievement = ACHIEVEMENTS[nearestIdx].id;
         sectionEl.dataset.scrollProgress = progress.toFixed(4);
       };
 
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: 0,
-        end: "max",
-        scrub: true,
-        onUpdate: () => {
-          if (window.innerWidth >= 1024) syncWithScroll();
-        },
-        onRefresh: syncWithScroll
-      });
+      const scrubState = { progress: 0 };
+      let tween = null;
 
-      const onScroll = () => {
-        if (window.innerWidth >= 1024) syncWithScroll();
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", syncWithScroll, { passive: true });
+      tween = gsap.fromTo(
+        scrubState,
+        { progress: 0 },
+        {
+          progress: 1,
+          ease: "none",
+          scrollTrigger: {
+            id: "achievements-pin",
+            trigger: stageRef.current,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            refreshPriority: 10,
+            invalidateOnRefresh: true,
+            start: () => computePinStartTop(stageRef.current),
+            end: () => `+=${Math.round(getStableViewportHeight() * 1.6)}`,
+            scrub: reducedMotion ? true : 0.38,
+            onRefresh: (self) => syncFromProgress(self.progress),
+            onUpdate: (self) => {
+              if (!tween || !tween.isActive()) syncFromProgress(self.progress);
+            }
+          },
+          onUpdate: () => syncFromProgress(scrubState.progress)
+        }
+      );
 
-      // Initial synchronous hydration
-      syncWithScroll();
+      stRef.current = tween.scrollTrigger;
+      scheduleScrollTriggerRefresh();
+      syncFromProgress(tween.scrollTrigger ? tween.scrollTrigger.progress : 0);
 
       return () => {
-        tlRef.current = null;
-        window.removeEventListener("scroll", onScroll);
-        window.removeEventListener("resize", syncWithScroll);
+        stRef.current = null;
       };
     }, sectionRef);
 
@@ -240,27 +223,14 @@ export default function StatsSection() {
       data-theme="about"
       data-active-achievement={ACHIEVEMENTS[0].id}
       aria-label="Key Studio Achievements"
-      onPointerDown={(e) => {
-        pointerXRef.current = e.clientX;
-      }}
-      onPointerUp={(e) => {
-        if (window.innerWidth >= 1024 || pointerXRef.current === null) return;
-        const dx = e.clientX - pointerXRef.current;
-        pointerXRef.current = null;
-        if (dx <= -36) {
-          selectAchievement(manualSlideRef.current + 1);
-        } else if (dx >= 36) {
-          selectAchievement(manualSlideRef.current - 1);
-        }
-      }}
-      className="relative z-10 h-auto lg:h-[260vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] text-[#263D2D] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* Background fills content naturally on mobile/tablet and stays full-viewport pinned within section bounds on desktop */}
+      {/* Background fills content naturally and stays full-viewport pinned within section bounds across every device */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative h-full w-full lg:sticky lg:top-0 lg:h-[100svh] overflow-hidden">
+        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="achievements"
             targetRef={sectionRef}
@@ -269,8 +239,11 @@ export default function StatsSection() {
         </div>
       </div>
 
-      {/* Compact content stage on mobile/tablet eliminates blank seams while desktop preserves sticky scroll */}
-      <div className={`relative z-10 lg:sticky lg:top-[72px] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
+      {/* Unified Pinned Stage Keeping Portrait Fixed on Left While All 5 Achievements Scrub Sequentially */}
+      <div
+        ref={stageRef}
+        className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
+      >
         <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-2.5 sm:gap-7 lg:gap-10">
             {/* LEFT SIDE: Fixed, Faded, Seamlessly Blended Direct Portrait (No Card / Border / Box) */}

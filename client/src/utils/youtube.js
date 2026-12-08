@@ -1,3 +1,4 @@
+/* global URLSearchParams */
 /**
  * Shared YouTube utility functions for parsing, validating, and generating embed URLs.
  */

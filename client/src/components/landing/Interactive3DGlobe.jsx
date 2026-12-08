@@ -988,14 +988,14 @@ export default function Interactive3DGlobe({
     <div
       className={
         fillContainer
-          ? "relative w-full h-full flex items-center justify-center select-none touch-none"
-          : "relative w-full max-w-[420px] mx-auto h-[230px] sm:h-[260px] md:h-[300px] lg:h-[340px] xl:h-[390px] flex items-center justify-center select-none touch-none"
+          ? "relative w-full h-full flex items-center justify-center select-none touch-pan-y"
+          : "relative w-full max-w-[420px] mx-auto h-[230px] sm:h-[260px] md:h-[300px] lg:h-[340px] xl:h-[390px] flex items-center justify-center select-none touch-pan-y"
       }
     >
       {/* 3D WebGL Canvas Mount Container */}
       <div
         ref={mountRef}
-        className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing touch-none flex items-center justify-center"
+        className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y flex items-center justify-center"
       />
 
       {/* Floating City Pin Pill (Positioned directly by 3D RAF projection) */}

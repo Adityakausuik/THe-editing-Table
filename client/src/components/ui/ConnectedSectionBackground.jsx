@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import "../../lib/scrollCoordinator.js";
 import EditorialPaperGrain from "./EditorialPaperGrain.jsx";
 
 if (typeof window !== "undefined") {

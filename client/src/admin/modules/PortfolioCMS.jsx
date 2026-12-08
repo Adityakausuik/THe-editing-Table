@@ -1,5 +1,5 @@
 /* global confirm, console */
-import { AlertCircle, CheckCircle2, Edit3, Eye, EyeOff, Film, Image as ImageIcon, Plus, RefreshCw, Search, Star, Trash2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Edit3, Eye, EyeOff, Film, Plus, RefreshCw, Search, Star, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, mediaUrl, notifyCmsChanged } from "../../lib/api.js";
 import MediaUploadDropzone from "../components/MediaUploadDropzone.jsx";

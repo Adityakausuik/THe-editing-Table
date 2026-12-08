@@ -1,10 +1,9 @@
-/* global FormData, confirm, console */
+/* global confirm, console */
 import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock,
   Edit3,
   Eye,
   EyeOff,
@@ -16,9 +15,7 @@ import {
   Link,
   Loader2,
   Monitor,
-  Play,
   Plus,
-  RefreshCw,
   RotateCcw,
   Save,
   Send,
@@ -32,7 +29,7 @@ import {
   XCircle,
   Youtube
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, mediaUrl, notifyCmsChanged } from "../../lib/api.js";
 import MediaUploadDropzone, { uploadFileInChunks } from "../components/MediaUploadDropzone.jsx";
 import { getYouTubeId } from "../../utils/youtube.js";
@@ -1675,7 +1672,7 @@ export default function HeroBackgroundCMS() {
               <Layers className="h-8 w-8 text-sage-muted mx-auto mb-2 opacity-50" />
               <p className="text-sm font-semibold text-forest">No Hero Slides Configured</p>
               <p className="text-xs text-sage-muted mt-1 max-w-sm mx-auto">
-                Create your first narrative slide to showcase your studio's story and call to action.
+                Create your first narrative slide to showcase your studio&apos;s story and call to action.
               </p>
               <button
                 type="button"

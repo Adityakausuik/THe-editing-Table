@@ -10,6 +10,11 @@ import {
   SlidersHorizontal,
   X
 } from "lucide-react";
+import {
+  computePinStartTop,
+  getStableViewportHeight,
+  scheduleScrollTriggerRefresh
+} from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 
@@ -156,11 +161,13 @@ function getReelGeometry(tier) {
 
 export default function ColourShowcaseSection() {
   const trackRef = useRef(null);
+  const stageRef = useRef(null);
+  const stRef = useRef(null);
+  const applyReelProgressRef = useRef(null);
+  const lastProgressRef = useRef(0);
   const cardRefs = useRef([]);
   const scrimRefs = useRef([]);
   const activeIndexRef = useRef(0);
-  const manualProgressRef = useRef(0);
-  const manualSelectRef = useRef(null);
   const isDraggingSliderRef = useRef(false);
   const sliderId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -284,120 +291,84 @@ export default function ColourShowcaseSection() {
     [scenes.length, viewportTier]
   );
 
-  // Smooth exponential GSAP damper synced with vertical scroll
+  // Keep latest callback ref in sync without tearing down ScrollTrigger pin on viewport tier change
   useEffect(() => {
-    if (typeof window === "undefined" || !trackRef.current) return undefined;
+    applyReelProgressRef.current = applyReelProgress;
+  }, [applyReelProgress]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !trackRef.current || !stageRef.current) return undefined;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    applyReelProgressRef.current?.(lastProgressRef.current, reduced);
+  }, [viewportTier]);
+
+  // Unified GSAP ScrollTrigger Pin & Scrub across desktop, tablet & mobile
+  useEffect(() => {
+    if (typeof window === "undefined" || !trackRef.current || !stageRef.current) return undefined;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let isTickerAttached = false;
-    let lastTickMs = 0;
-
-    const getExactProgress = () => {
-      if (window.innerWidth < 1024) {
-        return manualProgressRef.current;
-      }
-      const el = trackRef.current;
-      if (!el) return 0;
-      const rect = el.getBoundingClientRect();
-      const travel = Math.max(1, el.offsetHeight - window.innerHeight);
-      return clamp(-rect.top / travel, 0, 1);
-    };
-
-    const tick = () => {
-      const now = performance.now();
-      const dt = Math.min(0.25, Math.max(0.001, (now - lastTickMs) / 1000));
-      lastTickMs = now;
-      const alpha = 1 - Math.exp(-12.5 * dt);
-      const diff = targetProgress - currentProgress;
-
-      if (Math.abs(diff) < 0.0004) {
-        currentProgress = targetProgress;
-        applyReelProgress(currentProgress, false);
-        gsap.ticker.remove(tick);
-        isTickerAttached = false;
-        return;
-      }
-
-      currentProgress += diff * alpha;
-      applyReelProgress(currentProgress, false);
-    };
-
-    const ensureTicker = () => {
-      if (!isTickerAttached && !reduced) {
-        lastTickMs = performance.now();
-        isTickerAttached = true;
-        gsap.ticker.add(tick);
-      }
-    };
-
-    const syncTarget = (immediate = false) => {
-      targetProgress = getExactProgress();
-      if (reduced || immediate) {
-        currentProgress = targetProgress;
-        applyReelProgress(currentProgress, reduced);
-        return;
-      }
-      ensureTicker();
-    };
-
-    manualSelectRef.current = (idx) => {
-      const clamped = clamp(idx, 0, scenes.length - 1);
-      const frac = clamped / Math.max(1, scenes.length - 1);
-      manualProgressRef.current = frac;
-      activeIndexRef.current = clamped;
-      setActiveSceneIndex(clamped);
-      syncTarget(false);
-    };
 
     const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: trackRef.current,
-        start: 0,
-        end: "max",
-        onRefresh: () => syncTarget(true),
-        onUpdate: () => {
-          if (window.innerWidth >= 1024) syncTarget(false);
+      const scrubState = { progress: 0 };
+      let tween = null;
+
+      tween = gsap.fromTo(
+        scrubState,
+        { progress: 0 },
+        {
+          progress: 1,
+          ease: "none",
+          scrollTrigger: {
+            id: "colour-showcase-pin",
+            trigger: stageRef.current,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            refreshPriority: 20,
+            invalidateOnRefresh: true,
+            start: () => computePinStartTop(stageRef.current),
+            end: () => `+=${Math.round(getStableViewportHeight() * 2.0)}`,
+            scrub: reduced ? true : 0.4,
+            onRefresh: (self) => {
+              lastProgressRef.current = self.progress;
+              applyReelProgressRef.current?.(self.progress, reduced);
+            },
+            onUpdate: (self) => {
+              if (!tween || !tween.isActive()) {
+                lastProgressRef.current = self.progress;
+                applyReelProgressRef.current?.(self.progress, reduced);
+              }
+            }
+          },
+          onUpdate: () => {
+            lastProgressRef.current = scrubState.progress;
+            applyReelProgressRef.current?.(scrubState.progress, reduced);
+          }
         }
-      });
+      );
+
+      stRef.current = tween.scrollTrigger;
+      scheduleScrollTriggerRefresh();
+      const initialProg = tween.scrollTrigger ? tween.scrollTrigger.progress : 0;
+      lastProgressRef.current = initialProg;
+      applyReelProgressRef.current?.(initialProg, reduced);
     }, trackRef);
 
-    const onScrollPassive = () => {
-      if (window.innerWidth >= 1024) syncTarget(false);
-    };
-    const onResize = () => syncTarget(true);
-    window.addEventListener("scroll", onScrollPassive, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
-
-    syncTarget(true);
-
     return () => {
-      manualSelectRef.current = null;
-      window.removeEventListener("scroll", onScrollPassive);
-      window.removeEventListener("resize", onResize);
-      if (isTickerAttached) {
-        gsap.ticker.remove(tick);
-      }
+      stRef.current = null;
       ctx.revert();
     };
-  }, [applyReelProgress, scenes.length]);
+  }, []);
 
   const focusCardByScroll = useCallback(
     (idx) => {
+      const st = stRef.current;
+      if (!st) return;
       const clamped = clamp(idx, 0, scenes.length - 1);
-      if (typeof window !== "undefined" && window.innerWidth < 1024 && manualSelectRef.current) {
-        manualSelectRef.current(clamped);
-        return;
-      }
-      const el = trackRef.current;
-      if (!el) return;
       const fraction = clamped / Math.max(1, scenes.length - 1);
-      const trackTop = window.scrollY + el.getBoundingClientRect().top;
-      const travel = Math.max(0, el.offsetHeight - window.innerHeight);
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({
-        top: Math.round(trackTop + fraction * travel),
+        top: Math.round(st.start + fraction * Math.max(0, st.end - st.start)),
         behavior: reduced ? "auto" : "smooth"
       });
     },
@@ -407,16 +378,12 @@ export default function ColourShowcaseSection() {
   const endSliderDrag = useCallback(() => {
     if (!isDraggingSliderRef.current) return;
     isDraggingSliderRef.current = false;
-    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
-    const el = trackRef.current;
-    if (el) {
-      const travel = Math.max(1, el.offsetHeight - window.innerHeight);
-      const p = clamp(-el.getBoundingClientRect().top / travel, 0, 1);
-      const settledIdx = clamp(Math.round(p * (scenes.length - 1)), 0, scenes.length - 1);
-      if (settledIdx !== activeIndexRef.current) {
-        activeIndexRef.current = settledIdx;
-        setActiveSceneIndex(settledIdx);
-      }
+    const st = stRef.current;
+    const p = st ? clamp(st.progress, 0, 1) : lastProgressRef.current;
+    const settledIdx = clamp(Math.round(p * (scenes.length - 1)), 0, scenes.length - 1);
+    if (settledIdx !== activeIndexRef.current) {
+      activeIndexRef.current = settledIdx;
+      setActiveSceneIndex(settledIdx);
     }
   }, [scenes.length]);
 
@@ -447,14 +414,14 @@ export default function ColourShowcaseSection() {
       data-section="colour-grading"
       data-active-scene={activeScene.id}
       aria-label="Colour Science & Signature Grading"
-      className="relative z-10 h-auto lg:h-[300vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] text-[#1D2B1F] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* Background fills content on mobile/tablet and pins full-viewport within section bounds on desktop */}
+      {/* Background fills content and pins cleanly within section bounds across desktop, tablet & mobile */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative h-full w-full lg:sticky lg:top-0 lg:h-[100svh] overflow-hidden">
+        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="colour"
             targetRef={trackRef}
@@ -464,7 +431,10 @@ export default function ColourShowcaseSection() {
       </div>
 
       {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
-      <div className={`relative z-10 lg:sticky lg:top-[72px] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
+      <div
+        ref={stageRef}
+        className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
+      >
         <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
             {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}
@@ -731,7 +701,7 @@ export default function ColourShowcaseSection() {
                       onTouchEnd={endSliderDrag}
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => setSliderPos(Number(e.target.value))}
-                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 z-20"
+                      className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0 z-20"
                     />
                   </div>
                 </motion.div>

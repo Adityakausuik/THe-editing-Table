@@ -26,6 +26,10 @@ export default function HeroSectionVideo({
   const attemptPlay = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      el.pause();
+      return;
+    }
     el.muted = true;
     el.defaultMuted = true;
     el.playsInline = true;

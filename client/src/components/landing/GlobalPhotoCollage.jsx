@@ -92,7 +92,6 @@ export default function GlobalPhotoCollage({
   activeLocation,
   onPhotoClick,
   rotationIndex = 0,
-  isPaused = false,
   cmsPhotos = null
 }) {
   const [internalOffset, setInternalOffset] = useState(0);

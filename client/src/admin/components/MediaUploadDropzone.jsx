@@ -1,4 +1,4 @@
-/* global console, FormData, URL, AbortController */
+/* global console, FormData, AbortController */
 import {
   AlertCircle,
   CheckCircle2,
@@ -168,7 +168,9 @@ export default function MediaUploadDropzone({
       if (localUrlRef.current) {
         try {
           URL.revokeObjectURL(localUrlRef.current);
-        } catch {}
+        } catch {
+          // ignore revoke failure
+        }
         localUrlRef.current = null;
       }
       setLocalPreview(null);
@@ -193,7 +195,9 @@ export default function MediaUploadDropzone({
     if (localUrlRef.current) {
       try {
         URL.revokeObjectURL(localUrlRef.current);
-      } catch {}
+      } catch {
+        // ignore revoke failure
+      }
       localUrlRef.current = null;
     }
     setLocalPreview(null);
@@ -229,7 +233,9 @@ export default function MediaUploadDropzone({
           if (localUrlRef.current) {
             try {
               URL.revokeObjectURL(localUrlRef.current);
-            } catch {}
+            } catch {
+              // ignore revoke failure
+            }
           }
           const objectUrl = URL.createObjectURL(file);
           localUrlRef.current = objectUrl;
@@ -367,7 +373,9 @@ export default function MediaUploadDropzone({
     if (localUrlRef.current) {
       try {
         URL.revokeObjectURL(localUrlRef.current);
-      } catch {}
+      } catch {
+        // ignore revoke failure
+      }
       localUrlRef.current = null;
     }
     setLocalPreview(null);

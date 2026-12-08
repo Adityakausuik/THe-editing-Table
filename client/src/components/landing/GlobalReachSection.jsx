@@ -5,8 +5,13 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Clapperboard, MapPin } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
+import {
+  computePinStartTop,
+  getStableViewportHeight,
+  scheduleScrollTriggerRefresh
+} from "../../lib/scrollCoordinator.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
-import Container, { SECTION_PAD_CLASS } from "../ui/Container.jsx";
+import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
 
@@ -240,7 +245,9 @@ const GROWTH_BAR_PROFILES = [
 
 export default function GlobalReachSection() {
   const sectionTrackRef = useRef(null);
+  const stageRef = useRef(null);
   const orbitStageRef = useRef(null);
+  const applyOrbitProgressRef = useRef(null);
   const countryItemRefs = useRef([]);
   const growthBarsRef = useRef([]);
   const activeScrollCodeRef = useRef(null);
@@ -401,10 +408,12 @@ export default function GlobalReachSection() {
   const workingCountries = useMemo(() => {
     const byCode = new Map();
 
-    // Index all CMS configured hub locations first
-    const cmsLocs = Array.isArray(cmsConfig?.locations)
+    // Index all CMS configured hub locations first, preserving built-in hub fallback when no CMS config exists yet
+    const hasExplicitLocations = Array.isArray(cmsConfig?.locations) && cmsConfig.locations.length > 0;
+    const hasExplicitCountries = Array.isArray(cmsConfig?.countries) && cmsConfig.countries.length > 0;
+    const cmsLocs = hasExplicitLocations
       ? cmsConfig.locations
-      : (!cmsLoaded ? GLOBAL_LOCATIONS : []);
+      : (!cmsLoaded || !hasExplicitCountries ? GLOBAL_LOCATIONS : []);
 
     cmsLocs
       .filter((loc) => loc && loc.active !== false)
@@ -800,15 +809,31 @@ export default function GlobalReachSection() {
     [workingCountries, orbitGeometry, stageDims.width]
   );
 
-  // Isolated GSAP ScrollTrigger Timeline strictly scoped to #global-reach
+  // Isolated GSAP ScrollTrigger Pin & Timeline strictly scoped to #global-reach across desktop, tablet & mobile
   useEffect(() => {
-    if (typeof window === "undefined" || !sectionTrackRef.current || !isEnabled) return;
+    applyOrbitProgressRef.current = applyOrbitProgress;
+  }, [applyOrbitProgress]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !sectionTrackRef.current || !stageRef.current || !isEnabled) {
+      return undefined;
+    }
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    applyOrbitProgressRef.current?.(lastOrbitProgressRef.current, reducedMotion);
+    scheduleScrollTriggerRefresh();
+  }, [isEnabled, workingCountries, orbitGeometry, hasAnyCountryClients, showcaseClients.length]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !sectionTrackRef.current || !stageRef.current || !isEnabled) {
+      return undefined;
+    }
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reducedMotion) {
-      applyOrbitProgress(0.45, true);
-      return;
+      applyOrbitProgressRef.current?.(0.45, true);
+      return undefined;
     }
 
     const ctx = gsap.context(() => {
@@ -822,33 +847,38 @@ export default function GlobalReachSection() {
           progress: 1,
           ease: "none",
           scrollTrigger: {
-            trigger: sectionTrackRef.current,
-            start: "top 68%",
-            end: "bottom 75%",
-            scrub: 1.05,
+            id: "global-reach-pin",
+            trigger: stageRef.current,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            refreshPriority: 40,
             invalidateOnRefresh: true,
+            start: () => computePinStartTop(stageRef.current),
+            end: () => `+=${Math.round(getStableViewportHeight() * 1.65)}`,
+            scrub: 0.45,
             onRefresh: (self) => {
-              applyOrbitProgress(self.progress, false);
+              applyOrbitProgressRef.current?.(self.progress, false);
             },
             onUpdate: (self) => {
               if (!tween || !tween.isActive()) {
-                applyOrbitProgress(self.progress, false);
+                applyOrbitProgressRef.current?.(self.progress, false);
               }
             }
           },
           onUpdate: () => {
-            applyOrbitProgress(scrubState.progress, false);
+            applyOrbitProgressRef.current?.(scrubState.progress, false);
           }
         }
       );
 
-      ScrollTrigger.refresh();
+      scheduleScrollTriggerRefresh();
       const initialProg = tween?.scrollTrigger ? tween.scrollTrigger.progress : 0;
-      applyOrbitProgress(initialProg, false);
+      applyOrbitProgressRef.current?.(initialProg, false);
     }, sectionTrackRef);
 
     return () => ctx.revert();
-  }, [isEnabled, workingCountries, orbitGeometry, applyOrbitProgress]);
+  }, [isEnabled]);
 
   if (!isEnabled) {
     return null;
@@ -859,14 +889,19 @@ export default function GlobalReachSection() {
       id="global-reach"
       ref={sectionTrackRef}
       aria-label="Why we're the smart choice for growth"
-      className={`relative z-10 bg-[#F7F4EC] ${SECTION_PAD_CLASS} overflow-x-clip transition-colors duration-500`}
+      className="relative z-10 bg-[#F7F4EC] overflow-x-clip scroll-mt-16 sm:scroll-mt-[72px] transition-colors duration-500"
     >
-      <ConnectedSectionBackground
-        variant="global-reach"
-        targetRef={sectionTrackRef}
-        grainId="global-reach-plaster-grain"
-      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
+          <ConnectedSectionBackground
+            variant="global-reach"
+            targetRef={sectionTrackRef}
+            grainId="global-reach-plaster-grain"
+          />
+        </div>
+      </div>
 
+      <div ref={stageRef} className={`relative z-10 w-full ${STICKY_STAGE_PAD_CLASS}`}>
       <Container className="relative z-10">
         {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
         <motion.div
@@ -1079,7 +1114,7 @@ export default function GlobalReachSection() {
         </motion.div>
 
         {/* RIGHT COLUMN: Glowing Orbital Halo + 3D Interactive Earth + Uniform Floating Country Flags */}
-        <div className="lg:sticky lg:top-[96px] w-full flex items-center justify-center">
+        <div className="w-full flex items-center justify-center">
           <div
             ref={orbitStageRef}
             className="relative h-[188px] sm:h-[310px] lg:h-[400px] xl:h-[430px] w-full flex items-center justify-center select-none"
@@ -1190,6 +1225,7 @@ export default function GlobalReachSection() {
         </div>
         </div>
       </Container>
+      </div>
     </section>
   );
 }

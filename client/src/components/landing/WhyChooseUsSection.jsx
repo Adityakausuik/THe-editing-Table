@@ -243,7 +243,7 @@ function computeCarouselGeometry(viewportW, stageW = viewportW) {
 export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
-  const pointerStartX = useRef(null);
+  const pointerStartPos = useRef(null);
   const shouldReduceMotion = useReducedMotion();
 
   const items = Array.isArray(cards) && cards.length === 4 ? cards : WHY_CHOOSE_US_CARDS;
@@ -308,13 +308,15 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
   };
 
   const handlePointerDown = (e) => {
-    pointerStartX.current = e.clientX;
+    pointerStartPos.current = { x: e.clientX, y: e.clientY };
   };
 
   const handlePointerUp = (e) => {
-    if (pointerStartX.current === null) return;
-    const dx = e.clientX - pointerStartX.current;
-    pointerStartX.current = null;
+    if (!pointerStartPos.current) return;
+    const dx = e.clientX - pointerStartPos.current.x;
+    const dy = e.clientY - pointerStartPos.current.y;
+    pointerStartPos.current = null;
+    if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy) * 1.15) return;
     if (dx <= -42) {
       handleNext();
     } else if (dx >= 42) {

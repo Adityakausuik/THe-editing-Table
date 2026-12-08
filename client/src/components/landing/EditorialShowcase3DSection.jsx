@@ -1,12 +1,19 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   motion,
-  useScroll,
+  useMotionValue,
   useTransform,
   useSpring,
   useReducedMotion
 } from "framer-motion";
 import { Clapperboard } from "lucide-react";
+import {
+  computePinStartTop,
+  getStableViewportHeight,
+  scheduleScrollTriggerRefresh
+} from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import {
@@ -146,6 +153,10 @@ const EDITORIAL_FRAMES = [
   }
 ];
 
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
 const TOTAL_FRAMES = EDITORIAL_FRAMES.length;
 const ORBIT_START = 0.13;
 const ORBIT_END = 0.85;
@@ -268,6 +279,8 @@ function ScrollCard3D({
 
 export default function EditorialShowcase3DSection() {
   const trackRef = useRef(null);
+  const stageRef = useRef(null);
+  const stRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
   const [viewportMetrics, setViewportMetrics] = useState(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
@@ -290,17 +303,61 @@ export default function EditorialShowcase3DSection() {
   }, []);
 
   const { width: viewportWidth, tier: viewportTier } = viewportMetrics;
-  const isDesktopTrack = viewportWidth >= 1024;
 
-  // Scroll-linked progress over the pinned desktop track or viewport pass on mobile/tablet
-  const { scrollYProgress } = useScroll({
-    target: trackRef,
-    offset: isDesktopTrack ? ["start start", "end end"] : ["start start", "end start"]
-  });
+  // MotionValue driven directly by section-scoped GSAP ScrollTrigger pin across desktop, tablet & mobile
+  const rawProgressMV = useMotionValue(0);
+  const springProgress = useSpring(rawProgressMV, EDITORIAL_SPRING);
+  const motionProgress = shouldReduceMotion ? rawProgressMV : springProgress;
 
-  // Smooth velocity-responsive spring so wheel, trackpad, and touch scrolling glide effortlessly
-  const springProgress = useSpring(scrollYProgress, EDITORIAL_SPRING);
-  const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
+  useEffect(() => {
+    if (typeof window === "undefined" || !trackRef.current || !stageRef.current) return undefined;
+
+    const ctx = gsap.context(() => {
+      const scrubState = { progress: 0 };
+      let tween = null;
+
+      tween = gsap.fromTo(
+        scrubState,
+        { progress: 0 },
+        {
+          progress: 1,
+          ease: "none",
+          scrollTrigger: {
+            id: "creators-orbit-pin",
+            trigger: stageRef.current,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            refreshPriority: 30,
+            invalidateOnRefresh: true,
+            start: () => computePinStartTop(stageRef.current),
+            end: () => `+=${Math.round(getStableViewportHeight() * 2.2)}`,
+            scrub: shouldReduceMotion ? true : 0.35,
+            onRefresh: (self) => {
+              rawProgressMV.set(self.progress);
+            },
+            onUpdate: (self) => {
+              if (!tween || !tween.isActive()) {
+                rawProgressMV.set(self.progress);
+              }
+            }
+          },
+          onUpdate: () => {
+            rawProgressMV.set(scrubState.progress);
+          }
+        }
+      );
+
+      stRef.current = tween.scrollTrigger;
+      scheduleScrollTriggerRefresh();
+      rawProgressMV.set(tween.scrollTrigger ? tween.scrollTrigger.progress : 0);
+    }, trackRef);
+
+    return () => {
+      stRef.current = null;
+      ctx.revert();
+    };
+  }, [rawProgressMV, shouldReduceMotion]);
 
   // Gently soften the header behind foreground 3D zoom once the orbital scroll progression starts
   const headerOpacity = useTransform(
@@ -322,20 +379,16 @@ export default function EditorialShowcase3DSection() {
     [cardSizes, viewportWidth]
   );
 
-  // Clicking any card smoothly scrolls to that card's 3D focal point
+  // Clicking any card smoothly scrolls to that card's 3D focal point across every device
   const scrollToFrame = useCallback(
     (idx) => {
-      const node = trackRef.current;
-      if (!node) return;
+      const st = stRef.current;
+      if (!st) return;
       const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, idx));
       const targetP = ORBIT_START + (clamped / (TOTAL_FRAMES - 1)) * ORBIT_SPAN;
-      const trackTop = window.scrollY + node.getBoundingClientRect().top;
-      const travel =
-        window.innerWidth >= 1024
-          ? Math.max(0, node.offsetHeight - window.innerHeight)
-          : node.offsetHeight;
+      const targetY = st.start + targetP * Math.max(0, st.end - st.start);
       window.scrollTo({
-        top: Math.round(trackTop + targetP * travel),
+        top: Math.round(targetY),
         behavior: shouldReduceMotion ? "auto" : "smooth"
       });
     },
@@ -347,14 +400,14 @@ export default function EditorialShowcase3DSection() {
       ref={trackRef}
       id="creators-chronicle"
       aria-label="The Creators — The People Behind Our Creative Edge"
-      className="relative z-10 h-auto lg:h-[320vh] bg-[#F7F4EC] select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* Background fills content naturally on mobile/tablet and stays full-viewport pinned within section bounds on desktop */}
+      {/* Background fills content and stays full-viewport pinned within section bounds across every device */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative h-full w-full lg:sticky lg:top-0 lg:h-[100svh] overflow-hidden">
+        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="creators"
             targetRef={trackRef}
@@ -363,8 +416,11 @@ export default function EditorialShowcase3DSection() {
         </div>
       </div>
 
-      {/* Compact content stage eliminating empty cream bands while preserving desktop sticky orbital showcase */}
-      <div className={`relative z-10 lg:sticky lg:top-[72px] w-full overflow-hidden flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}>
+      {/* Unified pinned stage guaranteeing complete 10-card 3D orbit progression on desktop, tablet & mobile */}
+      <div
+        ref={stageRef}
+        className={`relative z-10 w-full overflow-x-clip flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
+      >
         <Container className="relative z-10 flex flex-col items-center justify-center">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
           <motion.header
@@ -427,7 +483,7 @@ export default function EditorialShowcase3DSection() {
           {/* True CSS 3D Perspective Stage Keeping All 10 Cards in One Unified Horizontal Row */}
           <div
             data-testid="creators-card-stage"
-            className="relative z-20 mt-4 sm:mt-8 lg:mt-10 w-full h-[96px] sm:h-[210px] lg:h-[260px] flex items-center justify-center overflow-visible"
+            className="relative z-20 mt-4 sm:mt-8 lg:mt-10 w-full h-[144px] sm:h-[220px] lg:h-[260px] flex items-center justify-center overflow-visible"
             style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
           >
             {EDITORIAL_FRAMES.map((photo, idx) => (

@@ -1,4 +1,4 @@
-/* global clearTimeout, URLSearchParams, navigator */
+/* global clearTimeout, URLSearchParams */
 import {
   Activity,
   AlertCircle,
