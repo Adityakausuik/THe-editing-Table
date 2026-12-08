@@ -73,7 +73,7 @@ export default function ContactSection() {
       id="contact"
       data-theme="contact"
       aria-label="Inquiry Hero Section"
-      className="relative w-full min-h-[75vh] sm:min-h-[85vh] lg:min-h-[92vh] flex items-center justify-center overflow-hidden py-24 sm:py-32 select-none"
+      className="relative w-full min-h-[75vh] sm:min-h-[82vh] lg:min-h-[88vh] flex items-center justify-center overflow-hidden py-24 sm:py-28 lg:py-32 select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* 1. Full-Width Edge-to-Edge Background Video */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
@@ -108,7 +108,7 @@ export default function ContactSection() {
       />
 
       {/* 3. Centered Luxury Editorial Content */}
-      <Container className="relative z-10 max-w-5xl px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center justify-center">
+      <Container className="relative z-10 text-center flex flex-col items-center justify-center">
         {/* Handwritten Script Heading */}
         <h2 className="font-lavishly text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5rem] text-[#FAF7F2] font-normal lowercase tracking-wide mb-6 sm:mb-8 drop-shadow-md select-none">
           get in touch

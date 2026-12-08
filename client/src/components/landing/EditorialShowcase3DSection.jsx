@@ -7,7 +7,7 @@ import {
   useReducedMotion
 } from "framer-motion";
 import { Clapperboard } from "lucide-react";
-import Container from "../ui/Container.jsx";
+import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import {
   EDITORIAL_IMAGE_GRADE_CLASS,
@@ -158,10 +158,10 @@ const ORBIT_SPAN = ORBIT_END - ORBIT_START;
 function buildSingleRowPositions(sizes, viewportWidth) {
   const usableW =
     viewportWidth < 640
-      ? Math.max(296, viewportWidth - 20)
+      ? Math.max(288, viewportWidth - 32)
       : viewportWidth < 1024
-        ? Math.min(viewportWidth - 40, 720)
-        : Math.min(viewportWidth - 96, 1220);
+        ? viewportWidth - 48
+        : Math.min(viewportWidth, 1280) - 80;
 
   const gap = viewportWidth < 640 ? 4 : viewportWidth < 1024 ? 8 : 13;
   const sumRawW = sizes.reduce((acc, s) => acc + s.width, 0);
@@ -343,17 +343,17 @@ export default function EditorialShowcase3DSection() {
       ref={trackRef}
       id="creators-chronicle"
       aria-label="The Creators — The People Behind Our Creative Edge"
-      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] select-none scroll-mt-16"
+      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Pinned sticky viewport stage preserving identical horizontal composition on desktop, tablet & mobile */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
+      <div className={`sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}>
         <ConnectedSectionBackground
           variant="creators"
           targetRef={trackRef}
           grainId="editorial-gallery-grain"
         />
 
-        <Container className="relative z-10 w-full max-w-[1320px] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8">
+        <Container className="relative z-10 flex flex-col items-center justify-center">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
           <motion.header
             data-testid="creators-header"

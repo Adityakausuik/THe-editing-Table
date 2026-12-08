@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
   X
 } from "lucide-react";
-import Container from "../ui/Container.jsx";
+import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 
 // Existing studio fallback assets for the 5 independent scenes
@@ -422,17 +422,17 @@ export default function ColourShowcaseSection() {
       data-section="colour-grading"
       data-active-scene={activeScene.id}
       aria-label="Colour Science & Signature Grading"
-      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16"
+      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-14 pb-4 sm:pt-20 sm:pb-6">
+      <div className={`sticky top-0 h-[100svh] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
         <ConnectedSectionBackground
           variant="colour"
           targetRef={trackRef}
           grainId="colour-showcase-grain"
         />
 
-        <Container className="relative z-10 max-w-[1260px] w-full px-2.5 sm:px-6 lg:px-8">
+        <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
             {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}
             <motion.div
@@ -443,19 +443,19 @@ export default function ColourShowcaseSection() {
               className="relative flex items-center justify-center"
             >
               <div
-                className="relative w-full h-[210px] sm:h-[360px] lg:h-[465px] xl:h-[510px] flex items-center justify-center overflow-visible"
+                className="relative w-full h-[196px] sm:h-[320px] md:h-[360px] lg:h-[420px] xl:h-[480px] flex items-center justify-center overflow-visible"
                 style={{ perspective: "1350px", transformStyle: "preserve-3d" }}
               >
                 {/* Layered Soft Sage-Green Architectural Mat Plates Peeking Top & Bottom Behind Active Photo */}
                 <div
                   aria-hidden="true"
                   style={{ transform: "rotate(-5.8deg) translate(-2px, -1px)" }}
-                  className="pointer-events-none absolute w-[114px] sm:w-[232px] md:w-[290px] lg:w-[392px] xl:w-[436px] aspect-[4/3.65] rounded-[12px] sm:rounded-[20px] bg-[#94A495]/88 border border-white/55 shadow-[0_18px_38px_-14px_rgba(30,45,32,0.28)] z-[4]"
+                  className="pointer-events-none absolute w-[108px] sm:w-[202px] md:w-[240px] lg:w-[318px] xl:w-[398px] aspect-[4/3.65] rounded-[12px] sm:rounded-[20px] bg-[#94A495]/88 border border-white/55 shadow-[0_18px_38px_-14px_rgba(30,45,32,0.28)] z-[4]"
                 />
                 <div
                   aria-hidden="true"
                   style={{ transform: "rotate(-3.1deg) translateY(-1px)" }}
-                  className="pointer-events-none absolute w-[122px] sm:w-[248px] md:w-[308px] lg:w-[416px] xl:w-[462px] aspect-[4/3.38] rounded-[12px] sm:rounded-[20px] bg-[#BAC7B9]/92 border border-white/80 shadow-[0_18px_40px_-14px_rgba(30,45,32,0.22)] z-[6]"
+                  className="pointer-events-none absolute w-[116px] sm:w-[216px] md:w-[255px] lg:w-[338px] xl:w-[422px] aspect-[4/3.38] rounded-[12px] sm:rounded-[20px] bg-[#BAC7B9]/92 border border-white/80 shadow-[0_18px_40px_-14px_rgba(30,45,32,0.22)] z-[6]"
                 />
 
                 {/* Interactive Scroll-Driven Layered Photography Deck */}
@@ -497,7 +497,7 @@ export default function ColourShowcaseSection() {
                         backfaceVisibility: "hidden",
                         willChange: "transform, opacity"
                       }}
-                      className="absolute origin-center w-[132px] sm:w-[262px] md:w-[325px] lg:w-[435px] xl:w-[485px] aspect-[4/3] rounded-[12px] sm:rounded-[20px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] shadow-[0_22px_50px_-14px_rgba(24,36,24,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265336]"
+                      className="absolute origin-center w-[124px] sm:w-[230px] md:w-[270px] lg:w-[356px] xl:w-[446px] aspect-[4/3] rounded-[12px] sm:rounded-[20px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] shadow-[0_22px_50px_-14px_rgba(24,36,24,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265336]"
                     >
                       <img
                         src={scene.mainImage}
@@ -611,7 +611,7 @@ export default function ColourShowcaseSection() {
                   className="min-w-0"
                 >
                   <div
-                    className="relative w-full h-[106px] sm:h-[196px] lg:h-[246px] xl:h-[268px] rounded-[10px] sm:rounded-[18px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
+                    className="relative w-full h-[104px] sm:h-[185px] md:h-[206px] lg:h-[234px] xl:h-[268px] rounded-[10px] sm:rounded-[18px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       isDraggingSliderRef.current = true;

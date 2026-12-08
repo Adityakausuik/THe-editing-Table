@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Clapperboard, MapPin } from "lucide-react";
 import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
+import Container, { SECTION_PAD_CLASS } from "../ui/Container.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
 
@@ -858,7 +859,7 @@ export default function GlobalReachSection() {
       id="global-reach"
       ref={sectionTrackRef}
       aria-label="Why we're the smart choice for growth"
-      className="relative z-10 bg-[#F7F4EC] pt-14 sm:pt-20 lg:pt-24 pb-12 sm:pb-18 lg:pb-24 overflow-x-clip transition-colors duration-500 scroll-mt-16"
+      className={`relative z-10 bg-[#F7F4EC] ${SECTION_PAD_CLASS} overflow-x-clip transition-colors duration-500`}
     >
       <ConnectedSectionBackground
         variant="global-reach"
@@ -866,46 +867,47 @@ export default function GlobalReachSection() {
         grainId="global-reach-plaster-grain"
       />
 
-      {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
-      <motion.div
-        initial={shouldReduceMotion ? false : { opacity: 0.9, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.05 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 max-w-[780px] mx-auto px-4 sm:px-8 text-center mb-5 sm:mb-10 lg:mb-12"
-      >
-        <div className="inline-flex items-center justify-center gap-2.5 sm:gap-4 mb-1 sm:mb-2">
-          <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
-          <span className="font-sans text-[8px] sm:text-[11px] font-medium uppercase tracking-[0.22em] text-[#4C584D]">
-            Why We&apos;re the
-          </span>
-          <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
-        </div>
+      <Container className="relative z-10">
+        {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0.9, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-[780px] mx-auto text-center mb-6 sm:mb-10 lg:mb-12"
+        >
+          <div className="inline-flex items-center justify-center gap-2.5 sm:gap-4 mb-1 sm:mb-2">
+            <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
+            <span className="font-sans text-[8px] sm:text-[11px] font-medium uppercase tracking-[0.22em] text-[#4C584D]">
+              Why We&apos;re the
+            </span>
+            <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
+          </div>
 
-        <h2 className="font-heading text-[1.5rem] sm:text-[2.65rem] md:text-[3.1rem] lg:text-[3.55rem] font-normal tracking-[-0.02em] leading-[1.08] text-[#121713]">
-          Smart Choice for{" "}
-          <span className="relative inline-block italic text-[#1D5E32]">
-            Growth
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 180 14"
-              fill="none"
-              className="pointer-events-none absolute -bottom-1 left-0 w-full h-[6px] sm:h-[10px]"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M3 10C48 3 122 2 177 8"
-                stroke="#1D5E32"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-        </h2>
-      </motion.div>
+          <h2 className="font-heading text-[1.5rem] sm:text-[2.65rem] md:text-[3.1rem] lg:text-[3.55rem] font-normal tracking-[-0.02em] leading-[1.08] text-[#121713]">
+            Smart Choice for{" "}
+            <span className="relative inline-block italic text-[#1D5E32]">
+              Growth
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 180 14"
+                fill="none"
+                className="pointer-events-none absolute -bottom-1 left-0 w-full h-[6px] sm:h-[10px]"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M3 10C48 3 122 2 177 8"
+                  stroke="#1D5E32"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+          </h2>
+        </motion.div>
 
-      {/* ================= 2. PERSISTENT TWO-COLUMN COMPOSITION ACROSS DESKTOP, TABLET & MOBILE ================= */}
-      <div className="relative z-10 max-w-[1260px] mx-auto px-2 sm:px-6 lg:px-10 grid grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-1.5 sm:gap-6 lg:gap-10 items-center">
+        {/* ================= 2. PERSISTENT TWO-COLUMN COMPOSITION ACROSS DESKTOP, TABLET & MOBILE ================= */}
+        <div className="grid grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-2 sm:gap-6 lg:gap-10 items-center">
         {/* LEFT COLUMN: Editorial Headline, 3 KPI Cards, Growth Curve & Client Social Proof */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
@@ -1186,7 +1188,8 @@ export default function GlobalReachSection() {
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </Container>
     </section>
   );
 }

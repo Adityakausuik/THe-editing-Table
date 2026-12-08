@@ -180,8 +180,8 @@ function formatNavLabel(label, href = "") {
   };
 
   return (
-    <footer className="relative border-t border-sage-border/80 bg-sage-bg pt-12 sm:pt-16 pb-8 text-forest overflow-hidden box-border w-full">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 box-border">
+    <footer className="relative border-t border-sage-border/80 bg-sage-bg pt-16 sm:pt-20 pb-8 sm:pb-10 text-forest overflow-hidden box-border w-full">
+      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10 box-border">
         {/* Top Section: Responsive 4-Column Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.2fr_0.9fr_0.9fr_1.1fr] gap-8 lg:gap-10 items-start w-full">
           {/* Column 1: Brand Information */}

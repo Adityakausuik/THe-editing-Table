@@ -65,7 +65,7 @@ export default function BlogDetailPage() {
 
       {/* Article Header */}
       <section className="py-8 sm:py-10">
-        <Container className="max-w-3xl space-y-5">
+        <Container size="reading" className="space-y-5">
           <div className="flex items-center gap-3">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">
               {post.category}
@@ -111,7 +111,7 @@ export default function BlogDetailPage() {
       {/* Cover Image */}
       {post.coverImage && (
         <section className="pb-10">
-          <Container className="max-w-4xl">
+          <Container size="medium">
             <img
               src={mediaUrl(post.coverImage)}
               alt={post.title}
@@ -123,7 +123,7 @@ export default function BlogDetailPage() {
 
       {/* Article Content */}
       <section className="pb-16">
-        <Container className="max-w-3xl space-y-6 leading-relaxed text-forest font-sans text-sm sm:text-base">
+        <Container size="reading" className="space-y-6 leading-relaxed text-forest font-sans text-sm sm:text-base">
           <div
             className="space-y-5 text-sage-muted"
             dangerouslySetInnerHTML={{ __html: (post.content || post.excerpt || "").replace(/\n/g, "<br/>") }}
@@ -142,7 +142,7 @@ export default function BlogDetailPage() {
       {/* Related Articles */}
       {relatedPosts.length > 0 && (
         <section className="py-12 bg-sage-secondary/40 border-t border-sage-border/60">
-          <Container className="max-w-4xl">
+          <Container size="medium">
             <h2 className="font-heading text-xl sm:text-2xl text-forest mb-6 font-normal">Related Articles</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               {relatedPosts.map((rel) => (

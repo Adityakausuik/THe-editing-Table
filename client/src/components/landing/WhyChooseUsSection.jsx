@@ -4,6 +4,7 @@ import { Video } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { mediaUrl } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
+import Container, { SECTION_PAD_CLASS } from "../ui/Container.jsx";
 
 /**
  * Editable Why Choose Us service card slots.
@@ -171,8 +172,8 @@ function NeutralImageSlot({ card, mode = "desktop", compact = false }) {
   );
 }
 
-function computeCarouselGeometry(width) {
-  if (width >= 1200) {
+function computeCarouselGeometry(viewportW, stageW = viewportW) {
+  if (viewportW >= 1260 && stageW >= 1120) {
     return {
       mode: "desktop",
       isCompact: false,
@@ -185,21 +186,25 @@ function computeCarouselGeometry(width) {
       stageH: 400
     };
   }
-  if (width >= 960) {
+  if (viewportW >= 1024) {
+    const avail = Math.min(Math.max(760, stageW - 36), 920);
+    const cardW = Math.round(avail * 0.258);
+    const cardH = Math.round(cardW * 1.16);
+    const offset = Math.round((avail - cardW) / 3);
     return {
       mode: "laptop",
       isCompact: false,
-      cardW: 254,
-      cardH: 294,
-      offset: 230,
-      trackShiftX: -115,
+      cardW,
+      cardH,
+      offset,
+      trackShiftX: -Math.round(offset * 0.5),
       tiltMap: { "-1": -3.6, "0": 0, "1": 2.2, "2": 4.8 },
-      stageH: 360
+      stageH: cardH + 64
     };
   }
-  if (width >= 640) {
-    const avail = Math.min(width - 44, 728);
-    const cardW = Math.round(avail * 0.27);
+  if (viewportW >= 640) {
+    const avail = Math.min(Math.max(540, stageW - 24), 728);
+    const cardW = Math.round(avail * 0.268);
     const cardH = Math.round(cardW * 1.28);
     const offset = Math.round((avail - cardW) / 3);
     return {
@@ -214,9 +219,9 @@ function computeCarouselGeometry(width) {
     };
   }
 
-  // Proportional mobile scaling so all 4 tilted cards + floating pills stay fully legible side-by-side without horizontal overflow
-  const avail = Math.max(296, width - 22);
-  const cardW = Math.round(avail * 0.285);
+  // Proportional mobile scaling keeping all 4 tilted cards cleanly within page gutters
+  const avail = Math.max(272, stageW - 18);
+  const cardW = Math.round(avail * 0.28);
   const cardH = Math.round(cardW * 1.66);
   const offset = Math.round((avail - cardW) / 3);
   return {
@@ -244,7 +249,13 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
   const [navDir, setNavDir] = useState(1);
   const [geo, setGeo] = useState(() => {
     const initialW = typeof window !== "undefined" ? window.innerWidth : 1280;
-    return computeCarouselGeometry(initialW);
+    const initialStage =
+      initialW < 640
+        ? initialW - 32
+        : initialW < 1024
+          ? initialW - 48
+          : Math.min(initialW, 1280) - 80;
+    return computeCarouselGeometry(initialW, initialStage);
   });
 
   useEffect(() => {
@@ -253,7 +264,8 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
 
     const update = () => {
       const vw = typeof window !== "undefined" ? window.innerWidth : el.clientWidth;
-      setGeo(computeCarouselGeometry(vw));
+      const sw = el.clientWidth || vw;
+      setGeo(computeCarouselGeometry(vw, sw));
     };
 
     update();
@@ -321,7 +333,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
       ref={sectionRef}
       id="why-choose-us"
       aria-label="Why Choose Us — Built for brands, creators and businesses who want to stand out"
-      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-14 sm:pt-18 lg:pt-20 pb-14 sm:pb-20 lg:pb-24 select-none scroll-mt-16"
+      className={`relative z-10 overflow-x-clip bg-[#F7F4EC] ${SECTION_PAD_CLASS} select-none`}
     >
       <ConnectedSectionBackground
         variant="why-choose-us"
@@ -329,9 +341,9 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
         grainId="why-choose-us-plaster-grain"
       />
 
-      <div className="relative z-10 max-w-[1260px] mx-auto px-2 sm:px-6 lg:px-8">
+      <Container className="relative z-10">
         {/* Centered Floating Pill + Balanced Editorial Headline */}
-        <div className="max-w-[900px] mx-auto px-2 sm:px-0 text-center">
+        <div className="max-w-[900px] mx-auto text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 sm:px-5 sm:py-2 border border-[#E5E7E0] shadow-[0_6px_18px_rgba(24,32,26,0.08)]">
             <Video
               style={{ width: "15px", height: "15px", flexShrink: 0 }}
@@ -527,7 +539,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             );
           })}
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

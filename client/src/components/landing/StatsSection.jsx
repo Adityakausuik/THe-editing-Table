@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import founderPortrait from "../../assets/achievement-founder-portrait.jpg";
-import Container from "../ui/Container.jsx";
+import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import { AchievementEmblem, MetricGoldSwoosh } from "./AchievementEmblems.jsx";
 
@@ -191,17 +191,17 @@ export default function StatsSection() {
       data-theme="about"
       data-active-achievement={ACHIEVEMENTS[0].id}
       aria-label="Key Studio Achievements"
-      className="relative z-10 h-[290vh] bg-[#F7F4EC] text-[#263D2D] select-none"
+      className="relative z-10 h-[290vh] bg-[#F7F4EC] text-[#263D2D] select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Pinned Stage Keeping Uploaded Portrait Fixed on Left While Achievements Scrub on Right */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center pt-16 pb-6 sm:pt-20 sm:pb-8">
+      <div className={`sticky top-0 h-[100svh] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
         <ConnectedSectionBackground
           variant="achievements"
           targetRef={sectionRef}
           grainId="achievements-paper-grain"
         />
 
-        <Container className="relative z-10 max-w-[1140px] w-full px-3 sm:px-6 lg:px-8">
+        <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-2.5 sm:gap-7 lg:gap-10">
             {/* LEFT SIDE: Fixed, Faded, Seamlessly Blended Direct Portrait (No Card / Border / Box) */}
             <div className="flex items-center justify-center">

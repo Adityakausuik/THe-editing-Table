@@ -25,7 +25,7 @@ const HERO_VIDEO_FRAMES = [
     preload: "auto",
     startOffsetSeconds: 0,
     layoutClass:
-      "w-[250px] sm:w-[270px] md:w-[228px] lg:w-[286px] xl:w-[310px] -rotate-[3deg] md:-rotate-[3.5deg] md:translate-y-3 z-10",
+      "w-[236px] sm:w-[264px] md:w-[206px] lg:w-[258px] xl:w-[308px] -rotate-[3deg] md:-rotate-[3.5deg] md:translate-y-3 z-10",
     delay: 0.08
   },
   {
@@ -36,7 +36,7 @@ const HERO_VIDEO_FRAMES = [
     preload: "auto",
     startOffsetSeconds: 0,
     layoutClass:
-      "w-[260px] sm:w-[282px] md:w-[244px] lg:w-[306px] xl:w-[330px] rotate-[2deg] md:rotate-0 md:-translate-y-2 z-20",
+      "w-[248px] sm:w-[276px] md:w-[224px] lg:w-[278px] xl:w-[330px] rotate-[2deg] md:rotate-0 md:-translate-y-2 z-20",
     delay: 0.16
   },
   {
@@ -47,7 +47,7 @@ const HERO_VIDEO_FRAMES = [
     preload: "auto",
     startOffsetSeconds: 10,
     layoutClass:
-      "w-[250px] sm:w-[270px] md:w-[228px] lg:w-[286px] xl:w-[310px] -rotate-[2.5deg] md:rotate-[3.5deg] md:translate-y-3 z-10",
+      "w-[236px] sm:w-[264px] md:w-[206px] lg:w-[258px] xl:w-[308px] -rotate-[2.5deg] md:rotate-[3.5deg] md:translate-y-3 z-10",
     delay: 0.24
   }
 ];
@@ -62,14 +62,14 @@ export default function HeroSection() {
       id="hero-section"
       data-theme="hero"
       aria-label="Hero Showcase — You Shoot. We Edit."
-      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 lg:pb-24 select-none"
+      className="relative z-10 overflow-x-clip bg-[#F7F4EC] pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24 select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       <ConnectedSectionBackground
         variant="hero"
         targetRef={sectionRef}
         grainId="hero-plaster-grain"
       />
-      <Container className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+      <Container className="relative z-10">
         {/* Centered Editorial Headline, Approved Brand Copy & Primary CTA */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
@@ -108,7 +108,7 @@ export default function HeroSection() {
         {/* Three-Frame Video-Only Arrangement: Desktop Staggered Fan / Mobile Vertical Stack */}
         <div
           data-testid="hero-video-trio"
-          className="mt-10 sm:mt-12 lg:mt-14 flex flex-col md:flex-row items-center justify-center gap-7 sm:gap-8 md:gap-5 lg:gap-7"
+          className="mt-10 sm:mt-12 lg:mt-14 flex flex-col md:flex-row items-center justify-center gap-7 sm:gap-8 md:gap-5 lg:gap-7 xl:gap-8"
         >
           {HERO_VIDEO_FRAMES.map((frame) => (
             <div

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Button from "../components/ui/Button.jsx";
-import Container from "../components/ui/Container.jsx";
+import Container, { PAGE_TOP_OFFSET_CLASS } from "../components/ui/Container.jsx";
 import SectionHeading from "../components/ui/SectionHeading.jsx";
 import { apiFetch } from "../lib/api.js";
 import { sanitizeStudio } from "../lib/sanitizeStudio.js";
@@ -196,7 +196,7 @@ export default function CareersPage() {
   const ctaButtonText = content?.cta?.buttonText || "Send Your Resume";
 
   return (
-    <div className="min-h-screen bg-sage-bg text-forest pt-24 pb-16 selection:bg-[rgb(72,125,72)]/20">
+    <div className={`min-h-screen bg-sage-bg text-forest ${PAGE_TOP_OFFSET_CLASS} selection:bg-[rgb(72,125,72)]/20`}>
       <Container className="space-y-16 sm:space-y-20">
         {/* ==========================================
             1. HERO SECTION

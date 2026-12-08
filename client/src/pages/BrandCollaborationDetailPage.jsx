@@ -58,7 +58,7 @@ export default function BrandCollaborationDetailPage() {
 
       {/* Hero Banner */}
       <section className="py-8 sm:py-10">
-        <Container className="max-w-4xl space-y-5">
+        <Container size="medium" className="space-y-5">
           <span className="text-xs font-semibold uppercase tracking-widest text-site">
             {project.category} • {project.brandName}
           </span>
@@ -82,7 +82,7 @@ export default function BrandCollaborationDetailPage() {
       {/* Media Image */}
       {(project.coverImage || project.heroImage) && (
         <section className="pb-12">
-          <Container className="max-w-4xl">
+          <Container size="medium">
             <img
               src={mediaUrl(project.coverImage || project.heroImage)}
               alt={project.title}
@@ -94,7 +94,7 @@ export default function BrandCollaborationDetailPage() {
 
       {/* Case Study Details */}
       <section className="pb-16">
-        <Container className="max-w-3xl space-y-6">
+        <Container size="reading" className="space-y-6">
           <div className="space-y-3">
             <h2 className="font-heading text-xl sm:text-2xl text-forest font-normal">Campaign Overview & Strategy</h2>
             <p className="text-xs sm:text-sm text-sage-muted leading-relaxed">{project.fullDescription || project.shortDescription}</p>

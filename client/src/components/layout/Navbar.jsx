@@ -59,7 +59,7 @@ export default function Navbar() {
       </a>
 
       {/* Header Top Bar */}
-      <div className={`w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-4 shrink-0 ${
+      <div className={`w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-4 shrink-0 ${
         isOpen ? "border-b border-[#E3ECE0]/80" : ""
       }`}>
         {/* Left Side: Brand Logo */}

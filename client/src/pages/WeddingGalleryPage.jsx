@@ -1,7 +1,7 @@
 import { m } from "framer-motion";
 import { Camera, Maximize2 } from "lucide-react";
 import { useState } from "react";
-import Container from "../components/ui/Container.jsx";
+import Container, { PAGE_TOP_OFFSET_CLASS } from "../components/ui/Container.jsx";
 import ImageZoomModal from "../components/ui/ImageZoomModal.jsx";
 import { mediaUrl } from "../lib/api.js";
 import { useCmsCollection } from "../lib/useCmsCollection.js";
@@ -57,7 +57,7 @@ export default function WeddingGalleryPage() {
   const [activePhoto, setActivePhoto] = useState(null);
 
   return (
-    <div className="py-24 sm:py-32 bg-sage-bg text-forest space-y-12">
+    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-sage-bg text-forest space-y-12`}>
       <Container className="space-y-12">
         <div className="text-center space-y-4 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgb(72,125,72)]/30 bg-sage-secondary/80 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-site shadow-soft">

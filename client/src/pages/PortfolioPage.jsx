@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowUpRight, Film, Play, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import Container from "../components/ui/Container.jsx";
+import Container, { PAGE_TOP_OFFSET_CLASS } from "../components/ui/Container.jsx";
 import { mediaUrl } from "../lib/api.js";
 import { useCmsCollection } from "../lib/useCmsCollection.js";
 import { getYouTubeId } from "../utils/youtube.js";
@@ -73,7 +73,7 @@ export default function PortfolioPage() {
   });
 
   return (
-    <div className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-sage-bg text-forest space-y-10">
+    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-sage-bg text-forest space-y-10`}>
       <Container className="space-y-10">
         <div className="text-center space-y-3.5 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgb(72,125,72)]/30 bg-sage-secondary/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-site shadow-xs">

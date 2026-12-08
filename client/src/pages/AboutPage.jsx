@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Container from "../components/ui/Container.jsx";
+import Container, { SECTION_PAD_CLASS } from "../components/ui/Container.jsx";
 import ImageZoomModal from "../components/ui/ImageZoomModal.jsx";
 import { apiFetch, mediaUrl, subscribeToCmsChanges } from "../lib/api.js";
 import { sanitizeStudio } from "../lib/sanitizeStudio.js";
@@ -243,10 +243,10 @@ export default function AboutPage() {
   const portraitUrl = mediaUrl(data.profileImage || "/assets/akshay-chhabra-founder.jpg");
 
   return (
-    <div className="pt-24 sm:pt-28 pb-16 bg-sage-bg text-forest space-y-16 overflow-x-hidden">
+    <div className="pt-20 sm:pt-24 bg-sage-bg text-forest overflow-x-clip">
       {/* 1. HERO SPOTLIGHT & INTRO */}
-      <section className="relative py-12 sm:py-16 bg-sage-secondary/30 border-b border-sage-border/60">
-        <Container className="max-w-4xl text-center space-y-4">
+      <section className={`relative ${SECTION_PAD_CLASS} bg-sage-secondary/30 border-b border-sage-border/60`}>
+        <Container size="medium" className="text-center space-y-4">
           <m.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -280,8 +280,8 @@ export default function AboutPage() {
       </section>
 
       {/* 2. FOUNDER PROFILE & ABOUT THE JOURNEY */}
-      <section>
-        <Container className="grid gap-12 lg:grid-cols-[1.05fr_1.25fr] items-center max-w-[1280px] mx-auto">
+      <section className={SECTION_PAD_CLASS}>
+        <Container className="grid gap-12 lg:grid-cols-[1.05fr_1.25fr] items-center">
           {/* Portrait Card with Zoom Modal Trigger */}
           <m.div
             initial={{ opacity: 0, x: -25 }}
@@ -396,8 +396,8 @@ export default function AboutPage() {
       </section>
 
       {/* 3. VISION FOR GLOBAL CINEMATIC POST-PRODUCTION */}
-      <section className="py-16 bg-sage-secondary/30 border-y border-sage-border/60">
-        <Container className="max-w-4xl text-center space-y-6">
+      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/30 border-y border-sage-border/60`}>
+        <Container size="medium" className="text-center space-y-6">
           <span className="text-xs font-semibold uppercase tracking-widest text-site">
             CREATIVE VISION
           </span>
@@ -411,8 +411,8 @@ export default function AboutPage() {
       </section>
 
       {/* 4. EXPERIENCE & SPECIALIZED SKILLS */}
-      <section>
-        <Container className="max-w-[1280px] mx-auto space-y-10">
+      <section className={SECTION_PAD_CLASS}>
+        <Container className="space-y-10">
           <div className="text-center space-y-3 max-w-3xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">
               TECHNICAL EXPERTISE
@@ -445,8 +445,8 @@ export default function AboutPage() {
       </section>
 
       {/* 5. WHAT I DO — CORE RESPONSIBILITIES */}
-      <section className="py-14 bg-sage-secondary/20 border-y border-sage-border/60">
-        <Container className="max-w-[1280px] mx-auto space-y-10">
+      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/20 border-y border-sage-border/60`}>
+        <Container className="space-y-10">
           <div className="text-center space-y-2.5 max-w-3xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">
               CORE PRACTICE AREAS
@@ -502,8 +502,8 @@ export default function AboutPage() {
       </section>
 
       {/* 6. THE EDITING TABLE INFRASTRUCTURE */}
-      <section className="py-14 sm:py-16">
-        <Container className="max-w-[1280px] mx-auto grid gap-10 lg:grid-cols-[1.2fr_1fr] items-center">
+      <section className={SECTION_PAD_CLASS}>
+        <Container className="grid gap-10 lg:grid-cols-[1.2fr_1fr] items-center">
           <div className="space-y-6 text-left">
             <div className="space-y-2">
               <span className="text-xs font-semibold uppercase tracking-widest text-site">
@@ -578,8 +578,8 @@ export default function AboutPage() {
       </section>
 
       {/* 7. OUR TEAM & MASTER ARTISTS */}
-      <section id="team" className="py-14 sm:py-16 bg-sage-secondary/25 border-y border-sage-border/60">
-        <Container className="max-w-[1280px] mx-auto space-y-10 text-center">
+      <section id="team" className={`${SECTION_PAD_CLASS} bg-sage-secondary/25 border-y border-sage-border/60`}>
+        <Container className="space-y-10 text-center">
           <div className="space-y-3 max-w-3xl mx-auto">
             <m.div
               initial={{ opacity: 0, y: 15 }}
@@ -708,8 +708,8 @@ export default function AboutPage() {
       </section>
 
       {/* 8. CREATIVE & PRODUCTION PHILOSOPHY */}
-      <section className="py-14 sm:py-16 bg-sage-secondary/30 border-y border-sage-border/60">
-        <Container className="max-w-[1280px] mx-auto space-y-10">
+      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/30 border-y border-sage-border/60`}>
+        <Container className="space-y-10">
           <div className="text-center space-y-2.5 max-w-3xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">
               CORE PHILOSOPHY
@@ -743,8 +743,8 @@ export default function AboutPage() {
       </section>
 
       {/* 8. CALL TO ACTION */}
-      <section className="text-center py-14 sm:py-16">
-        <Container className="max-w-2xl space-y-5">
+      <section className={`text-center ${SECTION_PAD_CLASS}`}>
+        <Container size="compact" className="space-y-5">
           <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl text-forest font-normal">
             Ready to Elevate Your Post-Production?
           </h2>
