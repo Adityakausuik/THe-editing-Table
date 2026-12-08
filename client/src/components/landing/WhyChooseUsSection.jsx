@@ -3,12 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { Video } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { mediaUrl } from "../../lib/api.js";
+import videoEditingImg from "../../assets/why-choose-us/01-video-editing.jpg";
+import photoEditingImg from "../../assets/why-choose-us/02-photo-editing.jpg";
+import postProductionImg from "../../assets/why-choose-us/03-post-production.jpg";
+import creativeContentImg from "../../assets/why-choose-us/04-creative-content.jpg";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import Container, { SECTION_PAD_CLASS } from "../ui/Container.jsx";
 
 /**
  * Editable Why Choose Us service card slots.
- * Replace each `image` value with an imported asset, public path, or CMS media path when ready.
+ * Each card maps to its corresponding bespoke studio photograph.
  */
 export const WHY_CHOOSE_US_CARDS = [
   {
@@ -17,8 +21,8 @@ export const WHY_CHOOSE_US_CARDS = [
     heading: "Cinematic video editing",
     description:
       "Professional storytelling and smooth transitions for reels, promotional videos and long-form content.",
-    image: "",
-    imageAlt: "Video Editing showcase",
+    image: videoEditingImg,
+    imageAlt: "Video editor working on a multi-track timeline and colour wheels at a studio workstation",
     imagePosition: "object-center"
   },
   {
@@ -27,9 +31,9 @@ export const WHY_CHOOSE_US_CARDS = [
     heading: "Professional photo enhancement",
     description:
       "Retouching, colour correction and detailed finishing for portrait, wedding and commercial photography.",
-    image: "",
-    imageAlt: "Photo Editing showcase",
-    imagePosition: "object-center"
+    image: photoEditingImg,
+    imageAlt: "Photo editor retouching a portrait with a stylus tablet and calibrated monitor",
+    imagePosition: "object-[56%_center]"
   },
   {
     id: "post-production",
@@ -37,8 +41,8 @@ export const WHY_CHOOSE_US_CARDS = [
     heading: "Complete post-production solutions",
     description:
       "Colour grading, sound design and final polish with professional finishing for every project.",
-    image: "",
-    imageAlt: "Post-Production showcase",
+    image: postProductionImg,
+    imageAlt: "Creative team reviewing captured portraits together on camera in the studio",
     imagePosition: "object-center"
   },
   {
@@ -47,8 +51,8 @@ export const WHY_CHOOSE_US_CARDS = [
     heading: "Creative content for brands",
     description:
       "Visual storytelling and brand-focused editing crafted for consistent, engaging content.",
-    image: "",
-    imageAlt: "Creative Content showcase",
+    image: creativeContentImg,
+    imageAlt: "Creative workspace with photographer reviewing printed shots alongside laptop and colour swatches",
     imagePosition: "object-center"
   }
 ];
