@@ -6,15 +6,14 @@ import {
   useSpring,
   useReducedMotion
 } from "framer-motion";
+import { Clapperboard } from "lucide-react";
 import Container from "../ui/Container.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import {
-  EDITORIAL_CARD_FRAME_CLASS,
   EDITORIAL_IMAGE_GRADE_CLASS,
   EDITORIAL_PERSPECTIVE,
   EDITORIAL_PROGRESS_STOPS,
   EDITORIAL_SPRING,
-  buildInitialHorizontalRow,
   computeEditorialOrbitSamples,
   getResponsiveCardSize
 } from "../../lib/editorial3DMotion.js";
@@ -153,6 +152,36 @@ const ORBIT_END = 0.85;
 const ORBIT_SPAN = ORBIT_END - ORBIT_START;
 
 /**
+ * Computes one unified proportional horizontal row across desktop, tablet, and mobile
+ * so all 10 cards render in the exact same single-row composition without stacking.
+ */
+function buildSingleRowPositions(sizes, viewportWidth) {
+  const usableW =
+    viewportWidth < 640
+      ? Math.max(296, viewportWidth - 20)
+      : viewportWidth < 1024
+        ? Math.min(viewportWidth - 40, 720)
+        : Math.min(viewportWidth - 96, 1220);
+
+  const gap = viewportWidth < 640 ? 4 : viewportWidth < 1024 ? 8 : 13;
+  const sumRawW = sizes.reduce((acc, s) => acc + s.width, 0);
+  const availableForCards = Math.max(200, usableW - gap * Math.max(0, sizes.length - 1));
+  const rowScale = availableForCards / Math.max(1, sumRawW);
+
+  let cursorX = -usableW / 2;
+  return sizes.map((s) => {
+    const renderedW = s.width * rowScale;
+    const centerX = cursorX + renderedW / 2;
+    cursorX += renderedW + gap;
+    return {
+      x: centerX,
+      y: 0,
+      scale: rowScale
+    };
+  });
+}
+
+/**
  * Pure GPU-accelerated MotionValue card component: executes zero React re-renders during scrolling.
  */
 function ScrollCard3D({
@@ -194,6 +223,7 @@ function ScrollCard3D({
     <motion.div
       role="button"
       tabIndex={0}
+      data-creators-card={photo.id}
       aria-label={`Scroll to ${photo.index}: ${photo.title}`}
       onClick={() => onSelect(idx)}
       onKeyDown={(e) => {
@@ -220,7 +250,7 @@ function ScrollCard3D({
         outline: "1px solid transparent",
         willChange: "transform, opacity"
       }}
-      className={`absolute origin-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${EDITORIAL_CARD_FRAME_CLASS}`}
+      className="absolute origin-center cursor-pointer rounded-[18px] overflow-hidden bg-[#FCFBF7] ring-1 ring-[#1D2B1F]/10 shadow-[0_22px_50px_-14px_rgba(24,34,20,0.28),0_10px_22px_rgba(24,34,20,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D]"
     >
       <img
         src={photo.src}
@@ -239,19 +269,27 @@ function ScrollCard3D({
 export default function EditorialShowcase3DSection() {
   const trackRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
-  const [viewportTier, setViewportTier] = useState("desktop");
+  const [viewportMetrics, setViewportMetrics] = useState(() => {
+    const w = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const tier = w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop";
+    return { width: w, tier };
+  });
 
-  // Responsive tier detection (strictly re-renders only on breakpoint change)
+  // Responsive viewport measurement preserving identical single-row layout across desktop, tablet & mobile
   useEffect(() => {
-    const updateTier = () => {
+    const updateMetrics = () => {
       const w = window.innerWidth;
-      const next = w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop";
-      setViewportTier((prev) => (prev === next ? prev : next));
+      const tier = w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop";
+      setViewportMetrics((prev) =>
+        prev.width === w && prev.tier === tier ? prev : { width: w, tier }
+      );
     };
-    updateTier();
-    window.addEventListener("resize", updateTier, { passive: true });
-    return () => window.removeEventListener("resize", updateTier);
+    updateMetrics();
+    window.addEventListener("resize", updateMetrics, { passive: true });
+    return () => window.removeEventListener("resize", updateMetrics);
   }, []);
+
+  const { width: viewportWidth, tier: viewportTier } = viewportMetrics;
 
   // Scroll-linked progress over the pinned outer track
   const { scrollYProgress } = useScroll({
@@ -263,18 +301,24 @@ export default function EditorialShowcase3DSection() {
   const springProgress = useSpring(scrollYProgress, EDITORIAL_SPRING);
   const motionProgress = shouldReduceMotion ? scrollYProgress : springProgress;
 
-  // Parallax drift on background monumental typography
-  const bgWordmarkY = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [18, -22]);
-  const bgWordmarkX = useTransform(motionProgress, [0, 1], shouldReduceMotion ? [0, 0] : [-14, 14]);
+  // Gently soften the header behind foreground 3D zoom once the orbital scroll progression starts
+  const headerOpacity = useTransform(
+    motionProgress,
+    [0, 0.14],
+    shouldReduceMotion ? [1, 1] : [1, 0.22]
+  );
 
   const cardSizes = useMemo(
-    () => EDITORIAL_FRAMES.map((photo) => getResponsiveCardSize(photo.width, photo.height, viewportTier)),
+    () =>
+      EDITORIAL_FRAMES.map((photo) =>
+        getResponsiveCardSize(photo.width, photo.height, viewportTier)
+      ),
     [viewportTier]
   );
 
   const initialPositions = useMemo(
-    () => buildInitialHorizontalRow(cardSizes, viewportTier),
-    [cardSizes, viewportTier]
+    () => buildSingleRowPositions(cardSizes, viewportWidth),
+    [cardSizes, viewportWidth]
   );
 
   // Clicking any card smoothly scrolls the track to that card's 3D focal peak
@@ -298,10 +342,10 @@ export default function EditorialShowcase3DSection() {
     <section
       ref={trackRef}
       id="creators-chronicle"
-      aria-label="Behind The Craft — Scroll-Driven 3D Editorial Showcase"
+      aria-label="The Creators — The People Behind Our Creative Edge"
       className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] select-none scroll-mt-16"
     >
-      {/* Pinned sticky viewport stage that remains centered during the 3D scroll journey */}
+      {/* Pinned sticky viewport stage preserving identical horizontal composition on desktop, tablet & mobile */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center pt-16 pb-6 sm:pt-20 sm:pb-10">
         <ConnectedSectionBackground
           variant="creators"
@@ -309,22 +353,92 @@ export default function EditorialShowcase3DSection() {
           grainId="editorial-gallery-grain"
         />
 
-        {/* 3D Scroll-Driven Orbital Carousel Over Monumental Serif Wordmark */}
-        <Container className="relative z-10 flex-1 min-h-0 max-w-[1320px] flex items-center justify-center">
-          {/* Isolated z-0 backdrop layer prevents preserve-3d Z-buffer clipping with rear orbital cards */}
-          <motion.div
-            style={{ x: bgWordmarkX, y: bgWordmarkY }}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-6 sm:bottom-8 flex flex-col items-center justify-end overflow-hidden z-0"
-          >
-            <span className="font-heading text-[2.55rem] sm:text-[6rem] md:text-[7.8rem] lg:text-[9.8rem] xl:text-[11.2rem] font-normal uppercase tracking-[-0.03em] leading-[0.86] text-[#1D2B1F]/[0.085] whitespace-nowrap">
-              THE CREATORS
-            </span>
-          </motion.div>
+        {/* Deep Forest-Green & Muted Gold-Trimmed Top-Left and Bottom-Right Corner Ribbons */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 280 160"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute top-14 sm:top-16 left-0 z-[5] w-[112px] h-[64px] sm:w-[210px] sm:h-[120px] lg:w-[285px] lg:h-[162px]"
+        >
+          <path d="M0,0 L248,0 C172,26 88,68 0,148 Z" fill="#1C4C2F" fillOpacity="0.92" />
+          <path d="M262,0 C180,32 92,76 0,156" stroke="#C9A86A" strokeWidth="1.5" strokeOpacity="0.85" />
+        </svg>
 
-          {/* True CSS 3D Perspective Stage */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 150"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 right-0 z-[5] w-[125px] h-[58px] sm:w-[240px] sm:h-[112px] lg:w-[330px] lg:h-[154px]"
+        >
+          <path d="M320,150 L26,150 C104,116 196,74 320,14 Z" fill="#1C4C2F" fillOpacity="0.92" />
+          <path d="M12,150 C96,112 192,68 320,6" stroke="#C9A86A" strokeWidth="1.5" strokeOpacity="0.85" />
+        </svg>
+
+        <Container className="relative z-10 w-full max-w-[1320px] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8">
+          {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
+          <motion.header
+            data-testid="creators-header"
+            style={{ opacity: headerOpacity }}
+            className="relative z-10 max-w-[760px] mx-auto text-center"
+          >
+            <div className="flex justify-center mb-1.5 sm:mb-2">
+              <Clapperboard
+                style={{
+                  width: viewportWidth < 640 ? "15px" : "24px",
+                  height: viewportWidth < 640 ? "15px" : "24px",
+                  flexShrink: 0
+                }}
+                className="text-[#152417]"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="inline-flex items-center justify-center gap-2 sm:gap-4 mb-1 sm:mb-2">
+              <span aria-hidden="true" className="h-[1px] w-7 sm:w-16 bg-[#263D2D]/25" />
+              <span className="font-sans text-[7.5px] sm:text-[11px] lg:text-[12px] font-semibold uppercase tracking-[0.26em] text-[#1D2B1F]">
+                THE CREATORS
+              </span>
+              <span aria-hidden="true" className="h-[1px] w-7 sm:w-16 bg-[#263D2D]/25" />
+            </div>
+
+            <h2 className="font-heading text-[1.4rem] sm:text-[2.55rem] lg:text-[3.35rem] font-normal tracking-[-0.02em] leading-[1.06] text-[#131915]">
+              <span className="block">The People Behind</span>
+              <span className="block">
+                Our <span className="italic text-[#1D5E32]">Creative Edge</span>
+              </span>
+            </h2>
+
+            {/* Delicate Forest-Green Horizontal Accent Swash */}
+            <div className="mt-1 sm:mt-2 flex justify-center">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 320 12"
+                fill="none"
+                preserveAspectRatio="none"
+                className="w-[140px] sm:w-[290px] lg:w-[370px] h-[5px] sm:h-[9px]"
+              >
+                <path d="M4 9C96 2 224 2 316 9" stroke="#1D5E32" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            <div className="mt-1.5 sm:mt-3 inline-flex items-center justify-center gap-2 sm:gap-4">
+              <span aria-hidden="true" className="h-[1px] w-6 sm:w-12 bg-[#1D5E32]/40" />
+              <p className="font-sans text-[7.5px] sm:text-[13px] lg:text-[14.5px] text-[#283329] leading-snug">
+                A team of creators, planners and problem-solvers
+                <br />
+                bringing ideas to life.
+              </p>
+              <span aria-hidden="true" className="h-[1px] w-6 sm:w-12 bg-[#1D5E32]/40" />
+            </div>
+          </motion.header>
+
+          {/* True CSS 3D Perspective Stage Keeping All 10 Cards in One Unified Horizontal Row */}
           <div
-            className="relative z-10 w-full h-full flex items-center justify-center overflow-visible"
+            data-testid="creators-card-stage"
+            className="relative z-20 mt-4 sm:mt-8 lg:mt-10 w-full h-[96px] sm:h-[210px] lg:h-[260px] flex items-center justify-center overflow-visible"
             style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
           >
             {EDITORIAL_FRAMES.map((photo, idx) => (
