@@ -1,6 +1,6 @@
 /* global ResizeObserver */
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { mediaUrl } from "../../lib/api.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
@@ -316,18 +316,6 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
     }
   };
 
-  // Position prev/next arrows flush with the outer left and outer right borders of the 4-card composition across all viewports
-  const arrowInsetStyle =
-    geo.mode === "mobile"
-      ? {
-          left: "4px",
-          right: "4px"
-        }
-      : {
-          left: `calc(50% + ${geo.trackShiftX - geo.offset - Math.round(geo.cardW * 0.5) - 10}px)`,
-          right: `calc(50% - ${geo.trackShiftX + geo.offset * 2 + Math.round(geo.cardW * 0.5) - 6}px)`
-        };
-
   return (
     <section
       ref={sectionRef}
@@ -510,49 +498,6 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             );
           })}
 
-          {/* Previous Arrow Control */}
-          <button
-            type="button"
-            onClick={handlePrev}
-            data-testid="why-choose-prev"
-            aria-label="Previous service card"
-            style={{ left: arrowInsetStyle.left }}
-            className={`absolute top-1/2 -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-white/95 hover:bg-white text-[#141714] border border-[#E2E5DD] shadow-[0_8px_22px_rgba(17,24,18,0.18)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263D2D] ${
-              geo.isCompact ? "h-7 w-7" : "h-9 w-9 sm:h-11 sm:w-11"
-            }`}
-          >
-            <ChevronLeft
-              style={{
-                width: geo.isCompact ? "14px" : "18px",
-                height: geo.isCompact ? "14px" : "18px",
-                flexShrink: 0
-              }}
-              strokeWidth={2.4}
-              aria-hidden="true"
-            />
-          </button>
-
-          {/* Primary Orange Next Arrow Control */}
-          <button
-            type="button"
-            onClick={handleNext}
-            data-testid="why-choose-next"
-            aria-label="Next service card"
-            style={{ right: arrowInsetStyle.right }}
-            className={`absolute top-1/2 -translate-y-1/2 z-40 flex items-center justify-center rounded-full bg-[#F28C1B] hover:bg-[#E07C10] text-white border-2 border-white/90 shadow-[0_10px_24px_rgba(242,140,27,0.42)] cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F28C1B] focus-visible:ring-offset-2 ${
-              geo.isCompact ? "h-8 w-8" : "h-10 w-10 sm:h-12 sm:w-12"
-            }`}
-          >
-            <ChevronRight
-              style={{
-                width: geo.isCompact ? "16px" : "20px",
-                height: geo.isCompact ? "16px" : "20px",
-                flexShrink: 0
-              }}
-              strokeWidth={2.5}
-              aria-hidden="true"
-            />
-          </button>
         </div>
 
         {/* Pagination Indicators Synchronized Across Desktop & Mobile */}
