@@ -73,7 +73,7 @@ export default function ContactSection() {
       id="contact"
       data-theme="contact"
       aria-label="Inquiry Hero Section"
-      className="relative w-full min-h-[75vh] sm:min-h-[82vh] lg:min-h-[88vh] flex items-center justify-center overflow-hidden py-24 sm:py-28 lg:py-32 select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] flex items-center justify-center overflow-hidden py-14 sm:py-16 lg:py-20 select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* 1. Full-Width Edge-to-Edge Background Video */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">

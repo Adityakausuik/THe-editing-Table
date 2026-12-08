@@ -290,11 +290,12 @@ export default function EditorialShowcase3DSection() {
   }, []);
 
   const { width: viewportWidth, tier: viewportTier } = viewportMetrics;
+  const isDesktopTrack = viewportWidth >= 1024;
 
-  // Scroll-linked progress over the pinned outer track
+  // Scroll-linked progress over the pinned desktop track or viewport pass on mobile/tablet
   const { scrollYProgress } = useScroll({
     target: trackRef,
-    offset: ["start start", "end end"]
+    offset: isDesktopTrack ? ["start start", "end end"] : ["start start", "end start"]
   });
 
   // Smooth velocity-responsive spring so wheel, trackpad, and touch scrolling glide effortlessly
@@ -321,7 +322,7 @@ export default function EditorialShowcase3DSection() {
     [cardSizes, viewportWidth]
   );
 
-  // Clicking any card smoothly scrolls the track to that card's 3D focal peak
+  // Clicking any card smoothly scrolls to that card's 3D focal point
   const scrollToFrame = useCallback(
     (idx) => {
       const node = trackRef.current;
@@ -329,7 +330,10 @@ export default function EditorialShowcase3DSection() {
       const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, idx));
       const targetP = ORBIT_START + (clamped / (TOTAL_FRAMES - 1)) * ORBIT_SPAN;
       const trackTop = window.scrollY + node.getBoundingClientRect().top;
-      const travel = Math.max(0, node.offsetHeight - window.innerHeight);
+      const travel =
+        window.innerWidth >= 1024
+          ? Math.max(0, node.offsetHeight - window.innerHeight)
+          : node.offsetHeight;
       window.scrollTo({
         top: Math.round(trackTop + targetP * travel),
         behavior: shouldReduceMotion ? "auto" : "smooth"
@@ -343,16 +347,24 @@ export default function EditorialShowcase3DSection() {
       ref={trackRef}
       id="creators-chronicle"
       aria-label="The Creators — The People Behind Our Creative Edge"
-      className="relative z-10 h-[340vh] sm:h-[360vh] lg:h-[380vh] bg-[#F7F4EC] select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 h-auto lg:h-[320vh] bg-[#F7F4EC] select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* Pinned sticky viewport stage preserving identical horizontal composition on desktop, tablet & mobile */}
-      <div className={`sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}>
-        <ConnectedSectionBackground
-          variant="creators"
-          targetRef={trackRef}
-          grainId="editorial-gallery-grain"
-        />
+      {/* Background fills content naturally on mobile/tablet and stays full-viewport pinned within section bounds on desktop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+      >
+        <div className="relative h-full w-full lg:sticky lg:top-0 lg:h-[100svh] overflow-hidden">
+          <ConnectedSectionBackground
+            variant="creators"
+            targetRef={trackRef}
+            grainId="editorial-gallery-grain"
+          />
+        </div>
+      </div>
 
+      {/* Compact content stage eliminating empty cream bands while preserving desktop sticky orbital showcase */}
+      <div className={`relative z-10 lg:sticky lg:top-[72px] w-full overflow-hidden flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}>
         <Container className="relative z-10 flex flex-col items-center justify-center">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
           <motion.header

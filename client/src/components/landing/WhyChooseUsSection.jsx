@@ -373,8 +373,8 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
           aria-roledescription="carousel"
           aria-label="Our Editing Services"
           data-active-service={items[activeIdx].id}
-          style={{ height: `${geo.stageH + (geo.isCompact ? 16 : 26)}px` }}
-          className="relative mt-6 sm:mt-10 lg:mt-11 w-full flex items-center justify-center touch-pan-y focus:outline-none"
+          style={{ height: `${geo.stageH + (geo.isCompact ? 14 : 22)}px` }}
+          className="relative mt-5 sm:mt-7 lg:mt-8 w-full flex items-center justify-center touch-pan-y focus:outline-none"
         >
           {items.map((card, idx) => {
             const rawDiff = (idx - activeIdx + items.length) % items.length;

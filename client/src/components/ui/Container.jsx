@@ -8,9 +8,9 @@ const CONTAINER_WIDTHS = {
 };
 
 export const PAGE_GUTTER_CLASS = "px-4 sm:px-6 lg:px-10";
-export const SECTION_PAD_CLASS = "py-16 sm:py-20 lg:py-24 scroll-mt-16 sm:scroll-mt-[72px]";
-export const STICKY_STAGE_PAD_CLASS = "pt-20 pb-8 sm:pt-24 sm:pb-10";
-export const PAGE_TOP_OFFSET_CLASS = "pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24";
+export const SECTION_PAD_CLASS = "py-10 sm:py-12 lg:py-14 scroll-mt-16 sm:scroll-mt-[72px]";
+export const STICKY_STAGE_PAD_CLASS = "py-10 sm:py-12 lg:py-12";
+export const PAGE_TOP_OFFSET_CLASS = "pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-14 lg:pb-16";
 
 export default function Container({
   children,

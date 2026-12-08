@@ -159,6 +159,8 @@ export default function ColourShowcaseSection() {
   const cardRefs = useRef([]);
   const scrimRefs = useRef([]);
   const activeIndexRef = useRef(0);
+  const manualProgressRef = useRef(0);
+  const manualSelectRef = useRef(null);
   const isDraggingSliderRef = useRef(false);
   const sliderId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -293,6 +295,9 @@ export default function ColourShowcaseSection() {
     let lastTickMs = 0;
 
     const getExactProgress = () => {
+      if (window.innerWidth < 1024) {
+        return manualProgressRef.current;
+      }
       const el = trackRef.current;
       if (!el) return 0;
       const rect = el.getBoundingClientRect();
@@ -337,37 +342,56 @@ export default function ColourShowcaseSection() {
       ensureTicker();
     };
 
+    manualSelectRef.current = (idx) => {
+      const clamped = clamp(idx, 0, scenes.length - 1);
+      const frac = clamped / Math.max(1, scenes.length - 1);
+      manualProgressRef.current = frac;
+      activeIndexRef.current = clamped;
+      setActiveSceneIndex(clamped);
+      syncTarget(false);
+    };
+
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: trackRef.current,
         start: 0,
         end: "max",
         onRefresh: () => syncTarget(true),
-        onUpdate: () => syncTarget(false)
+        onUpdate: () => {
+          if (window.innerWidth >= 1024) syncTarget(false);
+        }
       });
     }, trackRef);
 
-    const onScrollPassive = () => syncTarget(false);
+    const onScrollPassive = () => {
+      if (window.innerWidth >= 1024) syncTarget(false);
+    };
+    const onResize = () => syncTarget(true);
     window.addEventListener("scroll", onScrollPassive, { passive: true });
-    window.addEventListener("resize", onScrollPassive, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     syncTarget(true);
 
     return () => {
+      manualSelectRef.current = null;
       window.removeEventListener("scroll", onScrollPassive);
-      window.removeEventListener("resize", onScrollPassive);
+      window.removeEventListener("resize", onResize);
       if (isTickerAttached) {
         gsap.ticker.remove(tick);
       }
       ctx.revert();
     };
-  }, [applyReelProgress]);
+  }, [applyReelProgress, scenes.length]);
 
   const focusCardByScroll = useCallback(
     (idx) => {
+      const clamped = clamp(idx, 0, scenes.length - 1);
+      if (typeof window !== "undefined" && window.innerWidth < 1024 && manualSelectRef.current) {
+        manualSelectRef.current(clamped);
+        return;
+      }
       const el = trackRef.current;
       if (!el) return;
-      const clamped = clamp(idx, 0, scenes.length - 1);
       const fraction = clamped / Math.max(1, scenes.length - 1);
       const trackTop = window.scrollY + el.getBoundingClientRect().top;
       const travel = Math.max(0, el.offsetHeight - window.innerHeight);
@@ -383,6 +407,7 @@ export default function ColourShowcaseSection() {
   const endSliderDrag = useCallback(() => {
     if (!isDraggingSliderRef.current) return;
     isDraggingSliderRef.current = false;
+    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
     const el = trackRef.current;
     if (el) {
       const travel = Math.max(1, el.offsetHeight - window.innerHeight);
@@ -422,16 +447,24 @@ export default function ColourShowcaseSection() {
       data-section="colour-grading"
       data-active-scene={activeScene.id}
       aria-label="Colour Science & Signature Grading"
-      className="relative z-10 h-[340vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 h-auto lg:h-[300vh] bg-[#F7F4EC] text-[#1D2B1F] select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
-      <div className={`sticky top-0 h-[100svh] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
-        <ConnectedSectionBackground
-          variant="colour"
-          targetRef={trackRef}
-          grainId="colour-showcase-grain"
-        />
+      {/* Background fills content on mobile/tablet and pins full-viewport within section bounds on desktop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+      >
+        <div className="relative h-full w-full lg:sticky lg:top-0 lg:h-[100svh] overflow-hidden">
+          <ConnectedSectionBackground
+            variant="colour"
+            targetRef={trackRef}
+            grainId="colour-showcase-grain"
+          />
+        </div>
+      </div>
 
+      {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
+      <div className={`relative z-10 lg:sticky lg:top-[72px] w-full overflow-hidden flex items-center ${STICKY_STAGE_PAD_CLASS}`}>
         <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
             {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}

@@ -874,7 +874,7 @@ export default function GlobalReachSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="max-w-[780px] mx-auto text-center mb-6 sm:mb-10 lg:mb-12"
+          className="max-w-[780px] mx-auto text-center mb-4 sm:mb-7 lg:mb-8"
         >
           <div className="inline-flex items-center justify-center gap-2.5 sm:gap-4 mb-1 sm:mb-2">
             <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
@@ -1082,7 +1082,7 @@ export default function GlobalReachSection() {
         <div className="lg:sticky lg:top-[96px] w-full flex items-center justify-center">
           <div
             ref={orbitStageRef}
-            className="relative h-[225px] sm:h-[370px] lg:h-[490px] xl:h-[540px] w-full flex items-center justify-center select-none"
+            className="relative h-[188px] sm:h-[310px] lg:h-[400px] xl:h-[430px] w-full flex items-center justify-center select-none"
           >
             {/* Subtle Warm-Gold Orbital Halo Ring Around Earth */}
             <svg
