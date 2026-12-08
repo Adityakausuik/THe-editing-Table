@@ -353,29 +353,6 @@ export default function EditorialShowcase3DSection() {
           grainId="editorial-gallery-grain"
         />
 
-        {/* Deep Forest-Green & Muted Gold-Trimmed Top-Left and Bottom-Right Corner Ribbons */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 280 160"
-          fill="none"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute top-14 sm:top-16 left-0 z-[5] w-[112px] h-[64px] sm:w-[210px] sm:h-[120px] lg:w-[285px] lg:h-[162px]"
-        >
-          <path d="M0,0 L248,0 C172,26 88,68 0,148 Z" fill="#1C4C2F" fillOpacity="0.92" />
-          <path d="M262,0 C180,32 92,76 0,156" stroke="#C9A86A" strokeWidth="1.5" strokeOpacity="0.85" />
-        </svg>
-
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 320 150"
-          fill="none"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute bottom-0 right-0 z-[5] w-[125px] h-[58px] sm:w-[240px] sm:h-[112px] lg:w-[330px] lg:h-[154px]"
-        >
-          <path d="M320,150 L26,150 C104,116 196,74 320,14 Z" fill="#1C4C2F" fillOpacity="0.92" />
-          <path d="M12,150 C96,112 192,68 320,6" stroke="#C9A86A" strokeWidth="1.5" strokeOpacity="0.85" />
-        </svg>
-
         <Container className="relative z-10 w-full max-w-[1320px] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
           <motion.header
