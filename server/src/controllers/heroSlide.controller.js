@@ -1,7 +1,7 @@
 import { createId, isValidId } from "../utils/ids.js";
 import { deleteUnreferencedMedia, extractMediaPaths } from "../utils/mediaCleanup.js";
 import { writeSecurityAudit } from "../utils/audit.js";
-import { getCache, setCache, deleteCache, invalidateCmsCache } from "../config/redis.js";
+import { getCache, setCache, invalidateCmsCache } from "../config/redis.js";
 import {
   createPostgresHeroSlide,
   deletePostgresHeroSlide,
@@ -347,7 +347,6 @@ export async function reorderHeroSlides(req, res) {
 
     const validIds = orderedIds.filter((id) => isValidId(id));
     const allSlides = await listPostgresHeroSlides();
-    const totalSlides = allSlides.length;
 
     if (validIds.length === 0) {
       return res.status(400).json({

@@ -12,10 +12,13 @@ export default function BrandCollaborationDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     async function loadProject() {
       setLoading(true);
+      setProject(null);
       try {
         const data = await apiFetch("/api/v1/cms/collaborations");
+        if (!active) return;
         if (Array.isArray(data.data)) {
           const found = data.data.find(
             (b) => b.slug === slug || b._id === slug || String(b.id) === slug
@@ -25,12 +28,13 @@ export default function BrandCollaborationDetailPage() {
           }
         }
       } catch {
-        setProject(null);
+        if (active) setProject(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadProject();
+    return () => { active = false; };
   }, [slug]);
 
   if (loading) {

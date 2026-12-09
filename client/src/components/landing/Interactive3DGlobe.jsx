@@ -223,6 +223,10 @@ export default function Interactive3DGlobe({
   activeLocationRef.current = activeLocation;
   const locationsRef = useRef(locations);
   locationsRef.current = locations;
+  const onSelectLocationRef = useRef(onSelectLocation);
+  onSelectLocationRef.current = onSelectLocation;
+  const onUserInteractionChangeRef = useRef(onUserInteractionChange);
+  onUserInteractionChangeRef.current = onUserInteractionChange;
 
   // Match active location companies and assign non-overlapping spherical anchors
   const laidOutCompanies = useMemo(() => {
@@ -247,10 +251,10 @@ export default function Interactive3DGlobe({
   const idleTimer = useRef(null);
 
   const notifyUserInteraction = useCallback((interacting) => {
-    if (onUserInteractionChange) {
-      onUserInteractionChange(interacting);
+    if (onUserInteractionChangeRef.current) {
+      onUserInteractionChangeRef.current(interacting);
     }
-  }, [onUserInteractionChange]);
+  }, []);
 
   // Clear active company detail bubble when location changes
   useEffect(() => {
@@ -716,6 +720,13 @@ export default function Interactive3DGlobe({
     // 10. Pointer Drag & Click Handling (Mouse & Touch)
     const canvasElem = renderer.domElement;
 
+    const onWebglContextLost = (event) => {
+      event.preventDefault();
+      cancelAnimationFrame(animationFrameId);
+      setWebglSupported(false);
+    };
+    canvasElem.addEventListener("webglcontextlost", onWebglContextLost, false);
+
     const onPointerDown = (e) => {
       isDragging.current = true;
       velocity.current = { x: 0, y: 0 };
@@ -744,7 +755,7 @@ export default function Interactive3DGlobe({
       isDragging.current = false;
 
       const dragDist = Math.hypot(e.clientX - pointerStart.current.x, e.clientY - pointerStart.current.y);
-      if (dragDist < 6 && onSelectLocation) {
+      if (dragDist < 6 && onSelectLocationRef.current) {
         const rect = canvasElem.getBoundingClientRect();
         const mouse = new THREE.Vector2(
           ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -759,7 +770,7 @@ export default function Interactive3DGlobe({
             const locs = locationsRef.current || GLOBAL_LOCATIONS;
             const hitIdx = locs.findIndex((l) => l.id === hitLocId);
             if (hitIdx !== -1) {
-              onSelectLocation(hitIdx, hitLocId);
+              onSelectLocationRef.current(hitIdx, hitLocId);
             }
           }
         } else {
@@ -878,9 +889,19 @@ export default function Interactive3DGlobe({
         }
       }
 
-      // Project Company Markers attached to spherical coordinates + lightweight screen collision guard
+      // Project Company Markers attached to spherical coordinates + multi-directional collision guard
       const companies = laidOutCompaniesRef.current || [];
-      const placedScreenBoxes = cityVisible ? [{ x: cityScreenX, y: cityScreenY - 22, w: 136, h: 32 }] : [];
+      const cityBoxW = width < 480 ? 108 : 148;
+      const cityBoxH = width < 480 ? 24 : 30;
+      const placedScreenBoxes = cityVisible ? [{ x: cityScreenX, y: cityScreenY - 14, w: cityBoxW, h: cityBoxH }] : [];
+      const candidateOffsets = [
+        [0, 26],
+        [0, -26],
+        [28, 28],
+        [-28, -28],
+        [-30, 24],
+        [30, -24]
+      ];
 
       for (let i = 0; i < companies.length; i++) {
         const comp = companies[i];
@@ -901,16 +922,24 @@ export default function Interactive3DGlobe({
           sx = Math.max(padX, Math.min(width - padX, sx));
           sy = Math.max(padY, Math.min(height - padY, sy));
 
-          // Minimal de-overlapping nudge if two projected pills visually crowd each other
           const boxW = width < 380 ? 96 : 118;
           const boxH = 26;
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const hit = placedScreenBoxes.find(
-              (b) => Math.abs(sx - b.x) < (boxW + b.w) * 0.45 && Math.abs(sy - b.y) < (boxH + b.h) * 0.52
+          const hasCollision = (cx, cy) =>
+            placedScreenBoxes.some(
+              (b) => Math.abs(cx - b.x) < (boxW + b.w) * 0.48 && Math.abs(cy - b.y) < (boxH + b.h) * 0.55
             );
-            if (!hit) break;
-            sy += sy >= hit.y ? 26 : -26;
-            sy = Math.max(padY, Math.min(height - padY, sy));
+
+          if (hasCollision(sx, sy)) {
+            for (let attempt = 0; attempt < candidateOffsets.length; attempt++) {
+              const [dx, dy] = candidateOffsets[attempt];
+              const nx = Math.max(padX, Math.min(width - padX, sx + dx));
+              const ny = Math.max(padY, Math.min(height - padY, sy + dy));
+              if (!hasCollision(nx, ny)) {
+                sx = nx;
+                sy = ny;
+                break;
+              }
+            }
           }
           placedScreenBoxes.push({ x: sx, y: sy, w: boxW, h: boxH });
 
@@ -937,6 +966,7 @@ export default function Interactive3DGlobe({
       resizeObserver.disconnect();
       if (idleTimer.current) clearTimeout(idleTimer.current);
 
+      canvasElem.removeEventListener("webglcontextlost", onWebglContextLost);
       canvasElem.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -965,7 +995,7 @@ export default function Interactive3DGlobe({
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
     };
-  }, [notifyUserInteraction, onSelectLocation]);
+  }, [notifyUserInteraction]);
 
   const handleMarkerClick = (e, company) => {
     e.stopPropagation();

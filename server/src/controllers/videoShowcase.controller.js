@@ -4,7 +4,6 @@ import AdminActivityLog from "../models/AdminActivityLog.model.js";
 import VideoAnalytics from "../models/VideoAnalytics.model.js";
 import VideoShowcaseItem from "../models/VideoShowcaseItem.model.js";
 import VideoShowcaseSettings from "../models/VideoShowcaseSettings.model.js";
-import { isPostgresSelected } from "../config/databaseMode.js";
 import {
   bulkUpdatePostgresVideoShowcaseItems,
   countPostgresVideoShowcaseItems,
@@ -540,9 +539,24 @@ export async function getAdminVideos(req, res, next) {
   }
 }
 
+const VIDEO_MUTABLE_FIELDS = [
+  "title", "slug", "subtitle", "description", "category", "propertyName", "location",
+  "projectYear", "duration", "videoUrl", "mobileVideoUrl", "thumbnailUrl", "thumbnail",
+  "captionsUrl", "videoSourceType", "youtubeUrl", "isActive", "isFeatured", "order",
+  "ctaLabel", "ctaLink", "tags", "colorProfile", "deliverySpecs"
+];
+
+function pickVideoFields(body = {}) {
+  const out = {};
+  for (const field of VIDEO_MUTABLE_FIELDS) {
+    if (body[field] !== undefined) out[field] = body[field];
+  }
+  return out;
+}
+
 export async function createAdminVideo(req, res, next) {
   try {
-    const payload = req.body;
+    const payload = pickVideoFields(req.body);
     if (!payload.title) {
       return res.status(400).json({ success: false, message: "Video title is required", data: null });
     }
@@ -613,7 +627,7 @@ export async function updateAdminVideo(req, res, next) {
       return res.status(404).json({ success: false, message: "Video not found", data: null });
     }
 
-    const payload = req.body;
+    const payload = pickVideoFields(req.body);
     if (payload.slug && payload.slug !== existing.slug) {
       let baseSlug = slugify(payload.slug);
       let uniqueSlug = baseSlug;
@@ -770,10 +784,13 @@ export async function reorderAdminVideos(req, res, next) {
     }
 
     if (usesPostgres()) {
-      const validItems = items.filter((item) => isValidId(item.id));
-      if (validItems.length) {
-        await reorderPostgresVideoShowcaseItems(validItems.map((item) => ({ id: item.id, order: Number(item.order) })));
-        await logAdminActivity(req.user?.id, "REORDER_VIDEOS", null, { count: validItems.length });
+      const normalized = items.map((item, idx) => ({ id: item?.id || item?._id, order: Number(item?.order ?? idx + 1) }));
+      if (normalized.some((item) => !isValidId(item.id) || !Number.isFinite(item.order))) {
+        return res.status(400).json({ success: false, message: "Invalid video ID or order value.", data: null });
+      }
+      if (normalized.length) {
+        await reorderPostgresVideoShowcaseItems(normalized);
+        await logAdminActivity(req.user?.id, "REORDER_VIDEOS", null, { count: normalized.length });
       }
       return res.status(200).json({ success: true, message: "Videos reordered successfully", data: await getPostgresOrderedVideoShowcaseItems() });
     }
@@ -973,7 +990,13 @@ export async function getAdminSettings(req, res, next) {
 
 export async function updateAdminSettings(req, res, next) {
   try {
-    const payload = req.body;
+    const payload = {};
+    for (const field of [
+      "sectionBadge", "sectionHeading", "sectionSubheading",
+      "autoplayOnHover", "defaultMuted", "showViewCount", "maxItemsToShow", "isSectionActive"
+    ]) {
+      if (req.body?.[field] !== undefined) payload[field] = req.body[field];
+    }
     payload.updatedBy = req.user?.id;
 
     if (usesPostgres()) {
@@ -1002,7 +1025,7 @@ export async function updateAdminSettings(req, res, next) {
 
 export async function getAdminAnalytics(req, res, next) {
   try {
-    const days = parseInt(req.query.days, 10) || 30;
+    const days = Math.min(3650, Math.max(1, parseInt(req.query.days, 10) || 30));
     const sinceDate = new Date();
     sinceDate.setDate(sinceDate.getDate() - days);
 

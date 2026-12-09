@@ -121,7 +121,7 @@ export async function getCache(key) {
       const data = await redisClient.get(key);
       if (data) return JSON.parse(data);
     }
-  } catch (err) {
+  } catch {
     // Redis read failed, fall back seamlessly
   }
   return memoryFallback.get(key);
@@ -142,7 +142,7 @@ export async function setCache(key, value, ttlSeconds = 300) {
       }
       return;
     }
-  } catch (err) {
+  } catch {
     // Redis write failed, fall back to memory
   }
   memoryFallback.set(key, value, ttlSeconds);
@@ -164,7 +164,7 @@ export async function deleteCache(patternOrKey) {
         await redisClient.del(patternOrKey);
       }
     }
-  } catch (err) {
+  } catch {
     // Non-blocking
   }
   memoryFallback.delete(patternOrKey);
@@ -181,7 +181,8 @@ export async function invalidateCmsCache(moduleName) {
     `cms:${norm}:*`,
     `cms:${norm}`,
     `cms:public:*`,
-    `cms:settings:*`
+    `cms:settings:*`,
+    `cms:sitesettings:*`
   ];
 
   if (norm.includes("hero")) {

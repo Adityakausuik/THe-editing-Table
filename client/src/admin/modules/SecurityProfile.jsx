@@ -56,7 +56,11 @@ export default function SecurityProfile() {
     if (response) setRecoveryCodes(response.data?.recoveryCodes || []);
   };
 
-  if (!data) return <p className="text-sm text-sage-muted">Loading security settings...</p>;
+  if (!data) {
+    return error
+      ? <div className="space-y-4"><Header eyebrow="Profile → Security" title="Account Security" description="Manage your password, authenticator, recovery access, trusted devices, and active sessions." /><Feedback error={error} notice={notice} /></div>
+      : <p className="text-sm text-sage-muted">Loading security settings...</p>;
+  }
   const { account, policy, trustedDevices, sessions, recentActivity } = data;
 
   return (

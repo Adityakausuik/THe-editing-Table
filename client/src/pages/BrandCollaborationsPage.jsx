@@ -1,11 +1,12 @@
 import { m } from "framer-motion";
 import { Award } from "lucide-react";
 import Container, { PAGE_TOP_OFFSET_CLASS } from "../components/ui/Container.jsx";
-import { mediaUrl } from "../lib/api.js";
+import { isDemoContentItem, mediaUrl } from "../lib/api.js";
 import { useCmsCollection } from "../lib/useCmsCollection.js";
 
 export default function BrandCollaborationsPage() {
-  const { items, loading, error } = useCmsCollection("/api/v1/cms/collaborations", "collaborations");
+  const { items: rawItems, loading, error } = useCmsCollection("/api/v1/cms/collaborations", "collaborations");
+  const items = rawItems.filter((item) => item && !isDemoContentItem(item));
 
   return (
     <div className={`${PAGE_TOP_OFFSET_CLASS} bg-sage-bg text-forest space-y-8`}>

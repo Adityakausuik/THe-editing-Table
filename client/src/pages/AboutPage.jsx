@@ -207,11 +207,11 @@ export default function AboutPage() {
         const res = await apiFetch("/api/v1/cms/team");
         const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
         const activeList = sanitizeStudio(list.filter((item) => item.active !== false));
-        if (isMounted && activeList.length > 0) {
+        if (isMounted && Array.isArray(res?.data)) {
           setTeamMembers(activeList);
         }
       } catch {
-        // Keep DEFAULT_TEAM fallback
+        // Keep DEFAULT_TEAM fallback on request error
       }
     };
 
@@ -230,14 +230,13 @@ export default function AboutPage() {
   }, []);
 
   useEffect(() => {
-    if (window.location.hash === "#team") {
-      const el = document.getElementById("team");
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: "smooth" });
-        }, 200);
-      }
-    }
+    if (window.location.hash !== "#team") return undefined;
+    const el = document.getElementById("team");
+    if (!el) return undefined;
+    const timer = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth" });
+    }, 200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const portraitUrl = mediaUrl(data.profileImage || "/assets/akshay-chhabra-founder.jpg");

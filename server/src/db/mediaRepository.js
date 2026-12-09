@@ -32,7 +32,7 @@ export async function createPostgresMediaRecords(Model, payloads) {
 export async function listPostgresMediaRecords(Model, { category, search } = {}) {
   const table = quote(Model.collection.collectionName);
   const values = [];
-  const clauses = [];
+  const clauses = ['"category" <> \'resumes\''];
   if (category && category !== "All") {
     values.push(category);
     clauses.push(`"category" = $${values.length}`);
@@ -82,6 +82,7 @@ export async function isPostgresMediaReferenced(url) {
         if (res?.rowCount) return true;
       } catch (err) {
         if (err.code === "42P01") continue;
+        throw err;
       }
     }
     return false;

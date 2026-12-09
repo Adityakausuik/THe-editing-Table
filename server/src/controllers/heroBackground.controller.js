@@ -2,7 +2,6 @@ import {
   deleteHeroBackgroundVersion,
   getActiveHeroBackground,
   getAdminHeroBackground,
-  getHeroBackgroundById,
   listHeroBackgroundHistory,
   publishHeroBackground,
   removeAssetFromDraft,

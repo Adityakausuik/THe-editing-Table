@@ -25,7 +25,7 @@ import {
   updateAdminVideo
 } from "../controllers/videoShowcase.controller.js";
 import { authenticate } from "../middleware/auth.js";
-import { requireRole } from "../middleware/rbac.js";
+import { requireMinimumRole, requireRole } from "../middleware/rbac.js";
 
 export const publicVideoShowcaseRouter = Router();
 export const adminVideoShowcaseRouter = Router();
@@ -44,7 +44,7 @@ publicVideoShowcaseRouter.post("/:id/cta-click", trackCtaClick);
 // ----------------------------------------------------
 // ADMIN ROUTES (Protected by authenticate)
 // ----------------------------------------------------
-adminVideoShowcaseRouter.use(authenticate);
+adminVideoShowcaseRouter.use(authenticate, requireMinimumRole("editor"));
 
 adminVideoShowcaseRouter.get("/", getAdminVideos);
 adminVideoShowcaseRouter.post("/", createAdminVideo);
@@ -56,6 +56,7 @@ adminVideoShowcaseRouter.get("/analytics", getAdminAnalytics);
 adminVideoShowcaseRouter.get("/activity-logs", getAdminActivityLogs);
 
 adminVideoShowcaseRouter.patch("/reorder", reorderAdminVideos);
+adminVideoShowcaseRouter.put("/reorder", reorderAdminVideos);
 adminVideoShowcaseRouter.post("/bulk-action", bulkAdminAction);
 
 adminVideoShowcaseRouter.get("/:id", getAdminVideoById);

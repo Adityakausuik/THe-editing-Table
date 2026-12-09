@@ -22,7 +22,7 @@ export function getEmailTransporter() {
         pass
       },
       tls: {
-        rejectUnauthorized: false
+        rejectUnauthorized: env.NODE_ENV === "production" ? process.env.SMTP_ALLOW_INSECURE_TLS !== "true" : false
       }
     });
   } else {
@@ -33,7 +33,7 @@ export function getEmailTransporter() {
         pass
       },
       tls: {
-        rejectUnauthorized: false
+        rejectUnauthorized: env.NODE_ENV === "production" ? process.env.SMTP_ALLOW_INSECURE_TLS !== "true" : false
       }
     });
   }

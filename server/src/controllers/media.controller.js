@@ -11,26 +11,35 @@ export async function uploadMedia(req, res, next) {
       return res.status(400).json({ success: false, message: "No file uploaded", data: null });
     }
 
-    const { category, altText } = req.body;
-    const saved = await processAndSaveFile(req.file, category || "general");
+    const category = String(req.body?.category || "general").trim();
+    const { altText } = req.body || {};
+    if (category === "resumes") {
+      return res.status(400).json({ success: false, message: "Invalid media category.", data: null });
+    }
+    const saved = await processAndSaveFile(req.file, category, {
+      uploadedBy: req.user?.id,
+      altText: altText || req.file.originalname
+    });
 
-    let media;
-    try {
-      const payload = {
-        filename: saved.filename,
-        originalName: req.file.originalname,
-        mimeType: saved.mimeType,
-        size: saved.size,
-        url: saved.url,
-        path: saved.path,
-        category: category || "general",
-        altText: altText || req.file.originalname,
-        uploadedBy: req.user?.id
-      };
-      media = await createPostgresMediaRecord(Media, payload);
-    } catch (error) {
-      safeDeleteFile(saved.url, { allowPostgresBlobDeletion: true });
-      throw error;
+    let media = saved;
+    if (!saved?._id) {
+      try {
+        const payload = {
+          filename: saved.filename,
+          originalName: req.file.originalname,
+          mimeType: saved.mimeType,
+          size: saved.size,
+          url: saved.url,
+          path: saved.path,
+          category: category || "general",
+          altText: altText || req.file.originalname,
+          uploadedBy: req.user?.id
+        };
+        media = await createPostgresMediaRecord(Media, payload);
+      } catch (error) {
+        safeDeleteFile(saved.url, { allowPostgresBlobDeletion: true });
+        throw error;
+      }
     }
 
     return res.status(201).json({

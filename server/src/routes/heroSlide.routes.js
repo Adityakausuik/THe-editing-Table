@@ -16,7 +16,7 @@ const router = Router();
 router.get("/", getPublicHeroSlides);
 
 // ADMIN SPECIFIC ENDPOINTS (Must precede generic parameter routes)
-router.get("/admin", authenticate, getAdminHeroSlides);
+router.get("/admin", authenticate, requireMinimumRole("editor"), getAdminHeroSlides);
 router.patch("/admin/reorder", authenticate, requireMinimumRole("editor"), reorderHeroSlides);
 router.put("/admin/reorder", authenticate, requireMinimumRole("editor"), reorderHeroSlides);
 router.post("/admin", authenticate, requireMinimumRole("editor"), createHeroSlide);

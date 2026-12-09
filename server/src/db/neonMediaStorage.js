@@ -20,21 +20,28 @@ export function normalizeMediaPath(inputPath = "") {
  * Utilizes high-performance Redis/in-memory caching to eliminate redundant database queries
  * on HTTP 206 Partial Content video range requests.
  */
-export async function getMediaMetadata(identifier) {
+export async function getMediaMetadata(identifier, { includePrivate = false } = {}) {
   if (!identifier) return null;
   const raw = String(identifier).trim();
-  const normalized = normalizeMediaPath(raw);
+  const normalized = path.posix.normalize(normalizeMediaPath(raw)).replace(/^\/+/, "");
+  if (!includePrivate && (normalized === "resumes" || normalized.startsWith("resumes/"))) {
+    return null;
+  }
   const cacheKey = `media:meta:${normalized}`;
 
   // 1. Check multi-tier cache
   const cached = await getCache(cacheKey);
   if (cached && cached._id) {
+    if (!includePrivate && (cached.category === "resumes" || String(cached.path || "").startsWith("resumes/"))) {
+      return null;
+    }
     return cached;
   }
 
   // 2. Query Neon PostgreSQL
   const pool = getPostgresPool();
   const asUploadUrl = `/uploads/${normalized}`;
+  const privacyFilter = includePrivate ? "" : ` AND "category" <> 'resumes' AND "path" NOT LIKE 'resumes/%'`;
 
   const query = `
     SELECT 
@@ -43,7 +50,7 @@ export async function getMediaMetadata(identifier) {
       "width", "height", "duration", "upload_status", "total_chunks", 
       "is_video", "uploaded_by", "created_at", "updated_at"
     FROM "media"
-    WHERE "path" = $1 OR "url" = $2 OR "filename" = $3 OR "_id" = $4 OR "checksum" = $5
+    WHERE ("path" = $1 OR "url" = $2 OR "filename" = $3 OR "_id" = $4 OR "checksum" = $5)${privacyFilter}
     LIMIT 1;
   `;
 
@@ -88,7 +95,7 @@ export async function getMediaByChecksum(checksum) {
  * Streams media binary data from Neon PostgreSQL media_chunks to HTTP response,
  * fully supporting HTTP 206 Partial Content (Range requests) for smooth video playback.
  */
-export async function streamMediaFromNeon(req, res, media) {
+export async function streamMediaFromNeon(req, res, media, { isPrivate = false } = {}) {
   if (!media) return false;
 
   const fileSize = Number(media.size);
@@ -117,12 +124,22 @@ export async function streamMediaFromNeon(req, res, media) {
 
   const range = req.headers.range;
 
-  if (range && /^bytes=\d*-\d*$/.test(range)) {
-    const parts = range.replace(/bytes=/, "").split("-");
-    const start = parts[0] ? parseInt(parts[0], 10) : 0;
-    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+  const cacheHeader = isPrivate ? "private, no-store" : "public, max-age=31536000, immutable";
 
-    if (start >= fileSize || end >= fileSize || start > end) {
+  if (range && /^bytes=\d*-\d*$/.test(range) && fileSize > 0) {
+    const parts = range.replace(/bytes=/, "").split("-");
+    let start;
+    let end;
+    if (!parts[0] && parts[1]) {
+      const suffix = parseInt(parts[1], 10);
+      start = Math.max(0, fileSize - suffix);
+      end = fileSize - 1;
+    } else {
+      start = parts[0] ? parseInt(parts[0], 10) : 0;
+      end = parts[1] ? Math.min(fileSize - 1, parseInt(parts[1], 10)) : fileSize - 1;
+    }
+
+    if (Number.isNaN(start) || Number.isNaN(end) || start >= fileSize || start > end) {
       res.setHeader("Content-Range", `bytes */${fileSize}`);
       res.status(416).end();
       return true;
@@ -133,7 +150,7 @@ export async function streamMediaFromNeon(req, res, media) {
     res.setHeader("Content-Range", `bytes ${start}-${end}/${fileSize}`);
     res.setHeader("Content-Length", chunkLength);
     res.setHeader("Content-Type", mimeType);
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Cache-Control", cacheHeader);
 
     if (req.method === "HEAD") {
       res.end();
@@ -155,7 +172,6 @@ export async function streamMediaFromNeon(req, res, media) {
       if (res.writableEnded || res.destroyed) break;
 
       const chunkStart = Number(chunk.offset_start);
-      const chunkEnd = Number(chunk.offset_end);
 
       // Slice the exact sub-range needed from this chunk
       const sliceOffsetStart = Math.max(0, start - chunkStart);
@@ -174,7 +190,7 @@ export async function streamMediaFromNeon(req, res, media) {
   res.status(200);
   res.setHeader("Content-Length", fileSize);
   res.setHeader("Content-Type", mimeType);
-  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("Cache-Control", cacheHeader);
 
   if (req.method === "HEAD") {
     res.end();
@@ -364,6 +380,11 @@ export async function commitChunkedUploadToNeon({
       err.status = 404;
       throw err;
     }
+    if (session.folder && session.folder !== folder) {
+      const err = new Error("Upload session folder mismatch.");
+      err.status = 400;
+      throw err;
+    }
 
     // 2. Verify all parts in order, calculate total size and overall sha256 directly in PostgreSQL
     const partsAggRes = await client.query(
@@ -490,16 +511,39 @@ export async function deleteMediaFromNeon(identifier) {
   if (!identifier) return false;
   const pool = getPostgresPool();
   const raw = String(identifier).trim();
-  const normalized = normalizeMediaPath(raw);
+  const normalized = path.posix.normalize(normalizeMediaPath(raw)).replace(/^\/+/, "");
   const asUploadUrl = `/uploads/${normalized}`;
 
-  // Invalidate metadata caches
-  await deleteCache(`media:meta:${normalized}`);
-  await deleteCache(`media:meta:${raw}`);
+  const client = await pool.connect();
+  let deletedRows = [];
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `DELETE FROM "media" WHERE "path" = $1 OR "url" = $2 OR "filename" = $3 OR "_id" = $4 RETURNING "_id", "path", "url", "filename", "checksum"`,
+      [normalized, asUploadUrl, normalized, raw]
+    );
+    deletedRows = result.rows || [];
+    if (deletedRows.length > 0) {
+      const ids = deletedRows.map((r) => r._id).filter(Boolean);
+      await client.query(`DELETE FROM "media_chunks" WHERE "media_id" = ANY($1::text[])`, [ids]);
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 
-  const result = await pool.query(
-    `DELETE FROM "media" WHERE "path" = $1 OR "url" = $2 OR "filename" = $3 OR "_id" = $4`,
-    [normalized, asUploadUrl, normalized, raw]
-  );
-  return result.rowCount > 0;
+  const keysToClear = new Set([`media:meta:${normalized}`, `media:meta:${raw}`]);
+  for (const row of deletedRows) {
+    if (row._id) keysToClear.add(`media:meta:${row._id}`);
+    if (row.path) keysToClear.add(`media:meta:${row.path}`);
+    if (row.url) keysToClear.add(`media:meta:${row.url}`);
+    if (row.filename) keysToClear.add(`media:meta:${row.filename}`);
+    if (row.checksum) keysToClear.add(`media:meta:${row.checksum}`);
+  }
+  await Promise.all([...keysToClear].map((key) => deleteCache(key).catch(() => {})));
+
+  return deletedRows.length > 0;
 }

@@ -1371,11 +1371,11 @@ export default function CareersCMS() {
                   {activeApp.phone}
                 </a>
               </div>
-              {activeApp.portfolio && (
+              {activeApp.portfolio && /^https?:\/\//i.test(activeApp.portfolio.trim()) && (
                 <div className="flex items-center gap-2 text-forest">
                   <LinkIcon className="h-4 w-4 text-site" />
                   <a
-                    href={activeApp.portfolio}
+                    href={activeApp.portfolio.trim()}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:underline flex items-center gap-1"
@@ -1385,11 +1385,11 @@ export default function CareersCMS() {
                   </a>
                 </div>
               )}
-              {activeApp.linkedin && (
+              {activeApp.linkedin && /^https?:\/\//i.test(activeApp.linkedin.trim()) && (
                 <div className="flex items-center gap-2 text-forest">
                   <ExternalLink className="h-4 w-4 text-site" />
                   <a
-                    href={activeApp.linkedin}
+                    href={activeApp.linkedin.trim()}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:underline"

@@ -111,7 +111,7 @@ const ENTITY_CONFIG = {
     publicFilter: { published: true },
     orderField: "displayOrder",
     publishField: "published",
-    normalizePayload(payload = {}) {
+    normalizePayload(payload = {}, { partial = false } = {}) {
       const next = { ...payload };
       if (next.active !== undefined) next.published = Boolean(next.active);
       if (next.order !== undefined && next.displayOrder === undefined) next.displayOrder = Number(next.order);
@@ -132,10 +132,10 @@ const ENTITY_CONFIG = {
       if (next.coverImage === undefined && next.portfolioThumbnail !== undefined) {
         next.coverImage = next.portfolioThumbnail;
       }
-      if (!next.coverImage && (next.heroImage || next.brandLogo)) {
+      if (!partial && !next.coverImage && (next.heroImage || next.brandLogo)) {
         next.coverImage = next.heroImage || next.brandLogo || "";
       }
-      if (next.coverImage === undefined) next.coverImage = "";
+      if (!partial && next.coverImage === undefined) next.coverImage = "";
       if (next.clientName !== undefined) next.clientName = String(next.clientName || "").trim();
       if (next.clientPhoto === undefined && (next.photo || next.avatar)) {
         next.clientPhoto = next.photo || next.avatar || "";
@@ -166,11 +166,13 @@ const ENTITY_CONFIG = {
       if (next.isDemo !== undefined) {
         next.isDemo = Boolean(next.isDemo);
       }
-      if (next.shortDescription === undefined) next.shortDescription = next.description || "";
-      if (next.fullDescription === undefined) {
+      if (!partial && next.shortDescription === undefined) next.shortDescription = next.description || "";
+      if (!partial && next.fullDescription === undefined) {
         next.fullDescription = next.description || next.shortDescription || "";
+      } else if (partial && next.description !== undefined && next.shortDescription === undefined) {
+        next.shortDescription = next.description;
       }
-      if (next.category === undefined || !String(next.category).trim()) {
+      if (!partial && (next.category === undefined || !String(next.category).trim())) {
         next.category = "Production Partner";
       }
       if (next.country !== undefined) next.country = String(next.country || "").trim();
@@ -234,7 +236,7 @@ const ENTITY_CONFIG = {
     publicFilter: { status: "published" },
     orderField: "order",
     publishField: "status",
-    normalizePayload(payload = {}) {
+    normalizePayload(payload = {}, { partial = false } = {}) {
       const next = { ...payload };
       if (next.active !== undefined && next.status === undefined) next.status = next.active ? "published" : "draft";
       if (next.isPublished !== undefined && next.status === undefined) next.status = next.isPublished ? "published" : "draft";
@@ -247,7 +249,7 @@ const ENTITY_CONFIG = {
           ...(next.authorAvatar ? { avatar: next.authorAvatar } : {})
         };
       }
-      if (!next.author?.name) next.author = { ...(next.author || {}), name: "The Editing Table" };
+      if (!partial && !next.author?.name) next.author = { ...(next.author || {}), name: "The Editing Table" };
       if (!next.slug && next.title) next.slug = slugify(next.title);
       delete next.active;
       delete next.isPublished;
@@ -801,6 +803,15 @@ const DEFAULT_AUTHENTIC_SETTINGS = {
   }
 };
 
+function filterPublicEntityItems(entityName, items) {
+  if (entityName !== "BrandCollaboration") return items;
+  return items.filter((d) => {
+    if (!d || d.isDemo) return false;
+    if (String(d.slug || "").toLowerCase().startsWith("demo-")) return false;
+    return !/^\s*sample demo/i.test(String(d.testimonial || d.feedback || d.shortDescription || ""));
+  });
+}
+
 function createCRUDActions(Model, entityName) {
   const config = getEntityConfig(entityName);
 
@@ -809,7 +820,7 @@ function createCRUDActions(Model, entityName) {
     getAll: async (req, res) => {
       try {
         const isDefaultList = !req.query.search && (!req.query.category || req.query.category === "All");
-        const cacheKey = `cms:${entityName.toLowerCase()}:public`;
+        const cacheKey = `cms:${entityName.toLowerCase()}:public:v2`;
 
         if (isDefaultList) {
           const cached = await getCache(cacheKey);
@@ -829,10 +840,12 @@ function createCRUDActions(Model, entityName) {
             orderField: config.orderField
           });
           if (docs && docs.length > 0) {
+            const normalized = docs.map((doc) => normalizeDocForClient(doc, entityName));
+            const publicItems = filterPublicEntityItems(entityName, normalized);
             const payload = {
               success: true,
               message: `${entityName} records retrieved successfully`,
-              data: docs.map((doc) => normalizeDocForClient(doc, entityName))
+              data: publicItems
             };
             if (isDefaultList) {
               await setCache(cacheKey, payload, 300);
@@ -896,7 +909,8 @@ function createCRUDActions(Model, entityName) {
         if (category && category !== "All") query.category = category;
 
         const docs = await Model.find(query).sort(sortFor(config)).lean();
-        const items = docs.map((doc) => normalizeDocForClient(doc, entityName));
+        const normalized = docs.map((doc) => normalizeDocForClient(doc, entityName));
+        const items = filterPublicEntityItems(entityName, normalized);
         return res.json({
           success: true,
           message: `${entityName} records retrieved successfully`,
@@ -989,7 +1003,11 @@ function createCRUDActions(Model, entityName) {
             }
             return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
           }
-          return res.json({ success: true, message: `${entityName} retrieved successfully`, data: normalizeDocForClient(item, entityName) });
+          const normalizedItem = normalizeDocForClient(item, entityName);
+          if (!filterPublicEntityItems(entityName, [normalizedItem]).length) {
+            return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
+          }
+          return res.json({ success: true, message: `${entityName} retrieved successfully`, data: normalizedItem });
         }
 
         if (!isDbConnected()) {
@@ -1054,7 +1072,7 @@ function createCRUDActions(Model, entityName) {
 
     update: async (req, res) => {
       try {
-        const payload = sanitizeMutablePayload(config.normalizePayload(req.body));
+        const payload = sanitizeMutablePayload(config.normalizePayload(req.body, { partial: true }));
         const id = req.params.id;
         if (!isValidId(id)) {
           return res.status(400).json({ success: false, message: "Invalid record ID", data: null });
@@ -1159,11 +1177,11 @@ function createCRUDActions(Model, entityName) {
 
         const validItems = items
           .map((it, index) => ({ id: it.id || it._id, order: Number(it.order ?? index + 1) }))
-          .filter((it) => isValidId(it.id));
+          .filter((it) => isValidId(it.id) && Number.isFinite(it.order));
 
         const uniqueIds = new Set(validItems.map((item) => String(item.id)));
         if (validItems.length !== items.length || uniqueIds.size !== validItems.length) {
-          return res.status(400).json({ success: false, message: "One or more record IDs are invalid.", data: null });
+          return res.status(400).json({ success: false, message: "One or more record IDs or order values are invalid.", data: null });
         }
 
         if (usesPostgres()) {
@@ -1401,11 +1419,19 @@ export async function getSiteSettings(req, res) {
     }
     if (settingsMap.globalReach && typeof settingsMap.globalReach === "object") {
       const activeCountries = Array.isArray(settingsMap.globalReach.countries)
-        ? settingsMap.globalReach.countries.filter((c) => c.active !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        ? settingsMap.globalReach.countries
+            .filter((c) => c && c.active !== false && c.isDemo !== true)
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
         : DEFAULT_AUTHENTIC_SETTINGS.globalReach.countries;
+      const activeLocations = Array.isArray(settingsMap.globalReach.locations)
+        ? settingsMap.globalReach.locations
+            .filter((loc) => loc && loc.active !== false && loc.isDemo !== true)
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : DEFAULT_AUTHENTIC_SETTINGS.globalReach.locations;
       settingsMap.globalReach = {
         ...DEFAULT_AUTHENTIC_SETTINGS.globalReach,
         ...settingsMap.globalReach,
+        locations: activeLocations,
         countries: activeCountries
       };
     } else {
@@ -1558,6 +1584,10 @@ export async function createUser(req, res) {
         data: null
       });
     }
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: "Please provide a valid email address.", data: null });
+    }
     if (String(password).length < 12) {
       return res.status(400).json({
         success: false,
@@ -1572,7 +1602,7 @@ export async function createUser(req, res) {
     if (usesPostgres()) {
       const user = await createPostgresAuthUser({
         name: String(name).trim(),
-        email: String(email).trim().toLowerCase(),
+        email: normalizedEmail,
         passwordHash,
         role: role || "admin"
       });
@@ -1589,15 +1619,20 @@ export async function createUser(req, res) {
     }
     const user = await User.create({
       name: String(name).trim(),
-      email: String(email).trim().toLowerCase(),
+      email: normalizedEmail,
       passwordHash,
       role: role || "admin"
     });
     const safeUser = await User.findById(user._id, "-passwordHash");
-    await logAudit(req.user, "CREATE_USER", "User", user._id.toString(), { email, role });
+    await logAudit(req.user, "CREATE_USER", "User", user._id.toString(), { email: normalizedEmail, role });
     return res.status(201).json({ success: true, message: "User created successfully", data: safeUser });
   } catch (err) {
-    return res.status(400).json({ success: false, message: err.message || "Failed to create user", data: null });
+    const isDuplicate = err?.code === "23505" || err?.code === 11000 || /duplicate key/i.test(String(err?.message || ""));
+    return res.status(isDuplicate ? 409 : 400).json({
+      success: false,
+      message: isDuplicate ? "An account with this email already exists." : (err.message || "Failed to create user"),
+      data: null
+    });
   }
 }
 
@@ -1667,10 +1702,10 @@ export async function getGlobalReachSettings(req, res) {
     const isAdmin = Boolean(req.user && ["editor", "admin", "superadmin"].includes(req.user.role));
     if (!isAdmin) {
       const activeCountries = (globalReach.countries || [])
-        .filter((c) => c.active !== false)
+        .filter((c) => c.active !== false && !c.isDemo)
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       const activeLocations = (globalReach.locations || [])
-        .filter((loc) => loc.active !== false)
+        .filter((loc) => loc.active !== false && !loc.isDemo)
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
       return res.json({
@@ -1820,6 +1855,7 @@ export async function updateGlobalReachSettings(req, res) {
     }
 
     await invalidateCmsCache("BrandCollaboration");
+    await invalidateCmsCache("SiteSetting");
     await logAudit(req.user, "UPDATE_GLOBAL_REACH", "SiteSetting", "globalReach", {
       countriesCount: normalizedCountries.length,
       locationsCount: normalizedLocations.length

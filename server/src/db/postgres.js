@@ -32,10 +32,104 @@ export const REQUIRED_POSTGRES_TABLES = Object.freeze([
   "workinghours"
 ]);
 
-export const ACTIVE_NEON_DATABASE_URL = "postgresql://neondb_owner:npg_M1Njo6YlUQwW@ep-falling-hall-b3o2td4g-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+function splitSqlStatements(sql) {
+  const text = String(sql || "");
+  const statements = [];
+  let current = "";
+  let inSingleQuote = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let dollarTag = null;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inLineComment) {
+      current += ch;
+      if (ch === "\n") inLineComment = false;
+      continue;
+    }
+
+    if (inBlockComment) {
+      current += ch;
+      if (ch === "*" && next === "/") {
+        current += "/";
+        i += 1;
+        inBlockComment = false;
+      }
+      continue;
+    }
+
+    if (dollarTag) {
+      if (text.startsWith(dollarTag, i)) {
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        dollarTag = null;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+
+    if (inSingleQuote) {
+      current += ch;
+      if (ch === "'" && next === "'") {
+        current += "'";
+        i += 1;
+      } else if (ch === "'") {
+        inSingleQuote = false;
+      }
+      continue;
+    }
+
+    if (ch === "-" && next === "-") {
+      current += "--";
+      i += 1;
+      inLineComment = true;
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      current += "/*";
+      i += 1;
+      inBlockComment = true;
+      continue;
+    }
+
+    if (ch === "'") {
+      current += ch;
+      inSingleQuote = true;
+      continue;
+    }
+
+    if (ch === "$") {
+      const match = text.slice(i).match(/^\$[A-Za-z0-9_]*\$/);
+      if (match) {
+        dollarTag = match[0];
+        current += dollarTag;
+        i += dollarTag.length - 1;
+        continue;
+      }
+    }
+
+    if (ch === ";") {
+      const trimmed = current.trim();
+      if (trimmed) statements.push(trimmed);
+      current = "";
+      continue;
+    }
+
+    current += ch;
+  }
+
+  const tail = current.trim();
+  if (tail) statements.push(tail);
+  return statements;
+}
 
 function requireDatabaseUrl() {
-  let connectionString = (
+  const connectionString = (
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
@@ -43,11 +137,10 @@ function requireDatabaseUrl() {
     env.DATABASE_URL
   )?.trim();
 
-  // If the environment variable is missing or points to the expired quota endpoint ep-small-dust-a1jc39yr,
-  // route cleanly to the active, provisioned Neon database ep-falling-hall-b3o2td4g.
-  if (!connectionString || connectionString.includes("ep-small-dust-a1jc39yr")) {
-    console.warn("[POSTGRES] Routing to active production Neon database (ep-falling-hall-b3o2td4g).");
-    connectionString = ACTIVE_NEON_DATABASE_URL;
+  if (!connectionString) {
+    const err = new Error("DATABASE_URL is required to connect to PostgreSQL.");
+    err.code = "DATABASE_URL_MISSING";
+    throw err;
   }
   return connectionString;
 }
@@ -170,13 +263,39 @@ export async function ensureBrandCollaborationsSchema() {
 }
 
 export async function executeMultiStatementSql(poolOrClient, sql) {
+  const statements = splitSqlStatements(sql);
+  if (statements.length === 0) return;
+
   const target = poolOrClient && typeof poolOrClient.query === "function" ? poolOrClient : getPostgresPool();
-  const statements = String(sql || "")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const stmt of statements) {
-    await target.query(stmt);
+  const isPool = typeof target.connect === "function";
+
+  if (!isPool) {
+    for (const stmt of statements) {
+      await target.query(stmt);
+    }
+    return;
+  }
+
+  const client = await target.connect();
+  let inTransaction = statements.some((s) => /^BEGIN\b/i.test(s));
+  try {
+    if (!inTransaction && statements.length > 1) {
+      await client.query("BEGIN");
+      inTransaction = true;
+    }
+    for (const stmt of statements) {
+      await client.query(stmt);
+    }
+    if (inTransaction && !statements.some((s) => /^COMMIT\b/i.test(s))) {
+      await client.query("COMMIT");
+    }
+  } catch (err) {
+    if (inTransaction) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+    throw err;
+  } finally {
+    client.release();
   }
 }
 

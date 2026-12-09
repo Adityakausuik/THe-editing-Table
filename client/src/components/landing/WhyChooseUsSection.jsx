@@ -1,7 +1,7 @@
 /* global ResizeObserver */
 import { useEffect, useRef, useState } from "react";
 import { Video } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { mediaUrl } from "../../lib/api.js";
 import videoEditingImg from "../../assets/why-choose-us/01-video-editing.jpg";
 import photoEditingImg from "../../assets/why-choose-us/02-photo-editing.jpg";
@@ -373,6 +373,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
           ref={stageRef}
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
           onKeyDown={handleKeyDown}
           tabIndex={0}
           role="region"
@@ -409,7 +410,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             const hasImage = Boolean(card.image && String(card.image).trim());
 
             return (
-              <motion.article
+              <m.article
                 key={card.id}
                 data-testid={`service-card-${card.id}`}
                 data-slot={slot}
@@ -512,7 +513,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                     </p>
                   </div>
                 </div>
-              </motion.article>
+              </m.article>
             );
           })}
 

@@ -1,6 +1,6 @@
 import { env } from "./env.js";
 
-export function isPostgresSelected(_config = env) {
+export function isPostgresSelected() {
   return true;
 }
 

@@ -39,8 +39,36 @@ const envSchema = z.object({
     return normalized === "true" || normalized === "1" || normalized === "enabled" || normalized === "on";
   })
 }).superRefine((value, context) => {
+  const candidateDbUrl = (value.DATABASE_URL || value.PREVIEW_DATABASE_URL || "").trim();
+  if (candidateDbUrl) {
+    let parsedDbUrl = null;
+    try {
+      parsedDbUrl = new URL(candidateDbUrl);
+    } catch {
+      parsedDbUrl = null;
+    }
+    const validProtocol = parsedDbUrl && (parsedDbUrl.protocol === "postgres:" || parsedDbUrl.protocol === "postgresql:");
+    if (!validProtocol || !parsedDbUrl.hostname) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["DATABASE_URL"],
+        message: "DATABASE_URL must be a valid postgresql:// or postgres:// URL."
+      });
+    }
+  } else if (value.NODE_ENV === "production") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["DATABASE_URL"],
+      message: "DATABASE_URL (or PREVIEW_DATABASE_URL) is required in production."
+    });
+  }
+
   if (value.NODE_ENV === "production" && value.JWT_SECRET === "development-only-change-this-secret") {
-    console.warn("[CONFIG] WARNING: Using default JWT_SECRET in production. Set JWT_SECRET in Vercel Environment Variables for optimal security.");
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["JWT_SECRET"],
+      message: "JWT_SECRET must be explicitly configured in production (default development secret is forbidden)."
+    });
   }
   if (value.NODE_ENV === "production" && !value.TWO_FACTOR_ENCRYPTION_KEY) {
     console.warn("[CONFIG] TWO_FACTOR_ENCRYPTION_KEY is omitted in production; falling back to JWT_SECRET.");
@@ -58,13 +86,8 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-const ACTIVE_NEON_DATABASE_URL = "postgresql://neondb_owner:npg_M1Njo6YlUQwW@ep-falling-hall-b3o2td4g-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
-
 const data = parsed.data;
-let databaseUrl = (data.DATABASE_URL || data.PREVIEW_DATABASE_URL || "").trim();
-if (!databaseUrl || databaseUrl.includes("ep-small-dust-a1jc39yr")) {
-  databaseUrl = ACTIVE_NEON_DATABASE_URL;
-}
+const databaseUrl = (data.DATABASE_URL || data.PREVIEW_DATABASE_URL || "").trim();
 
 export const env = {
   ...data,

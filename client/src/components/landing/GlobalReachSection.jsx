@@ -1,10 +1,10 @@
 /* global BroadcastChannel, ResizeObserver */
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Clapperboard, MapPin } from "lucide-react";
-import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
+import { apiFetch, isDemoContentItem, subscribeToCmsChanges } from "../../lib/api.js";
 import {
   computePinStartTop,
   getStableViewportHeight,
@@ -309,7 +309,7 @@ export default function GlobalReachSection() {
             (item.country && String(item.country).trim()) ||
             hasCoords
           );
-          return isRealRecord && isPublished && hasClientOrBrand && hasGeoInfo;
+          return isRealRecord && !isDemoContentItem(item) && isPublished && hasClientOrBrand && hasGeoInfo;
         });
         setCollaborations(realPublishedCompanies);
       }
@@ -416,7 +416,7 @@ export default function GlobalReachSection() {
       : (!cmsLoaded || !hasExplicitCountries ? GLOBAL_LOCATIONS : []);
 
     cmsLocs
-      .filter((loc) => loc && loc.active !== false)
+      .filter((loc) => loc && loc.active !== false && !loc.isDemo)
       .slice()
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
       .forEach((loc, idx) => {
@@ -440,7 +440,7 @@ export default function GlobalReachSection() {
     // Merge all active working countries configured in CMS `countries` array
     const cmsCountries = Array.isArray(cmsConfig?.countries) ? cmsConfig.countries : [];
     cmsCountries
-      .filter((c) => c && c.active !== false)
+      .filter((c) => c && c.active !== false && !c.isDemo)
       .slice()
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
       .forEach((c, idx) => {
@@ -821,8 +821,12 @@ export default function GlobalReachSection() {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     applyOrbitProgressRef.current?.(lastOrbitProgressRef.current, reducedMotion);
+  }, [isEnabled, workingCountries, orbitGeometry]);
+
+  useEffect(() => {
+    if (!isEnabled) return undefined;
     scheduleScrollTriggerRefresh();
-  }, [isEnabled, workingCountries, orbitGeometry, hasAnyCountryClients, showcaseClients.length]);
+  }, [isEnabled, workingCountries.length, hasAnyCountryClients]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !sectionTrackRef.current || !stageRef.current || !isEnabled) {
@@ -901,10 +905,14 @@ export default function GlobalReachSection() {
         </div>
       </div>
 
-      <div ref={stageRef} className={`relative z-10 w-full ${STICKY_STAGE_PAD_CLASS}`}>
+      <div
+        ref={stageRef}
+        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
+        className={`relative z-10 w-full flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
+      >
       <Container className="relative z-10">
         {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
-        <motion.div
+        <m.div
           initial={shouldReduceMotion ? false : { opacity: 0.9, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
@@ -939,12 +947,12 @@ export default function GlobalReachSection() {
               </svg>
             </span>
           </h2>
-        </motion.div>
+        </m.div>
 
         {/* ================= 2. PERSISTENT TWO-COLUMN COMPOSITION ACROSS DESKTOP, TABLET & MOBILE ================= */}
         <div className="grid grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-2 sm:gap-6 lg:gap-10 items-center">
         {/* LEFT COLUMN: Editorial Headline, 3 KPI Cards, Growth Curve & Client Social Proof */}
-        <motion.div
+        <m.div
           initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
@@ -1111,7 +1119,7 @@ export default function GlobalReachSection() {
               />
             </div>
           )}
-        </motion.div>
+        </m.div>
 
         {/* RIGHT COLUMN: Glowing Orbital Halo + 3D Interactive Earth + Uniform Floating Country Flags */}
         <div className="w-full flex items-center justify-center">

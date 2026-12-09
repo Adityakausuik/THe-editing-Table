@@ -21,7 +21,7 @@ import {
 import { authenticate } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { requireMinimumRole } from "../middleware/rbac.js";
-import { uploadMiddleware } from "../middleware/upload.js";
+import { reviewUploadMiddleware } from "../middleware/upload.js";
 import { uploadPublicReviewImage } from "../controllers/upload.controller.js";
 
 const router = Router();
@@ -34,20 +34,20 @@ const publicReviewLimiter = rateLimit({
 });
 
 // PUBLIC ENDPOINTS
-router.post("/upload", publicReviewLimiter, uploadMiddleware.single("file"), asyncHandler(uploadPublicReviewImage));
+router.post("/upload", publicReviewLimiter, reviewUploadMiddleware.single("file"), asyncHandler(uploadPublicReviewImage));
 router.post("/", publicReviewLimiter, asyncHandler(submitReview));
 router.get("/", asyncHandler(getPublicReviews));
 router.get("/featured", asyncHandler(getFeaturedReviews));
 
 // ADMIN SPECIFIC ENDPOINTS (Must precede generic parameter routes)
-router.get("/admin/stats", authenticate, asyncHandler(getAdminReviewStats));
-router.get("/admin/export-csv", authenticate, asyncHandler(exportReviewsCsv));
+router.get("/admin/stats", authenticate, requireMinimumRole("editor"), asyncHandler(getAdminReviewStats));
+router.get("/admin/export-csv", authenticate, requireMinimumRole("editor"), asyncHandler(exportReviewsCsv));
 router.post("/admin/bulk-action", authenticate, requireMinimumRole("editor"), asyncHandler(bulkReviewAction));
 router.post("/admin", authenticate, requireMinimumRole("editor"), asyncHandler(createAdminReview));
-router.get("/admin", authenticate, asyncHandler(getAdminReviews));
+router.get("/admin", authenticate, requireMinimumRole("editor"), asyncHandler(getAdminReviews));
 
 // ADMIN GENERIC PARAMETER ENDPOINTS
-router.get("/admin/:id", authenticate, asyncHandler(getAdminReviewById));
+router.get("/admin/:id", authenticate, requireMinimumRole("editor"), asyncHandler(getAdminReviewById));
 router.patch("/admin/:id/approve", authenticate, requireMinimumRole("editor"), asyncHandler(approveReview));
 router.patch("/admin/:id/reject", authenticate, requireMinimumRole("editor"), asyncHandler(rejectReview));
 router.patch("/admin/:id/feature", authenticate, requireMinimumRole("editor"), asyncHandler(toggleFeatureReview));

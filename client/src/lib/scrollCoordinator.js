@@ -17,6 +17,16 @@ let lastMeasuredWidth = typeof window !== "undefined" ? window.innerWidth || 128
 let refreshRaf = 0;
 let listenersBound = false;
 
+export function getNavbarHeightPx() {
+  if (typeof window === "undefined") return 72;
+  const header = document.querySelector("header");
+  if (header) {
+    const h = Math.round(header.getBoundingClientRect().height);
+    if (h >= 48 && h <= 120) return h;
+  }
+  return window.innerWidth < 640 ? 64 : 72;
+}
+
 export function getStableViewportHeight() {
   if (typeof window === "undefined") return 800;
   const w = window.innerWidth || 1280;
@@ -31,23 +41,38 @@ export function getStableViewportHeight() {
   return cachedStableHeight;
 }
 
-export function getNavbarHeightPx() {
-  if (typeof window === "undefined") return 72;
-  return window.innerWidth < 640 ? 64 : 72;
+export function getPinStageMinHeightPx() {
+  const vh = getStableViewportHeight();
+  const navH = getNavbarHeightPx();
+  return Math.max(460, Math.round(vh - navH));
+}
+
+export function syncPinStageCssVars() {
+  if (typeof document === "undefined") return;
+  const navH = getNavbarHeightPx();
+  const minH = getPinStageMinHeightPx();
+  document.documentElement.style.setProperty("--pin-nav-h", `${navH}px`);
+  document.documentElement.style.setProperty("--pin-stage-min-h", `${minH}px`);
+}
+
+if (typeof window !== "undefined") {
+  syncPinStageCssVars();
 }
 
 /**
  * Computes a header-safe ScrollTrigger pin start string ("top <px>") that:
- * - Centers stages shorter than the usable viewport height right in view on mobile/tablet/desktop
- * - Anchors taller stages cleanly below the fixed navbar so no content ever hides under the header
+ * - Anchors full-viewport pinned stages flush below the fixed header so the next section stays
+ *   strictly off-screen until 100% of the scroll animation completes.
+ * - Falls back to centering shorter stages cleanly inside the usable viewport.
  */
 export function computePinStartTop(stageEl) {
+  syncPinStageCssVars();
   const vh = getStableViewportHeight();
   const navH = getNavbarHeightPx();
   const stageH = stageEl ? stageEl.offsetHeight : 0;
 
-  if (!stageH || stageH >= vh - navH - 16) {
-    return `top ${navH + 4}px`;
+  if (!stageH || stageH >= vh - navH - 8) {
+    return `top ${navH}px`;
   }
 
   const freeSpace = vh - navH - stageH;
@@ -58,6 +83,7 @@ export function computePinStartTop(stageEl) {
 export function scheduleScrollTriggerRefresh() {
   if (typeof window === "undefined") return;
   bindGlobalScrollRefreshListeners();
+  syncPinStageCssVars();
   window.cancelAnimationFrame(refreshRaf);
   refreshRaf = window.requestAnimationFrame(() => {
     ScrollTrigger.sort();

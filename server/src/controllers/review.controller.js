@@ -22,14 +22,27 @@ function sanitizeText(str = "") {
     .trim();
 }
 
-// Helper to sanitize CSV fields against formula injection (=, +, -, @)
+// Helper to sanitize CSV fields against formula injection (=, +, -, @, \t, \r) and escape double quotes
 function sanitizeCsvCell(value) {
   if (value === null || value === undefined) return "";
-  const str = String(value);
-  if (/^[=+@-]/.test(str)) {
-    return `'${str}`;
+  let str = String(value).replace(/\r\n|\r|\n/g, " ");
+  if (/^[=+@\t\r-]/.test(str)) {
+    str = `'${str}`;
   }
-  return str;
+  return str.replace(/"/g, '""');
+}
+
+function sanitizeMediaUrl(url = "") {
+  const clean = sanitizeText(url);
+  if (!clean) return "";
+  if (clean.startsWith("/uploads/")) return clean;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return clean;
+  } catch {
+    return "";
+  }
+  return "";
 }
 
 function validObjectId(id) {
@@ -124,8 +137,8 @@ export async function submitReview(req, res) {
       message: cleanMessage,
       country: sanitizeText(country),
       city: sanitizeText(city),
-      profileImage: sanitizeText(profileImage),
-      projectImage: sanitizeText(projectImage),
+      profileImage: sanitizeMediaUrl(profileImage),
+      projectImage: sanitizeMediaUrl(projectImage),
       status: "pending",
       verified: false,
       featured: false,
@@ -318,9 +331,27 @@ export async function replyToReview(req, res) {
 export async function updateAdminReview(req, res) {
   const allowed = ["name", "company", "projectType", "rating", "title", "message", "country", "city", "profileImage", "projectImage", "verified", "featured", "status"];
   const update = {};
-  allowed.forEach((key) => {
-    if (req.body[key] !== undefined) update[key] = typeof req.body[key] === "string" ? sanitizeText(req.body[key]) : req.body[key];
-  });
+  for (const key of allowed) {
+    if (req.body[key] === undefined) continue;
+    if (key === "rating") {
+      const numericRating = Number(req.body.rating);
+      if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+        return res.status(400).json({ success: false, message: "Rating must be between 1 and 5.", data: null });
+      }
+      update.rating = Math.round(numericRating * 10) / 10;
+    } else if (key === "status") {
+      if (!["pending", "approved", "rejected", "hidden"].includes(req.body.status)) {
+        return res.status(400).json({ success: false, message: "Invalid review status.", data: null });
+      }
+      update.status = req.body.status;
+    } else if (key === "verified" || key === "featured") {
+      update[key] = Boolean(req.body[key]);
+    } else if (key === "profileImage" || key === "projectImage") {
+      update[key] = sanitizeMediaUrl(req.body[key]);
+    } else {
+      update[key] = typeof req.body[key] === "string" ? sanitizeText(req.body[key]) : req.body[key];
+    }
+  }
   const review = await updatePostgresReviewOrFail(req.params.id, update, res);
   if (!review) return;
   return res.status(200).json({ success: true, message: "Review updated", data: review });

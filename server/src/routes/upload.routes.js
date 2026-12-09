@@ -15,7 +15,7 @@ import { requireMinimumRole } from "../middleware/rbac.js";
 
 const router = Router();
 
-router.get("/config", authenticate, getUploadConfig);
+router.get("/config", authenticate, requireMinimumRole("editor"), getUploadConfig);
 router.post("/record-media", authenticate, requireMinimumRole("editor"), recordUploadedMedia);
 
 router.post("/chunked/start", authenticate, requireMinimumRole("editor"), beginChunkedUpload);

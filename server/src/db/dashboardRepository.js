@@ -5,10 +5,11 @@ import { mapPostgresCmsRow } from "./cmsRepository.js";
 
 export const POSTGRES_DASHBOARD_STATS_QUERY = `SELECT
   (SELECT COUNT(*) FROM "enquiries")::integer AS "total_enquiries",
-  (SELECT COUNT(*) FROM "enquiries" WHERE "status" = 'new')::integer AS "new_enquiries",
+  (SELECT COUNT(*) FROM "enquiries" WHERE "status" IN ('pending', 'new'))::integer AS "new_enquiries",
   (SELECT COUNT(*) FROM "blogposts")::integer AS "total_blog_posts",
   (SELECT COUNT(*) FROM "portfolioitems")::integer AS "total_portfolio_items",
-  (SELECT COUNT(*) FROM "teammembers")::integer AS "total_team_members"`;
+  (SELECT COUNT(*) FROM "teammembers")::integer AS "total_team_members",
+  (SELECT COUNT(*) FROM "brandcollaborations" WHERE COALESCE("is_demo", FALSE) = FALSE)::integer AS "total_collaborations"`;
 
 export async function getPostgresDashboardData() {
   const pool = getPostgresPool();
@@ -24,7 +25,8 @@ export async function getPostgresDashboardData() {
       newEnquiries: Number(stats.new_enquiries || 0),
       totalBlogPosts: Number(stats.total_blog_posts || 0),
       totalPortfolioItems: Number(stats.total_portfolio_items || 0),
-      totalTeamMembers: Number(stats.total_team_members || 0)
+      totalTeamMembers: Number(stats.total_team_members || 0),
+      totalCollaborations: Number(stats.total_collaborations || 0)
     },
     recentLogs: logsResult.rows.map((row) => mapPostgresCmsRow(AuditLog, row)),
     recentEnquiries: enquiriesResult.rows.map((row) => mapPostgresCmsRow(Enquiry, row))

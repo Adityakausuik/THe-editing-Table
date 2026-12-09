@@ -174,18 +174,21 @@ export default function MediaUploadDropzone({
         localUrlRef.current = null;
       }
       setLocalPreview(null);
-    } else if (typeof value === "string" && (!localPreview || (!localPreview.isLocal && localPreview.url !== value))) {
-      const isVid = isVideoMedia(value);
-      const filename = value.split("/").pop()?.split("?")[0] || "media";
-      setLocalPreview({
-        url: value,
-        name: filename,
-        size: null,
-        isVideo: isVid,
-        isLocal: false
+    } else if (typeof value === "string") {
+      setLocalPreview((prev) => {
+        if (prev && !prev.isLocal && prev.url === value) return prev;
+        const isVid = isVideoMedia(value);
+        const filename = value.split("/").pop()?.split("?")[0] || "media";
+        return {
+          url: value,
+          name: filename,
+          size: null,
+          isVideo: isVid,
+          isLocal: false
+        };
       });
     }
-  }, [value, localPreview]);
+  }, [value]);
 
   const handleCancelUpload = () => {
     if (abortControllerRef.current) {

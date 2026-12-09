@@ -1,9 +1,17 @@
 import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import ErrorBoundary from "../layouts/ErrorLayout.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import ScrollToTop from "./ScrollToTop.jsx";
 import { AdminProvider } from "../admin/AdminContext.jsx";
+
+function AdminScope() {
+  return (
+    <AdminProvider>
+      <Outlet />
+    </AdminProvider>
+  );
+}
 
 // Public Pages (Lazy Loaded)
 const HomePage = lazy(() => import("../pages/HomePage.jsx"));
@@ -56,10 +64,9 @@ function LoadingFallback() {
 export default function AppRoutes() {
   return (
     <ErrorBoundary>
-      <AdminProvider>
-        <ScrollToTop />
-        <Suspense fallback={<LoadingFallback />}>
-          <Routes>
+      <ScrollToTop />
+      <Suspense fallback={<LoadingFallback />}>
+        <Routes>
             {/* Public Layout & Routes */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
@@ -86,33 +93,35 @@ export default function AppRoutes() {
             </Route>
 
             {/* Admin CMS Routes */}
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardOverview />} />
-              <Route path="hero" element={<Navigate to="/admin/hero-video" replace />} />
-              <Route path="hero-video" element={<HeroBackgroundCMS />} />
-              <Route path="partners" element={<Navigate to="/admin/portfolio" replace />} />
-              <Route path="services" element={<ServicesCMS />} />
-              <Route path="portfolio" element={<PortfolioCMS />} />
-              <Route path="video-showcase" element={<Navigate to="/admin/collaborations" replace />} />
-              <Route path="photo-showcase" element={<Navigate to="/admin/portfolio" replace />} />
-              <Route path="wedding-gallery" element={<Navigate to="/admin/portfolio" replace />} />
-              <Route path="collaborations" element={<CollaborationsCMS />} />
-              <Route path="blog" element={<BlogCMS />} />
-              <Route path="about-me" element={<AboutMeCMS />} />
-              <Route path="team" element={<TeamCMS />} />
-              <Route path="careers" element={<CareersCMS />} />
-              <Route path="contact-settings" element={<ContactSettingsCMS />} />
-              <Route path="enquiries" element={<EnquiriesCMS />} />
-              <Route path="reviews" element={<ReviewsCMS />} />
-              <Route path="media" element={<MediaLibraryCMS />} />
-              <Route path="settings" element={<SettingsCMS />} />
-              <Route path="users" element={<UsersCMS />} />
-              <Route path="audit-logs" element={<AuditLogsCMS />} />
-              <Route path="security" element={<SecurityProfile />} />
-              <Route path="security/two-factor" element={<TwoFactorAdmin />} />
-              <Route path="security/policy" element={<SecurityPolicyCMS />} />
+            <Route element={<AdminScope />}>
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<DashboardOverview />} />
+                <Route path="hero" element={<Navigate to="/admin/hero-video" replace />} />
+                <Route path="hero-video" element={<HeroBackgroundCMS />} />
+                <Route path="partners" element={<Navigate to="/admin/portfolio" replace />} />
+                <Route path="services" element={<ServicesCMS />} />
+                <Route path="portfolio" element={<PortfolioCMS />} />
+                <Route path="video-showcase" element={<Navigate to="/admin/collaborations" replace />} />
+                <Route path="photo-showcase" element={<Navigate to="/admin/portfolio" replace />} />
+                <Route path="wedding-gallery" element={<Navigate to="/admin/portfolio" replace />} />
+                <Route path="collaborations" element={<CollaborationsCMS />} />
+                <Route path="blog" element={<BlogCMS />} />
+                <Route path="about-me" element={<AboutMeCMS />} />
+                <Route path="team" element={<TeamCMS />} />
+                <Route path="careers" element={<CareersCMS />} />
+                <Route path="contact-settings" element={<ContactSettingsCMS />} />
+                <Route path="enquiries" element={<EnquiriesCMS />} />
+                <Route path="reviews" element={<ReviewsCMS />} />
+                <Route path="media" element={<MediaLibraryCMS />} />
+                <Route path="settings" element={<SettingsCMS />} />
+                <Route path="users" element={<UsersCMS />} />
+                <Route path="audit-logs" element={<AuditLogsCMS />} />
+                <Route path="security" element={<SecurityProfile />} />
+                <Route path="security/two-factor" element={<TwoFactorAdmin />} />
+                <Route path="security/policy" element={<SecurityPolicyCMS />} />
+              </Route>
             </Route>
 
             {/* Catch-all 404 Route */}
@@ -121,7 +130,6 @@ export default function AppRoutes() {
             </Route>
           </Routes>
         </Suspense>
-      </AdminProvider>
     </ErrorBoundary>
   );
 }

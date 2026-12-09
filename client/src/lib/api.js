@@ -206,6 +206,20 @@ export async function apiFetch(path, options = {}) {
   return result;
 }
 
+export function isPlaceholderPhone(value) {
+  return /x{4,}/i.test(String(value || ""));
+}
+
+export function isDemoContentItem(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.isDemo === true) return true;
+  if (String(item.slug || "").toLowerCase().startsWith("demo-")) return true;
+  const copy = String(
+    item.testimonial || item.feedback || item.shortDescription || item.description || ""
+  );
+  return /^\s*sample demo/i.test(copy);
+}
+
 export async function getCmsData(path) {
   try {
     const payload = await apiFetch(path);
@@ -216,7 +230,13 @@ export async function getCmsData(path) {
 }
 
 export async function apiFetchBlob(path) {
+  const headers = new Headers();
+  const authToken = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("accessToken") : null;
+  if (authToken) {
+    headers.set("Authorization", `Bearer ${authToken}`);
+  }
   const response = await fetch(apiUrl(path), {
+    headers,
     credentials: "include",
     cache: "no-store"
   });

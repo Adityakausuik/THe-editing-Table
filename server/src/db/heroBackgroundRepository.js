@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS "herobackgroundvideos" (
 CREATE INDEX IF NOT EXISTS "idx_herobackgroundvideos_status" ON "herobackgroundvideos" ("status");
 CREATE INDEX IF NOT EXISTS "idx_herobackgroundvideos_created_at" ON "herobackgroundvideos" ("created_at" DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS "idx_herobackgroundvideos_single_published" ON "herobackgroundvideos" ("status") WHERE "status" = 'published';
+ALTER TABLE "herobackgroundvideos" ADD COLUMN IF NOT EXISTS "playback_settings" JSONB DEFAULT '{"autoplay": true, "muted": true, "loop": true, "playsInline": true}'::jsonb;
+ALTER TABLE "herobackgroundvideos" ADD COLUMN IF NOT EXISTS "file_metadata" JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE "herobackgroundvideos" ADD COLUMN IF NOT EXISTS "__v" INTEGER DEFAULT 0;
 `;
 
 let ensureTablePromise = null;

@@ -113,19 +113,20 @@ export default function CareersPage() {
     setModalOpen(false);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleSelectedFile = (file, inputEl = null) => {
     if (!file) return;
 
     // Check size (10MB limit)
     if (file.size > 10 * 1024 * 1024) {
       setSubmitError("File size exceeds 10MB limit. Please upload a smaller document.");
+      if (inputEl) inputEl.value = "";
       return;
     }
 
     const ext = file.name.split(".").pop()?.toLowerCase();
     if (!["pdf", "doc", "docx"].includes(ext || "")) {
       setSubmitError("Please upload a PDF, DOC, or DOCX document.");
+      if (inputEl) inputEl.value = "";
       return;
     }
 
@@ -133,8 +134,42 @@ export default function CareersPage() {
     setResumeFile(file);
   };
 
+  const handleFileChange = (e) => {
+    handleSelectedFile(e.target.files?.[0], e.target);
+  };
+
+  const handleFileDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleSelectedFile(e.dataTransfer?.files?.[0]);
+  };
+
+  useEffect(() => {
+    if (!modalOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !submitting) setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, submitting]);
+
   const handleSubmitApplication = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    const isValidHttpUrl = (val) => {
+      const trimmed = String(val || "").trim();
+      if (!trimmed) return true;
+      try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    };
+    if (!isValidHttpUrl(formData.portfolio) || !isValidHttpUrl(formData.linkedin)) {
+      setSubmitError("Portfolio and LinkedIn links must start with http:// or https://.");
+      return;
+    }
     if (!formData.applicantName.trim()) {
       setSubmitError("Please provide your full name.");
       return;
@@ -541,6 +576,9 @@ export default function CareersPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedJob ? `Apply for ${selectedJob.title}` : "Submit Your Application"}
               className="relative w-full max-w-2xl rounded-2xl border border-sage-border/90 bg-white p-6 sm:p-8 shadow-xl z-10 my-8 max-h-[90vh] overflow-y-auto"
             >
               {/* Close Button */}
@@ -708,7 +746,11 @@ export default function CareersPage() {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-sage-border p-6 text-center hover:border-[rgb(72,125,72)]/50 hover:bg-sage-secondary/30 cursor-pointer transition-all">
+                      <label
+                        onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                        onDrop={handleFileDrop}
+                        className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-sage-border p-6 text-center hover:border-[rgb(72,125,72)]/50 hover:bg-sage-secondary/30 cursor-pointer transition-all"
+                      >
                         <Upload className="h-8 w-8 text-site mb-2" />
                         <span className="text-xs font-medium text-forest">
                           Click to select or drag & drop your resume

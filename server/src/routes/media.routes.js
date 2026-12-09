@@ -6,7 +6,7 @@ import { requireMinimumRole } from "../middleware/rbac.js";
 
 const router = Router();
 
-router.get("/", authenticate, getMediaFiles);
+router.get("/", authenticate, requireMinimumRole("editor"), getMediaFiles);
 router.post("/upload", authenticate, requireMinimumRole("editor"), uploadMiddleware.single("file"), uploadMedia);
 router.delete("/:id", authenticate, requireMinimumRole("editor"), deleteMedia);
 

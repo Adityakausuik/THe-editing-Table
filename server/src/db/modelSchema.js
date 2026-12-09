@@ -1,4 +1,4 @@
-import { createId, isValidId } from "../utils/ids.js";
+import { createId } from "../utils/ids.js";
 
 export class Schema {
   static Types = {
@@ -23,15 +23,15 @@ export class Schema {
     return this;
   }
 
-  pre(event, fn) {
+  pre() {
     return this;
   }
 
-  post(event, fn) {
+  post() {
     return this;
   }
 
-  virtual(name) {
+  virtual() {
     return {
       get: () => this,
       set: () => this
@@ -100,7 +100,7 @@ export class Schema {
       options: opts,
       defaultValue: opts.default,
       required: Boolean(opts.required),
-      enum: Array.isArray(opts.enum) ? opts.enum : null,
+      enum: Array.isArray(opts.enum) ? opts.enum : Array.isArray(opts.enum?.values) ? opts.enum.values : null,
       trim: Boolean(opts.trim),
       lowercase: Boolean(opts.lowercase),
       uppercase: Boolean(opts.uppercase)
@@ -128,13 +128,23 @@ function setNested(obj, path, val) {
 
 function createProxy(target, pathPrefix = "", rootDoc = null) {
   const root = rootDoc || target;
+  const MUTATING_ARRAY_METHODS = new Set(["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "copyWithin", "fill"]);
   return new Proxy(target, {
     get(obj, prop) {
       if (typeof prop === "symbol" || (typeof prop === "string" && (prop.startsWith("_") || prop.startsWith("$")))) {
         return obj[prop];
       }
       if (prop in obj && typeof obj[prop] === "function") {
-        return obj[prop].bind(rootDoc || target);
+        if (Array.isArray(obj) && MUTATING_ARRAY_METHODS.has(prop)) {
+          return (...args) => {
+            const result = obj[prop](...args);
+            if (root && pathPrefix && root._modifiedPaths) {
+              root._modifiedPaths.add(pathPrefix);
+            }
+            return result;
+          };
+        }
+        return obj[prop].bind(obj);
       }
       const fullPath = pathPrefix ? `${pathPrefix}.${String(prop)}` : String(prop);
       const raw = root.get ? root.get(fullPath) : getNested(obj, String(prop));
@@ -265,11 +275,16 @@ export function model(modelName, schema, collectionNameOverride) {
           throw err;
         }
 
-        if (desc.enum && val !== undefined && val !== null && !desc.enum.includes(val)) {
-          const err = new Error(`\`${val}\` is not a valid enum value for path \`${pathStr}\`.`);
-          err.name = "ValidationError";
-          err.errors = { [pathStr]: err };
-          throw err;
+        if (desc.enum && val !== undefined && val !== null) {
+          const invalid = Array.isArray(val)
+            ? val.some((item) => !desc.enum.includes(item))
+            : !desc.enum.includes(val);
+          if (invalid) {
+            const err = new Error(`\`${val}\` is not a valid enum value for path \`${pathStr}\`.`);
+            err.name = "ValidationError";
+            err.errors = { [pathStr]: err };
+            throw err;
+          }
         }
       }
     }

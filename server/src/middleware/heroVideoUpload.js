@@ -135,6 +135,16 @@ export async function saveHeroAsset(file, assetType = "desktop") {
     throw err;
   }
 
+  const allowedAssetTypes = new Set(["desktop", "mobile", "poster"]);
+  if (!allowedAssetTypes.has(assetType)) {
+    const err = new Error(`Invalid hero asset type '${assetType}'.`);
+    err.status = 400;
+    throw err;
+  }
+
+  const isVideoExpected = assetType === "desktop" || assetType === "mobile";
+  const { isVideo, format } = validateFileSignature(file.buffer, file.mimetype, file.originalname);
+
   if (isVideoExpected && !isVideo) {
     const err = new Error(`Asset type '${assetType}' requires an MP4, MOV, or WebM video file.`);
     err.status = 400;

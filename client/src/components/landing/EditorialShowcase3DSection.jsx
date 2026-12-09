@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  motion,
+  m,
   useMotionValue,
   useTransform,
   useSpring,
@@ -231,7 +231,7 @@ function ScrollCard3D({
   const zIndex = useTransform(motionProgress, EDITORIAL_PROGRESS_STOPS, curves.zIndexes);
 
   return (
-    <motion.div
+    <m.div
       role="button"
       tabIndex={0}
       data-creators-card={photo.id}
@@ -273,7 +273,7 @@ function ScrollCard3D({
         draggable={false}
         className={`w-full h-full object-cover object-top ${EDITORIAL_IMAGE_GRADE_CLASS}`}
       />
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -359,11 +359,11 @@ export default function EditorialShowcase3DSection() {
     };
   }, [rawProgressMV, shouldReduceMotion]);
 
-  // Gently soften the header behind foreground 3D zoom once the orbital scroll progression starts
+  // Soften header slightly behind 3D orbit on larger screens while keeping mobile heading crisp
   const headerOpacity = useTransform(
     motionProgress,
     [0, 0.14],
-    shouldReduceMotion ? [1, 1] : [1, 0.22]
+    shouldReduceMotion ? [1, 1] : viewportTier === "mobile" ? [1, 0.85] : [1, 0.55]
   );
 
   const cardSizes = useMemo(
@@ -419,11 +419,12 @@ export default function EditorialShowcase3DSection() {
       {/* Unified pinned stage guaranteeing complete 10-card 3D orbit progression on desktop, tablet & mobile */}
       <div
         ref={stageRef}
+        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
         className={`relative z-10 w-full overflow-x-clip flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10 flex flex-col items-center justify-center">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
-          <motion.header
+          <m.header
             data-testid="creators-header"
             style={{ opacity: headerOpacity }}
             className="relative z-10 max-w-[760px] mx-auto text-center"
@@ -478,12 +479,12 @@ export default function EditorialShowcase3DSection() {
               </p>
               <span aria-hidden="true" className="h-[1px] w-6 sm:w-12 bg-[#1D5E32]/40" />
             </div>
-          </motion.header>
+          </m.header>
 
           {/* True CSS 3D Perspective Stage Keeping All 10 Cards in One Unified Horizontal Row */}
           <div
             data-testid="creators-card-stage"
-            className="relative z-20 mt-4 sm:mt-8 lg:mt-10 w-full h-[144px] sm:h-[220px] lg:h-[260px] flex items-center justify-center overflow-visible"
+            className="relative z-20 mt-7 sm:mt-10 lg:mt-14 w-full h-[168px] sm:h-[220px] lg:h-[260px] flex items-center justify-center overflow-visible"
             style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
           >
             {EDITORIAL_FRAMES.map((photo, idx) => (

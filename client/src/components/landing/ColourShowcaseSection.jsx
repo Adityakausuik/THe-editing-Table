@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -433,12 +433,13 @@ export default function ColourShowcaseSection() {
       {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
       <div
         ref={stageRef}
+        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
         className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">
           <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
             {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}
-            <motion.div
+            <m.div
               initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}
@@ -492,7 +493,18 @@ export default function ColourShowcaseSection() {
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          focusCardByScroll(idx);
+                          if (isActive) {
+                            setLightboxData({
+                              src: scene.mainImage,
+                              fallbackSrc: scene.mainFallback,
+                              title: scene.title,
+                              subtitle: scene.caption,
+                              note: scene.description,
+                              palette: scene.palette
+                            });
+                          } else {
+                            focusCardByScroll(idx);
+                          }
                         }
                       }}
                       style={{
@@ -529,10 +541,10 @@ export default function ColourShowcaseSection() {
                   );
                 })}
               </div>
-            </motion.div>
+            </m.div>
 
             {/* RIGHT SIDE: Editorial Eyebrow, Serif Dual-Tone Headline, 3 Highlights & RAW/GRADED Slider */}
-            <motion.div
+            <m.div
               initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}
@@ -603,7 +615,7 @@ export default function ColourShowcaseSection() {
 
               {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
               <AnimatePresence mode="wait">
-                <motion.div
+                <m.div
                   key={activeScene.id}
                   data-testid="active-scene-content"
                   data-active-scene-panel={activeScene.id}
@@ -704,9 +716,9 @@ export default function ColourShowcaseSection() {
                       className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0 z-20"
                     />
                   </div>
-                </motion.div>
+                </m.div>
               </AnimatePresence>
-            </motion.div>
+            </m.div>
           </div>
         </Container>
       </div>

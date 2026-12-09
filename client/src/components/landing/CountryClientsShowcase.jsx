@@ -40,6 +40,9 @@ function formatCollabDate(rawDate) {
  */
 function ClientAvatar({ photo, name, company }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [photo]);
   const initials = getInitials(name, company);
 
   if (photo && !failed) {
@@ -70,6 +73,9 @@ function ClientAvatar({ photo, name, company }) {
 
 function PortfolioThumb({ src, alt, hasVideo }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
   if (!src || failed) return null;
 
   return (

@@ -104,8 +104,8 @@ export default function StatsSection() {
     if (typeof window === "undefined" || !sectionRef.current || !stageRef.current) return undefined;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const yShift = reducedMotion ? 0 : 18;
-    const blurInOut = reducedMotion ? "blur(0px)" : "blur(6px)";
+    const yShift = reducedMotion ? 0 : 16;
+    const blurInOut = reducedMotion ? "blur(0px)" : "blur(3px)";
 
     // Build a unified scroll-scrubbed sequential timeline scoped to #achievements across desktop, tablet & mobile
     const ctx = gsap.context(() => {
@@ -121,9 +121,8 @@ export default function StatsSection() {
         });
       });
 
-      // Integer stop i sits centered inside hold window [i - 0.16, i + 0.16];
-      // outgoing exits across [i + 0.16, i + 0.46], brief blank breath [0.46..0.54],
-      // then incoming enters across [i + 0.54, i + 0.84] so two achievements never overlap.
+      // Integer stop i holds steadily through [i - 0.18, i + 0.18];
+      // overlapping cross-fade across [i + 0.18 .. i + 0.64] ensures zero blank void mid-transition.
       for (let i = 0; i < ACHIEVEMENTS.length - 1; i += 1) {
         const outEl = items[i];
         const inEl = items[i + 1];
@@ -135,10 +134,10 @@ export default function StatsSection() {
               autoAlpha: 0,
               y: -yShift,
               filter: blurInOut,
-              duration: 0.30,
+              duration: 0.28,
               ease: "power2.inOut"
             },
-            i + 0.16
+            i + 0.18
           );
         }
 
@@ -149,10 +148,10 @@ export default function StatsSection() {
               autoAlpha: 1,
               y: 0,
               filter: "blur(0px)",
-              duration: 0.30,
+              duration: 0.28,
               ease: "power2.inOut"
             },
-            i + 0.54
+            i + 0.34
           );
         }
       }
@@ -242,6 +241,7 @@ export default function StatsSection() {
       {/* Unified Pinned Stage Keeping Portrait Fixed on Left While All 5 Achievements Scrub Sequentially */}
       <div
         ref={stageRef}
+        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
         className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">

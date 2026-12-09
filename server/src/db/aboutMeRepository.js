@@ -1,7 +1,17 @@
 import { getPostgresPool } from "./postgres.js";
 
-const JSON_COLUMNS = new Set(["about_paragraphs", "skills", "what_i_do", "philosophy_pillars"]);
-const fieldToColumn = (field) => field.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+const JSON_COLUMNS = new Set(["about_paragraphs", "skills", "what_ido", "philosophy_pillars"]);
+const ALLOWED_ABOUT_ME_COLUMNS = new Set([
+  "full_name", "designation", "location", "profile_image", "quote",
+  "intro_badge", "intro_title", "intro_subtitle", "about_heading",
+  "about_paragraphs", "vision_heading", "vision_text", "experience_years",
+  "experience_heading", "experience_text", "skills", "what_ido",
+  "company_role_heading", "company_role_text", "philosophy_pillars", "updated_by"
+]);
+const fieldToColumn = (field) => {
+  if (field === "whatIDo") return "what_ido";
+  return field.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+};
 
 export function fromPostgresAboutMe(row) {
   if (!row) return null;
@@ -51,6 +61,7 @@ export async function saveAboutMe(updateFields, key = "about_me_content") {
 
   for (const [field, value] of Object.entries(updateFields)) {
     const column = fieldToColumn(field);
+    if (!ALLOWED_ABOUT_ME_COLUMNS.has(column)) continue;
     const index = values.push(JSON_COLUMNS.has(column) ? JSON.stringify(value) : value);
     columns.push(`"${column}"`);
     placeholders.push(JSON_COLUMNS.has(column) ? `$${index}::jsonb` : `$${index}`);

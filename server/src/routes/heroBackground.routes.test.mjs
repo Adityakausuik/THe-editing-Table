@@ -11,11 +11,9 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 import { validateFileSignature } from "../middleware/heroVideoUpload.js";
 import {
   getActiveHeroBackground,
-  getAdminHeroBackground,
   saveHeroBackgroundDraft,
   publishHeroBackground,
   unpublishHeroBackground,
-  listHeroBackgroundHistory,
   deleteHeroBackgroundVersion
 } from "../db/heroBackgroundRepository.js";
 
@@ -51,7 +49,7 @@ test("File signature validation rejects spoofed files", () => {
   const fakeMp4 = Buffer.from("THIS IS PLAIN TEXT NOT A VIDEO AT ALL", "utf8");
   assert.throws(() => {
     validateFileSignature(fakeMp4, "video/mp4", "malicious.mp4");
-  }, /missing ftyp box signature/);
+  }, /missing (?:ftyp|media) box signature/);
 
   // Fake JPEG (empty or non-jpeg header)
   const fakeJpg = Buffer.from("NOT_A_JPEG_HEADER_BYTES_1234", "utf8");

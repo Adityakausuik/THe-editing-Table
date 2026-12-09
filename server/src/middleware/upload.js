@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import multer from "multer";
 import sharp from "sharp";
-import { ALLOWED_MODULE_FOLDERS, ensureUploadDirectories, isServerlessEnvironment, resolveUploadsDirectory, sanitizeFilename } from "../utils/fileUtils.js";
+import { ALLOWED_MODULE_FOLDERS, ensureUploadDirectories, resolveUploadsDirectory, sanitizeFilename } from "../utils/fileUtils.js";
 import { isPostgresSelected } from "../config/databaseMode.js";
 import { saveMediaBufferToNeon } from "../db/neonMediaStorage.js";
 
@@ -86,6 +86,20 @@ export const uploadMiddleware = multer({
   limits: { fileSize: 500 * 1024 * 1024 } // 500MB headroom for direct single uploads
 });
 
+export const reviewUploadMiddleware = multer({
+  storage: memoryStorage,
+  fileFilter: (req, file, cb) => {
+    const normalizedMime = normalizeMimeType(file.mimetype, file.originalname);
+    if (ALLOWED_IMAGE_TYPES.has(normalizedMime)) {
+      file.mimetype = normalizedMime;
+      cb(null, true);
+    } else {
+      cb(new Error("Unsupported file type. Review attachments must be JPG, PNG, WEBP, or GIF."), false);
+    }
+  },
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB max for public review image uploads
+});
+
 // Chunks are binary slices (~3MB-4MB); 20MB buffer headroom prevents any premature 'File too large' errors
 export const uploadChunkMiddleware = multer({
   storage: memoryStorage,
@@ -111,8 +125,11 @@ export function validateUploadMetadata({ mimeType, size, originalName = "" }) {
   return { size: normalizedSize, isVideo, mimeType: normalizedMime };
 }
 
-export async function processAndSaveFile(file, requestedFolder = "general") {
-  const folder = ALLOWED_MODULE_FOLDERS.includes(requestedFolder) ? requestedFolder : "general";
+export async function processAndSaveFile(file, requestedFolder = "general", options = {}) {
+  const safeFolders = ALLOWED_MODULE_FOLDERS.filter((item) => item !== "resumes");
+  const folder = safeFolders.includes(requestedFolder) ? requestedFolder : "general";
+  const uploadedBy = options.uploadedBy || null;
+  const altText = options.altText || file.originalname;
 
   const { cleanName, uniqueSuffix } = sanitizeFilename(file.originalname);
   const { isVideo, mimeType: normalizedMime } = validateUploadMetadata({
@@ -138,7 +155,9 @@ export async function processAndSaveFile(file, requestedFolder = "general") {
         buffer: file.buffer,
         originalName: file.originalname,
         mimeType: normalizedMime,
-        folder
+        folder,
+        uploadedBy,
+        altText
       });
     }
 
@@ -184,8 +203,10 @@ export async function processAndSaveFile(file, requestedFolder = "general") {
       originalName: file.originalname,
       mimeType: normalizedMime,
       folder,
+      uploadedBy,
       width: metadata.width,
-      height: metadata.height
+      height: metadata.height,
+      altText
     });
   }
 

@@ -116,6 +116,7 @@ export default function ReviewsCMS() {
   // --- ACTIONS WITH OPTIMISTIC UPDATES ---
 
   const handleApprove = async (id) => {
+    const snapshot = reviews;
     setReviews((prev) => {
       const next = prev.map((r) => (r._id === id ? { ...r, status: "approved" } : r));
       recalculateStats(next);
@@ -125,11 +126,14 @@ export default function ReviewsCMS() {
     try {
       await apiFetch(`/api/v1/reviews/admin/${id}/approve`, { method: "PATCH" });
     } catch (err) {
-      console.error("Approve API call background synced:", err);
+      setReviews(snapshot);
+      recalculateStats(snapshot);
+      alert(err.message || "Failed to approve review.");
     }
   };
 
   const handleReject = async (id) => {
+    const snapshot = reviews;
     setReviews((prev) => {
       const next = prev.map((r) => (r._id === id ? { ...r, status: "rejected", featured: false } : r));
       recalculateStats(next);
@@ -139,7 +143,9 @@ export default function ReviewsCMS() {
     try {
       await apiFetch(`/api/v1/reviews/admin/${id}/reject`, { method: "PATCH" });
     } catch (err) {
-      console.error("Reject API call background synced:", err);
+      setReviews(snapshot);
+      recalculateStats(snapshot);
+      alert(err.message || "Failed to reject review.");
     }
   };
 
@@ -152,6 +158,7 @@ export default function ReviewsCMS() {
       return;
     }
 
+    const snapshot = reviews;
     setReviews((prev) =>
       prev.map((r) => (r._id === id ? { ...r, featured: !r.featured } : r))
     );
@@ -159,11 +166,13 @@ export default function ReviewsCMS() {
     try {
       await apiFetch(`/api/v1/reviews/admin/${id}/feature`, { method: "PATCH" });
     } catch (err) {
-      console.error("Feature API call background synced:", err);
+      setReviews(snapshot);
+      alert(err.message || "Failed to update featured status.");
     }
   };
 
   const handleToggleVerify = async (id) => {
+    const snapshot = reviews;
     setReviews((prev) =>
       prev.map((r) => (r._id === id ? { ...r, verified: !r.verified } : r))
     );
@@ -171,13 +180,15 @@ export default function ReviewsCMS() {
     try {
       await apiFetch(`/api/v1/reviews/admin/${id}/verify`, { method: "PATCH" });
     } catch (err) {
-      console.error("Verify API call background synced:", err);
+      setReviews(snapshot);
+      alert(err.message || "Failed to update verified status.");
     }
   };
 
   const handleDelete = async (id) => {
     if (!confirm("Permanently delete this client endorsement?")) return;
 
+    const snapshot = reviews;
     setReviews((prev) => {
       const next = prev.filter((r) => r._id !== id);
       recalculateStats(next);
@@ -187,7 +198,9 @@ export default function ReviewsCMS() {
     try {
       await apiFetch(`/api/v1/reviews/admin/${id}`, { method: "DELETE" });
     } catch (err) {
-      console.error("Delete API call background synced:", err);
+      setReviews(snapshot);
+      recalculateStats(snapshot);
+      alert(err.message || "Failed to delete review.");
     }
   };
 
@@ -354,6 +367,7 @@ export default function ReviewsCMS() {
     link.href = url;
     link.download = "client-endorsements-export.csv";
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const toggleSelectAll = () => {

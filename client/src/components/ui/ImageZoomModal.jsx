@@ -7,6 +7,7 @@ export default function ImageZoomModal({ isOpen, onClose, imageSrc, imageName, i
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
+  const zoomContainerRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -50,14 +51,24 @@ export default function ImageZoomModal({ isOpen, onClose, imageSrc, imageName, i
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, scale, onClose]);
 
-  const handleWheel = (e) => {
-    e.preventDefault();
-    if (e.deltaY < 0) {
-      handleZoomIn();
-    } else {
-      handleZoomOut();
-    }
-  };
+  useEffect(() => {
+    const el = zoomContainerRef.current;
+    if (!isOpen || !el) return undefined;
+    const onWheel = (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        setScale((prev) => Math.min(prev + 0.3, 3.5));
+      } else {
+        setScale((prev) => {
+          const nextScale = Math.max(prev - 0.3, 1);
+          if (nextScale === 1) setPosition({ x: 0, y: 0 });
+          return nextScale;
+        });
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isOpen]);
 
   const handleMouseDown = (e) => {
     if (scale <= 1) return;
@@ -77,10 +88,9 @@ export default function ImageZoomModal({ isOpen, onClose, imageSrc, imageName, i
     setIsDragging(false);
   };
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
+      {isOpen && (
       <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -156,8 +166,8 @@ export default function ImageZoomModal({ isOpen, onClose, imageSrc, imageName, i
 
         {/* Center Image Container */}
         <div
+          ref={zoomContainerRef}
           className="relative max-w-4xl max-h-[80vh] overflow-hidden rounded-3xl cursor-grab active:cursor-grabbing flex items-center justify-center"
-          onWheel={handleWheel}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -181,6 +191,7 @@ export default function ImageZoomModal({ isOpen, onClose, imageSrc, imageName, i
           Use mouse wheel or <span className="text-site font-bold">+</span> / <span className="text-site font-bold">-</span> keys to zoom • Drag to pan image
         </div>
       </m.div>
+      )}
     </AnimatePresence>
   );
 }

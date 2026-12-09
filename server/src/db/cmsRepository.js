@@ -98,7 +98,11 @@ export function buildPostgresCmsFilter(Model, options) {
 }
 
 function orderBy(Model, orderField, admin, direction = "ASC") {
-  const orderColumn = Model.schema.path(orderField) ? columnName(orderField) : "_id";
+  const orderColumn = Model.schema.path(orderField)
+    ? columnName(orderField)
+    : (orderField === "createdAt" && Model.schema.options.timestamps)
+      ? "created_at"
+      : "_id";
   const orderDirection = direction === "DESC" ? "DESC" : "ASC";
   return ` ORDER BY ${quote(orderColumn)} ${orderDirection}, ${Model.schema.options.timestamps ? `"created_at" ${admin ? "DESC" : "ASC"}` : `"_id" ASC`} NULLS LAST`;
 }

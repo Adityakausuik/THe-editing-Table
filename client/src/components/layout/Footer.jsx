@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUp, Clock, Instagram, Linkedin, Mail, MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch, subscribeToCmsChanges } from "../../lib/api.js";
+import { apiFetch, isPlaceholderPhone, subscribeToCmsChanges } from "../../lib/api.js";
 import { useCmsCollection } from "../../lib/useCmsCollection.js";
 import { useSiteSettings } from "../../lib/useSiteSettings.js";
 import BrandLogo from "../ui/BrandLogo.jsx";
@@ -27,7 +27,6 @@ const DEFAULT_DESCRIPTION =
   "The Editing Table is a premier post-production house focused on turning raw visuals into compelling stories.";
 
 const DEFAULT_PHONES = [
-  { _id: "p1", countryCode: "IN", phone: "+91 XXXXX XXXXX", displayPhone: "+91 XXXXX XXXXX" },
   { _id: "p2", countryCode: "US", phone: "+1 (212) 555-0192", displayPhone: "+1 (212) 555-0192" },
   { _id: "p3", countryCode: "GB", phone: "+44 20 7946 0912", displayPhone: "+44 20 7946 0912" },
   { _id: "p4", countryCode: "FR", phone: "+33 1 42 68 55 00", displayPhone: "+33 1 42 68 55 00" },
@@ -158,7 +157,9 @@ function formatNavLabel(label, href = "") {
   // Dynamic Contact Properties
   const contactSettings = contactData?.settings || DEFAULT_CONTACT_SETTINGS;
   const rawPhones = Array.isArray(contactData?.phones) ? contactData.phones : [];
-  const validPhones = rawPhones.filter((p) => p && Boolean(p.displayPhone || p.phone));
+  const validPhones = rawPhones.filter(
+    (p) => p && Boolean(p.displayPhone || p.phone) && !isPlaceholderPhone(p.displayPhone || p.phone)
+  );
   const displayPhones = validPhones.length > 0 ? validPhones : DEFAULT_PHONES;
 
   const rawEmails = Array.isArray(contactData?.emails) ? contactData.emails : [];

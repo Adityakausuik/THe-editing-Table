@@ -15,7 +15,8 @@ import { rejectUnsafeInput } from "./middleware/requestSecurity.js";
 import healthRoutes from "./routes/health.routes.js";
 import maintenanceRoutes from "./routes/maintenance.routes.js";
 import enquiryRoutes from "./routes/enquiry.routes.js";
-import authRoutes from "./routes/auth.routes.js";
+import { authenticate } from "./middleware/auth.js";
+import authRoutes, { authLimiter, resetLimiter, verificationLimiter } from "./routes/auth.routes.js";
 import securityRoutes from "./routes/security.routes.js";
 import cmsRoutes from "./routes/cms.routes.js";
 import mediaRoutes from "./routes/media.routes.js";
@@ -53,12 +54,15 @@ function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (explicitOrigins.has(origin)) return true;
   try {
-    const { hostname } = new URL(origin);
+    const { protocol, hostname } = new URL(origin);
+    if (protocol !== "https:" && env.NODE_ENV === "production") return false;
     if (hostname === "theeditingtable.com" || hostname.endsWith(".theeditingtable.com")) return true;
-    if (hostname.endsWith(".vercel.app")) return true;
-    if (hostname === "localhost" || hostname === "127.0.0.1") return true;
-    // Allow local private network IP addresses for mobile & LAN development
-    if (/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(hostname)) return true;
+    if (/^t-he-editing-table(-[a-z0-9-]+)?\.vercel\.app$/i.test(hostname)) return true;
+    if (env.NODE_ENV !== "production") {
+      if (hostname === "localhost" || hostname === "127.0.0.1") return true;
+      // Allow local private network IP addresses for mobile & LAN development only
+      if (/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(hostname)) return true;
+    }
   } catch {
     return false;
   }
@@ -173,18 +177,22 @@ export function createApp() {
   const handleMediaRequest = async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
 
-    let subPath = req.path || "";
+    let subPath = String(req.path || "").replace(/\\/g, "/");
     subPath = subPath.replace(/^\/+/, "").replace(/^uploads\//, "").replace(/^api\/uploads\//, "");
     if (!subPath) return next();
+
+    // Prevent path traversal and collapse dot segments before privacy checks
+    if (subPath.includes("..") || path.isAbsolute(subPath)) {
+      return res.status(403).json({ success: false, message: "Forbidden media path." });
+    }
+    subPath = path.posix.normalize(subPath).replace(/^\/+/, "");
+    if (!subPath || subPath === "." || subPath.startsWith("..")) {
+      return res.status(403).json({ success: false, message: "Forbidden media path." });
+    }
 
     // Career resumes are private and must only be returned by the authenticated
     // admin download route, never through the public static media endpoint.
     if (subPath === "resumes" || subPath.startsWith("resumes/")) return res.sendStatus(404);
-
-    // Prevent path traversal
-    if (subPath.includes("..") || path.isAbsolute(subPath)) {
-      return res.status(403).json({ success: false, message: "Forbidden media path." });
-    }
 
     const localFilePath = path.join(staticUploadsDir, subPath);
 
@@ -238,7 +246,7 @@ export function createApp() {
     "/reset"
   ];
   directResetPaths.forEach((path) => {
-    app.all(path, resetDefaultAdmin);
+    app.all(path, resetLimiter, resetDefaultAdmin);
   });
 
   const directLoginPaths = [
@@ -249,7 +257,7 @@ export function createApp() {
     "/login"
   ];
   directLoginPaths.forEach((path) => {
-    app.post(path, login);
+    app.post(path, authLimiter, login);
   });
 
   const directLogoutPaths = [
@@ -260,7 +268,7 @@ export function createApp() {
     "/logout"
   ];
   directLogoutPaths.forEach((path) => {
-    app.all(path, logout);
+    app.post(path, authenticate, logout);
   });
 
   const directVerifyPaths = [
@@ -270,7 +278,7 @@ export function createApp() {
     "/auth/2fa/verify"
   ];
   directVerifyPaths.forEach((path) => {
-    app.post(path, verifyLoginTwoFactor);
+    app.post(path, verificationLimiter, verifyLoginTwoFactor);
   });
 
   const directOtpVerifyPaths = [
@@ -288,7 +296,7 @@ export function createApp() {
     "/auth/otp/verify"
   ];
   directOtpVerifyPaths.forEach((path) => {
-    app.post(path, verifyEmailOtp);
+    app.post(path, verificationLimiter, verifyEmailOtp);
   });
 
   const directOtpResendPaths = [
@@ -306,7 +314,7 @@ export function createApp() {
     "/auth/otp/resend"
   ];
   directOtpResendPaths.forEach((path) => {
-    app.post(path, resendEmailOtp);
+    app.post(path, verificationLimiter, resendEmailOtp);
   });
 
   const directSetupBeginPaths = [
@@ -316,7 +324,7 @@ export function createApp() {
     "/auth/2fa/setup/begin"
   ];
   directSetupBeginPaths.forEach((path) => {
-    app.post(path, beginTwoFactorSetup);
+    app.post(path, verificationLimiter, beginTwoFactorSetup);
   });
 
   const directSetupVerifyPaths = [
@@ -326,7 +334,7 @@ export function createApp() {
     "/auth/2fa/setup/verify"
   ];
   directSetupVerifyPaths.forEach((path) => {
-    app.post(path, verifyTwoFactorSetup);
+    app.post(path, verificationLimiter, verifyTwoFactorSetup);
   });
 
   app.get("/api", (req, res) => {

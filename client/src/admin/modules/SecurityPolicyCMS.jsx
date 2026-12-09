@@ -20,7 +20,11 @@ export default function SecurityPolicyCMS() {
       setError("");
     } catch (requestError) { setError(requestError.message); }
   };
-  if (!policy) return <p className="text-sm text-sage-muted">Loading security policy...</p>;
+  if (!policy) {
+    return error
+      ? <div className="space-y-4"><Header eyebrow="Super Admin → Security" title="Security Policy" description="Configure mandatory two-factor authentication, lockouts, trusted devices, and session lifetime." /><Feedback error={error} notice={notice} /></div>
+      : <p className="text-sm text-sage-muted">Loading security policy...</p>;
+  }
   return <div className="space-y-6">
     <Header eyebrow="Super Admin → Security" title="Security Policy" description="Configure mandatory two-factor authentication, lockouts, trusted devices, and session lifetime." />
     <Feedback error={error} notice={notice} />

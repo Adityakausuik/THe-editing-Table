@@ -1,4 +1,4 @@
-/* global navigator, alert */
+/* global navigator */
 import { ArrowLeft, Share2, Tag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -11,31 +11,42 @@ export default function BlogDetailPage() {
   const [post, setPost] = useState(null);
   const [relatedPosts, setRelatedPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [shareNotice, setShareNotice] = useState("");
 
   useEffect(() => {
+    let active = true;
     async function loadPost() {
       setLoading(true);
+      setPost(null);
+      setRelatedPosts([]);
       try {
         const data = await apiFetch("/api/v1/cms/blog");
+        if (!active) return;
         if (Array.isArray(data.data)) {
           const found = data.data.find(
             (p) => p.slug === slug || p._id === slug || String(p.id) === slug
           );
           if (found) {
             setPost(found);
+            const foundKey = String(found._id || found.id || found.slug || "");
             setRelatedPosts(
-              data.data.filter((p) => p._id !== found._id && p.slug !== slug).slice(0, 2)
+              data.data
+                .filter((p) => String(p._id || p.id || p.slug || "") !== foundKey && p.slug !== slug)
+                .slice(0, 2)
             );
           }
         }
       } catch {
-        setPost(null);
-        setRelatedPosts([]);
+        if (active) {
+          setPost(null);
+          setRelatedPosts([]);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadPost();
+    return () => { active = false; };
   }, [slug]);
 
   if (loading) {
@@ -51,8 +62,9 @@ export default function BlogDetailPage() {
   }
 
   const tags = Array.isArray(post.tags) ? post.tags : ["Editing", "Color Grading"];
-  const authorName = typeof post.author === "string" ? post.author : post.author?.name;
-  const authorRole = typeof post.author === "object" ? post.author?.role : "Post-Production Team";
+  const authorName = (typeof post.author === "string" ? post.author : post.author?.name) || "The Editing Table";
+  const authorRole = (typeof post.author === "object" ? post.author?.role : "") || "Post-Production Team";
+  const contentLines = String(post.content || post.excerpt || "").split("\n");
 
   return (
     <div className="pt-28 pb-16">
@@ -91,18 +103,24 @@ export default function BlogDetailPage() {
             </div>
 
             <button
-              onClick={() => {
-                if (navigator.share) {
-                  navigator.share({ title: post.title, url: window.location.href });
-                } else {
-                  navigator.clipboard.writeText(window.location.href);
-                  alert("Article link copied to clipboard!");
+              onClick={async () => {
+                try {
+                  if (navigator.share) {
+                    await navigator.share({ title: post.title, url: window.location.href });
+                    setShareNotice("Shared!");
+                  } else if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(window.location.href);
+                    setShareNotice("Link copied!");
+                  }
+                  setTimeout(() => setShareNotice(""), 2500);
+                } catch {
+                  // Ignore cancelled share dialog or unavailable clipboard
                 }
               }}
               type="button"
               className="inline-flex min-h-9 items-center gap-2 rounded-full border border-sage-border px-3.5 py-1.5 text-xs text-forest transition-colors hover:border-[rgb(72,125,72)] hover:bg-sage-secondary/60"
             >
-              <Share2 className="h-3.5 w-3.5" /> Share Article
+              <Share2 className="h-3.5 w-3.5" /> {shareNotice || "Share Article"}
             </button>
           </div>
         </Container>
@@ -124,10 +142,11 @@ export default function BlogDetailPage() {
       {/* Article Content */}
       <section className="pb-16">
         <Container size="reading" className="space-y-6 leading-relaxed text-forest font-sans text-sm sm:text-base">
-          <div
-            className="space-y-5 text-sage-muted"
-            dangerouslySetInnerHTML={{ __html: (post.content || post.excerpt || "").replace(/\n/g, "<br/>") }}
-          />
+          <div className="space-y-3 text-sage-muted">
+            {contentLines.map((line, i) => (
+              <p key={i} className={line.trim() ? "" : "h-2"}>{line}</p>
+            ))}
+          </div>
 
           <div className="pt-6 border-t border-sage-border/60 flex flex-wrap gap-2">
             {tags.map((tag) => (

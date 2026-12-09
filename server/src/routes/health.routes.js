@@ -1,10 +1,7 @@
 import { Router } from "express";
-import { neonConfig } from "@neondatabase/serverless";
 import { env } from "../config/env.js";
-import { checkPostgresConnection, inspectPostgresSchema, ensurePostgresSchema, getLastPostgresError } from "../db/postgres.js";
+import { checkPostgresConnection, ensurePostgresSchema } from "../db/postgres.js";
 import { isPostgresAuthEnabled } from "../config/databaseMode.js";
-import { findPostgresAuthUserByEmail, getPostgresGlobalSecurityPolicy } from "../db/authRepository.js";
-import { bootstrapPostgresDatabase } from "../config/bootstrap.js";
 import { checkRedisHealth } from "../config/redis.js";
 
 const router = Router();
@@ -33,9 +30,6 @@ export function buildHealthReadiness({
 router.get("/", async (req, res) => {
   let postgresStatus = env.DATABASE_URL ? "unavailable" : "not_configured";
   let schemaStatus = "unavailable";
-  let missingTables = [];
-  let adminInfo = null;
-  let policyInfo = null;
 
   if (env.DATABASE_URL) {
     try {
@@ -43,8 +37,6 @@ router.get("/", async (req, res) => {
       if (postgresStatus === "connected") {
         const schema = await ensurePostgresSchema();
         schemaStatus = schema.status;
-        missingTables = schema.missingTables;
-        await bootstrapPostgresDatabase().catch(() => {});
       }
     } catch (error) {
       postgresStatus = error.code === "DATABASE_URL_MISSING" ? "not_configured" : "unavailable";
@@ -61,31 +53,6 @@ router.get("/", async (req, res) => {
     cronConfigured: Boolean(env.CRON_SECRET)
   });
 
-  if (postgresStatus === "connected") {
-    try {
-      const admin = await findPostgresAuthUserByEmail("admin@theeditingtable.com");
-      if (admin) {
-        adminInfo = {
-          email: admin.email,
-          role: admin.role,
-          isActive: admin.isActive,
-          twoFactorDisabled: !admin.twoFactor?.enabled && !admin.twoFactor?.required,
-          isLocked: Boolean(admin.accountLockUntil && admin.accountLockUntil > new Date())
-        };
-      }
-      const policy = await getPostgresGlobalSecurityPolicy();
-      if (policy) {
-        policyInfo = {
-          requireAdmin2FA: policy.requireAdmin2FA,
-          requireUser2FA: policy.requireUser2FA,
-          maxFailedAttempts: policy.maxFailedAttempts
-        };
-      }
-    } catch {
-      // Non-blocking
-    }
-  }
-
   res.json({
     success: true,
     message: "API health retrieved successfully",
@@ -99,24 +66,11 @@ router.get("/", async (req, res) => {
       postgresql: {
         status: postgresStatus,
         schemaStatus,
-        missingTables,
         configured: Boolean(env.DATABASE_URL),
         readyForTraffic: readiness.status === "ok",
-        neonMediaStorageConfigured: Boolean(env.DATABASE_URL),
-        error: getLastPostgresError() ? getLastPostgresError().message : null,
-        errorCode: getLastPostgresError() ? getLastPostgresError().code : null
+        neonMediaStorageConfigured: Boolean(env.DATABASE_URL)
       },
-      diagnostics: {
-        serverVersion: "1.0.4-audit",
-        wsConfigured: Boolean(neonConfig.webSocketConstructor),
-        fetchFallbackActive: Boolean(neonConfig.poolQueryViaFetch),
-        dbHost: env.DATABASE_URL ? new URL(env.DATABASE_URL.replace("postgresql://", "http://")).host : null,
-        dbDatabase: env.DATABASE_URL ? new URL(env.DATABASE_URL.replace("postgresql://", "http://")).pathname : null
-      },
-      adminUser: adminInfo,
-      securityPolicy: policyInfo,
       redis: await checkRedisHealth(),
-      environment: process.env.NODE_ENV || "development",
       timestamp: new Date().toISOString()
     }
   });

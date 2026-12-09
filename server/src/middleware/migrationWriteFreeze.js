@@ -2,7 +2,7 @@ import { env } from "../config/env.js";
 import { isPostgresSelected } from "../config/databaseMode.js";
 
 const SAFE_READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const PREVIEW_INQUIRY_PATH = "/api/v1/enquiries";
+const PREVIEW_INQUIRY_PATHS = new Set(["/api/v1/enquiries", "/api/enquiries"]);
 
 export function createMigrationWriteFreeze({
   enabled = env.MIGRATION_WRITE_FREEZE,
@@ -11,7 +11,7 @@ export function createMigrationWriteFreeze({
   return (req, res, next) => {
     const method = String(req.method || "").toUpperCase();
     const path = String(req.path || req.url || "").split("?", 1)[0].replace(/\/$/, "");
-    const isPreviewInquiry = allowPreviewInquiry && method === "POST" && path === PREVIEW_INQUIRY_PATH;
+    const isPreviewInquiry = allowPreviewInquiry && method === "POST" && PREVIEW_INQUIRY_PATHS.has(path);
 
     if (!enabled || SAFE_READ_METHODS.has(method) || isPreviewInquiry) return next();
 

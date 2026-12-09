@@ -22,24 +22,32 @@ export function AdminProvider({ children }) {
 
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, expireSession);
 
-    apiFetch("/api/v1/auth/me")
-      .then((response) => {
-        if (active) {
-          if (response.data?.csrfToken) sessionStorage.setItem("csrfToken", response.data.csrfToken);
-          if (response.data?.token) sessionStorage.setItem("accessToken", response.data.token);
-          setUser(response.data || null);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          sessionStorage.removeItem("csrfToken");
-          sessionStorage.removeItem("accessToken");
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (active) setAuthLoading(false);
-      });
+    const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+    const hasSessionHint = Boolean(sessionStorage.getItem("accessToken") || sessionStorage.getItem("csrfToken"));
+    const shouldVerifySession = pathname.startsWith("/admin") && (pathname !== "/admin/login" || hasSessionHint);
+
+    if (!shouldVerifySession) {
+      setAuthLoading(false);
+    } else {
+      apiFetch("/api/v1/auth/me")
+        .then((response) => {
+          if (active) {
+            if (response.data?.csrfToken) sessionStorage.setItem("csrfToken", response.data.csrfToken);
+            if (response.data?.token) sessionStorage.setItem("accessToken", response.data.token);
+            setUser(response.data || null);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            sessionStorage.removeItem("csrfToken");
+            sessionStorage.removeItem("accessToken");
+            setUser(null);
+          }
+        })
+        .finally(() => {
+          if (active) setAuthLoading(false);
+        });
+    }
     return () => {
       active = false;
       window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, expireSession);

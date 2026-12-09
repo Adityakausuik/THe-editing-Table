@@ -26,7 +26,7 @@ export default function CmsOrderControls({
     setSaving(true);
     try {
       const response = await apiFetch(`${endpoint}/reorder`, {
-        method: "PUT",
+        method: "PATCH",
         body: JSON.stringify({
           items: normalized.map((item, orderIndex) => ({
             id: item._id || item.id,

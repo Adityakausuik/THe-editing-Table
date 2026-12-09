@@ -1,8 +1,5 @@
 import User from "../models/User.model.js";
-import SiteSetting from "../models/SiteSetting.model.js";
-import SecurityPolicy from "../models/SecurityPolicy.model.js";
 import { env } from "./env.js";
-import { isPostgresSelected } from "./databaseMode.js";
 
 let hasBootstrapped = false;
 
@@ -75,29 +72,27 @@ export async function bootstrapPostgresDatabase() {
     await ensurePostgresSchema();
     const pool = getPostgresPool();
 
-    const adminEmail = (env.ADMIN_EMAIL || "admin@theeditingtable.com").trim().toLowerCase();
-    const targetPassword = env.ADMIN_PASSWORD || "Admin@EditingTable2026";
-    const passwordHash = await User.hashPassword(targetPassword);
+    const adminEmail = (env.ADMIN_EMAIL || "").trim().toLowerCase();
+    const targetPassword = (env.ADMIN_PASSWORD || "").trim();
 
-    const existing = await pool.query('SELECT "_id" FROM "users" WHERE email = $1', [adminEmail]);
-    if (!existing.rows.length) {
-      await pool.query(
-        `INSERT INTO "users" (name, email, password_hash, role, is_active, force_security_setup, two_factor__enabled, two_factor__required)
-         VALUES ($1, $2, $3, 'superadmin', true, false, false, false)
-         ON CONFLICT (email) DO NOTHING`,
-        ["Master Director", adminEmail, passwordHash]
-      );
-      console.log(`[BOOTSTRAP-PG] Administrator created: ${adminEmail}`);
+    if (adminEmail && targetPassword) {
+      const existing = await pool.query('SELECT "_id" FROM "users" WHERE email = $1', [adminEmail]);
+      if (!existing.rows.length) {
+        const passwordHash = await User.hashPassword(targetPassword);
+        await pool.query(
+          `INSERT INTO "users" (name, email, password_hash, role, is_active, force_security_setup, two_factor__enabled, two_factor__required)
+           VALUES ($1, $2, $3, 'superadmin', true, false, false, false)
+           ON CONFLICT (email) DO NOTHING`,
+          ["Master Director", adminEmail, passwordHash]
+        );
+        console.log(`[BOOTSTRAP-PG] Administrator created: ${adminEmail}`);
+      }
     }
 
     await pool.query(
-      `INSERT INTO "securitypolicies" (key, require_admin2_fa, require_user2_fa)
-       VALUES ('global', false, false)
-       ON CONFLICT (key) DO UPDATE SET require_admin2_fa = false, require_user2_fa = false`
-    );
-    await pool.query(
-      `UPDATE "users" SET two_factor__enabled = false, two_factor__required = false, force_security_setup = false WHERE email = $1`,
-      [adminEmail]
+      `INSERT INTO "securitypolicies" (key)
+       VALUES ('global')
+       ON CONFLICT (key) DO NOTHING`
     );
 
     for (const setting of defaultSettings) {

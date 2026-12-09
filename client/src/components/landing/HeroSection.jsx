@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { ArrowRight } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import HeroSectionVideo from "./HeroSectionVideo.jsx";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
@@ -71,7 +71,7 @@ export default function HeroSection() {
       />
       <Container className="relative z-10">
         {/* Centered Editorial Headline, Approved Brand Copy & Primary CTA */}
-        <motion.div
+        <m.div
           initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
@@ -103,7 +103,7 @@ export default function HeroSection() {
               <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
             </Link>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Three-Frame Video-Only Arrangement: Desktop Staggered Fan / Mobile Vertical Stack */}
         <div
@@ -116,7 +116,7 @@ export default function HeroSection() {
               data-testid={`hero-video-card-${frame.id}`}
               className={`relative shrink-0 ${frame.layoutClass}`}
             >
-              <motion.div
+              <m.div
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: frame.delay, ease: [0.22, 1, 0.36, 1] }}
@@ -130,7 +130,7 @@ export default function HeroSection() {
                   startOffsetSeconds={frame.startOffsetSeconds}
                   title={frame.label}
                 />
-              </motion.div>
+              </m.div>
             </div>
           ))}
         </div>

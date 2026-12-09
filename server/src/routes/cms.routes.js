@@ -37,9 +37,10 @@ function registerModuleRoutes(modulePath, controller) {
   router.get(`/${modulePath}`, controller.getAll);
 
   // Admin Endpoints
-  router.get(`/${modulePath}/admin`, authenticate, controller.getAdmin);
+  router.get(`/${modulePath}/admin`, authenticate, requireMinimumRole("editor"), controller.getAdmin);
   router.post(`/${modulePath}`, authenticate, requireMinimumRole("editor"), controller.create);
   router.put(`/${modulePath}/reorder`, authenticate, requireMinimumRole("editor"), controller.reorder);
+  router.patch(`/${modulePath}/reorder`, authenticate, requireMinimumRole("editor"), controller.reorder);
   router.post(`/${modulePath}/bulk-delete`, authenticate, requireMinimumRole("editor"), controller.bulkDelete);
   router.put(`/${modulePath}/:id`, authenticate, requireMinimumRole("editor"), controller.update);
   router.patch(`/${modulePath}/:id`, authenticate, requireMinimumRole("editor"), controller.update);
@@ -82,10 +83,10 @@ router.put("/about-me", authenticate, requireMinimumRole("editor"), updateAboutM
 router.post("/about-me", authenticate, requireMinimumRole("editor"), updateAboutMe);
 
 // Overview Dashboard Stats
-router.get("/stats", authenticate, getDashboardStats);
+router.get("/stats", authenticate, requireMinimumRole("editor"), getDashboardStats);
 
 // Enquiries Management
-router.get("/enquiries", authenticate, getEnquiries);
+router.get("/enquiries", authenticate, requireMinimumRole("editor"), getEnquiries);
 router.patch("/enquiries/:id/status", authenticate, requireMinimumRole("editor"), updateEnquiryStatus);
 router.delete("/enquiries/:id", authenticate, requireMinimumRole("editor"), deleteEnquiry);
 

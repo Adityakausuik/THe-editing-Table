@@ -1,3 +1,11 @@
+const PRESERVED_KEYS = new Set([
+  "_id", "id", "slug", "url", "path", "pathname", "filename", "originalName",
+  "mimeType", "checksum", "email", "phone", "token", "csrfToken", "code",
+  "videoUrl", "mobileVideoUrl", "posterUrl", "thumbnailUrl", "thumbUrl", "captionsUrl",
+  "portfolio", "linkedin", "referenceUrl", "website", "link", "ctaLink",
+  "avatar", "coverImage", "image", "profileImage", "logo"
+]);
+
 export function sanitizeStudio(data) {
   if (data === null || data === undefined) return data;
   if (typeof data === "object" && typeof data.toJSON === "function") {
@@ -70,7 +78,11 @@ export function sanitizeStudio(data) {
   if (data !== null && typeof data === "object") {
     const copy = {};
     for (const [key, val] of Object.entries(data)) {
-      copy[key] = sanitizeStudio(val);
+      if (PRESERVED_KEYS.has(key) && typeof val === "string") {
+        copy[key] = val;
+      } else {
+        copy[key] = sanitizeStudio(val);
+      }
     }
     return copy;
   }

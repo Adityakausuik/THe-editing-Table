@@ -306,10 +306,11 @@ export async function login(req, res) {
         return res.status(202).json({ success: true, message: "Additional security verification required", data: { status: "two_factor_required", user: safeUser(user) } });
       }
 
-      // Default & Primary flow: Email OTP 2FA
-      const configuredGmail = (env.SMTP_USER || "").trim().toLowerCase();
-      const userEmail = (user.email || "").trim().toLowerCase();
-      const targetEmail = configuredGmail && configuredGmail.includes("@") ? configuredGmail : userEmail;
+      // Default & Primary flow: Email OTP 2FA (always send to the authenticating user's email)
+      const targetEmail = (user.email || "").trim().toLowerCase();
+      if (!targetEmail || !targetEmail.includes("@")) {
+        return res.status(400).json({ success: false, message: "No verified email address available for verification.", data: null });
+      }
 
       const otp = generateNumericOtp(6);
       if (isPostgresSelected()) {
@@ -398,6 +399,9 @@ export async function verifyTwoFactorSetup(req, res) {
       : await User.findById(user._id).select("+preAuthNonceHash +twoFactor.pendingSecretEncrypted +twoFactor.recoveryCodeHashes");
     if (!fullUser?.twoFactor?.pendingSecretEncrypted) {
       return res.status(409).json({ success: false, message: "Start authenticator setup first.", data: null });
+    }
+    if (isLocked(fullUser)) {
+      return res.status(423).json({ success: false, message: "Account temporarily locked. Try again later.", data: null });
     }
     const secret = decryptSecret(fullUser.twoFactor.pendingSecretEncrypted);
     const verification = verifyTotp(secret, req.body?.code);
@@ -497,6 +501,20 @@ export async function verifyEmailOtp(req, res) {
         data: null
       });
     }
+    if (user.twoFactor?.enabled && user.twoFactor?.method === "totp") {
+      return res.status(403).json({
+        success: false,
+        message: "Use your configured authenticator app to complete two-factor verification.",
+        data: null
+      });
+    }
+    if (!policy.allowedMethods.includes("email")) {
+      return res.status(409).json({
+        success: false,
+        message: "Email OTP verification is disabled by security policy.",
+        data: null
+      });
+    }
 
     const code = String(req.body?.code || "").trim();
     if (!code || !/^\d{6}$/.test(code)) {
@@ -592,6 +610,13 @@ export async function resendEmailOtp(req, res) {
         data: null
       });
     }
+    if (user.twoFactor?.enabled && user.twoFactor?.method === "totp") {
+      return res.status(403).json({
+        success: false,
+        message: "Use your configured authenticator app to complete two-factor verification.",
+        data: null
+      });
+    }
 
     // Check cooldown against active unconsumed OTP
     const latestOtp = isPostgresSelected()
@@ -606,9 +631,10 @@ export async function resendEmailOtp(req, res) {
       });
     }
 
-    const configuredGmail = (env.SMTP_USER || "").trim().toLowerCase();
-    const userEmail = (user.email || "").trim().toLowerCase();
-    const targetEmail = configuredGmail && configuredGmail.includes("@") ? configuredGmail : userEmail;
+    const targetEmail = (user.email || "").trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes("@")) {
+      return res.status(400).json({ success: false, message: "No verified email address available for verification.", data: null });
+    }
 
     const otp = generateNumericOtp(6);
     if (isPostgresSelected()) {
@@ -683,17 +709,11 @@ export async function logout(req, res) {
 }
 
 export async function getMe(req, res) {
-  const userData = req.userDocument ? safeUser(req.userDocument) : {
-    id: req.user?.id || "000000000000000000000001",
-    name: req.user?.name || "Administrator",
-    email: req.user?.email || "admin@theeditingtable.com",
-    role: req.user?.role || "superadmin",
-    avatar: req.user?.avatar || "",
-    twoFactorEnabled: false,
-    twoFactorRequired: false,
-    forceSecuritySetup: false
-  };
-  const sid = req.authSession?._id?.toString() || req.user?.sessionId || "fallback-session";
+  if (!req.userDocument) {
+    return res.status(401).json({ success: false, message: "Authentication required", data: null });
+  }
+  const userData = safeUser(req.userDocument);
+  const sid = req.authSession?._id?.toString() || req.user?.sessionId;
   return res.json({
     success: true,
     message: "Authenticated user retrieved",
@@ -724,6 +744,11 @@ export async function initializeAdmin(req, res) {
         "twoFactor.required": true
       });
     await writeSecurityAudit({ req, user, action: "SUPERADMIN_INITIALIZED" });
+    return res.status(201).json({
+      success: true,
+      message: "Super Admin initialized successfully",
+      data: safeUser(user)
+    });
   } catch {
     return res.status(500).json({ success: false, message: "Administrator initialization failed.", data: null });
   }

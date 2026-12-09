@@ -21,12 +21,7 @@ import { safeDeleteFile } from "../utils/fileUtils.js";
 import { deleteVercelBlob, getVercelBlob, isVercelBlobUrl } from "../utils/blobStorage.js";
 import { Readable } from "node:stream";
 import fs from "node:fs";
-import { isPostgresSelected } from "../config/databaseMode.js";
 import { deleteMediaFromNeon, getMediaMetadata, streamMediaFromNeon } from "../db/neonMediaStorage.js";
-
-function isDbConnected() {
-  return true;
-}
 
 function usesPostgres() {
   return true;
@@ -181,6 +176,27 @@ export async function submitApplication(req, res, next) {
       return res.status(400).json({ success: false, message: "Please upload your resume (PDF, DOC, or DOCX)." });
     }
 
+    const safeHttpUrl = (raw) => {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      let parsed;
+      try {
+        parsed = new URL(val);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+        return null;
+      }
+      return val;
+    };
+
+    const validatedPortfolio = safeHttpUrl(portfolio);
+    const validatedLinkedin = safeHttpUrl(linkedin);
+    if (validatedPortfolio === null || validatedLinkedin === null) {
+      return res.status(400).json({ success: false, message: "Portfolio and LinkedIn URLs must start with http:// or https://." });
+    }
+
     // Save resume file safely
     const savedResume = await processAndSaveResume(req.file);
 
@@ -192,8 +208,8 @@ export async function submitApplication(req, res, next) {
       applicantName: applicantName.trim(),
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
-      portfolio: (portfolio || "").trim(),
-      linkedin: (linkedin || "").trim(),
+      portfolio: validatedPortfolio,
+      linkedin: validatedLinkedin,
       coverLetter: (coverLetter || "").trim(),
       resume: {
         url: savedResume.url,
@@ -591,9 +607,9 @@ export async function downloadApplicationResume(req, res, next) {
     });
 
     if (usesPostgres()) {
-      const media = await getMediaMetadata(application.resume.url || application.resume.filename);
+      const media = await getMediaMetadata(application.resume.url || application.resume.filename, { includePrivate: true });
       if (media) {
-        return streamMediaFromNeon(req, res, media);
+        return streamMediaFromNeon(req, res, media, { isPrivate: true });
       }
     }
 

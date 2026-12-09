@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowUpRight, Film, Play, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Container, { PAGE_TOP_OFFSET_CLASS } from "../components/ui/Container.jsx";
 import { mediaUrl } from "../lib/api.js";
 import { useCmsCollection } from "../lib/useCmsCollection.js";
@@ -62,6 +62,19 @@ export default function PortfolioPage() {
   const items = Array.isArray(incomingItems) && incomingItems.length > 0 ? incomingItems : DEFAULT_PORTFOLIO_ITEMS;
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedVideo, setSelectedVideo] = useState(null);
+
+  useEffect(() => {
+    if (!selectedVideo) return undefined;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setSelectedVideo(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selectedVideo]);
   const categories = useMemo(
     () => ["All", ...new Set(items.map((item) => item.category).filter(Boolean))],
     [items]
@@ -119,7 +132,12 @@ export default function PortfolioPage() {
               role="button"
               tabIndex={0}
               aria-label={`Open ${item.title} showcase`}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedVideo(item); }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedVideo(item);
+                }
+              }}
               className="group relative rounded-2xl overflow-hidden border border-sage-border/80 bg-white transition-all duration-300 hover:border-site/50 shadow-xs cursor-pointer text-left"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-forest/10">
@@ -129,11 +147,13 @@ export default function PortfolioPage() {
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="h-11 w-11 rounded-full bg-white/95 border border-sage-border text-site flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-110">
-                    <Play className="h-4 w-4 ml-0.5" />
+                {item.videoUrl && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="h-11 w-11 rounded-full bg-white/95 border border-sage-border text-site flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-110">
+                      <Play className="h-4 w-4 ml-0.5" />
+                    </div>
                   </div>
-                </div>
+                )}
                 <span className="absolute top-3.5 left-3.5 rounded-full border border-sage-border bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-site backdrop-blur-md">
                   {item.category}
                 </span>
@@ -191,7 +211,7 @@ export default function PortfolioPage() {
                       allowFullScreen
                       className="h-full w-full border-0"
                     />
-                  ) : (
+                  ) : /^(\/uploads\/|\/assets\/|https?:\/\/)/i.test(String(selectedVideo.videoUrl || "").trim()) ? (
                     <video
                       src={mediaUrl(selectedVideo.videoUrl)}
                       controls
@@ -200,6 +220,8 @@ export default function PortfolioPage() {
                       preload="metadata"
                       className="h-full w-full object-contain"
                     />
+                  ) : (
+                    <img src={mediaUrl(selectedVideo.coverImage || selectedVideo.image)} alt="" className="h-full w-full object-cover filter brightness-75" />
                   )
                 ) : (
                   <img src={mediaUrl(selectedVideo.coverImage || selectedVideo.image)} alt="" className="h-full w-full object-cover filter brightness-75" />

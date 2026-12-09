@@ -42,9 +42,13 @@ export function validateEnquiryInput(rawData) {
   }
 
   if (data.referenceUrl && typeof data.referenceUrl === "string" && data.referenceUrl.trim() !== "") {
+    let parsedRef = null;
     try {
-      new URL(data.referenceUrl);
+      parsedRef = new URL(data.referenceUrl.trim());
     } catch {
+      parsedRef = null;
+    }
+    if (!parsedRef || (parsedRef.protocol !== "http:" && parsedRef.protocol !== "https:")) {
       errors.referenceUrl = "Reference URL must be a valid website URL (including http/https).";
     }
   }

@@ -24,7 +24,8 @@ import {
   revokePostgresAuthSessions,
   revokePostgresTrustedDevice,
   revokePostgresTrustedDevices,
-  updatePostgresGlobalSecurityPolicy
+  updatePostgresGlobalSecurityPolicy,
+  verifyPostgresEmailOtp
 } from "../db/authRepository.js";
 
 const SECRET_SELECT = "+twoFactor.secretEncrypted +twoFactor.pendingSecretEncrypted +twoFactor.recoveryCodeHashes";
@@ -75,13 +76,27 @@ async function verifySecurityCredential(userId, password, code) {
     : await User.findById(userId).select(SECRET_SELECT);
   if (!user || !(await user.comparePassword(String(password || "")))) return { valid: false, user };
   if (!user.twoFactor?.enabled) return { valid: true, user };
-  const secret = decryptSecret(user.twoFactor.secretEncrypted);
-  const verified = verifyTotp(secret, code, { lastUsedCounter: user.twoFactor.lastUsedCounter });
-  if (verified.valid) {
-    user.twoFactor.lastUsedCounter = verified.counter;
-    user.twoFactor.lastAuthenticatedAt = new Date();
-    await user.save();
-    return { valid: true, user };
+  if (user.twoFactor.secretEncrypted && user.twoFactor.method !== "email") {
+    try {
+      const secret = decryptSecret(user.twoFactor.secretEncrypted);
+      const verified = verifyTotp(secret, code, { lastUsedCounter: user.twoFactor.lastUsedCounter });
+      if (verified.valid) {
+        user.twoFactor.lastUsedCounter = verified.counter;
+        user.twoFactor.lastAuthenticatedAt = new Date();
+        await user.save();
+        return { valid: true, user };
+      }
+    } catch {
+      // Fall back to recovery code check
+    }
+  }
+  if (user.twoFactor.method === "email" && /^\d{6}$/.test(String(code || "").trim()) && isPostgresPreview()) {
+    const emailOtpCheck = await verifyPostgresEmailOtp(user._id, String(code).trim());
+    if (emailOtpCheck.valid) {
+      user.twoFactor.lastAuthenticatedAt = new Date();
+      await user.save();
+      return { valid: true, user };
+    }
   }
   const recoveryIndex = await findRecoveryCodeIndex(code, user.twoFactor.recoveryCodeHashes || []);
   if (recoveryIndex >= 0) {
@@ -112,6 +127,7 @@ export async function getOwnSecurity(req, res) {
   const user = isPostgresPreview()
     ? await findPostgresAuthUserById(req.user.id, { includeSecrets: true })
     : await User.findById(req.user.id).select("+twoFactor.recoveryCodeHashes");
+  if (!user) return res.status(404).json({ success: false, message: "Account not found", data: null });
   const policy = await getPolicy();
   const now = new Date();
   const [devices, sessions, activity] = isPostgresPreview()
@@ -380,6 +396,12 @@ export async function updateSecurityPolicy(req, res) {
 
 export async function getSecurityAuditLogs(req, res) {
   const { search = "", role = "", action = "", result = "", from = "", to = "" } = req.query;
+  if (from && Number.isNaN(new Date(String(from)).getTime())) {
+    return res.status(400).json({ success: false, message: "Invalid 'from' date parameter.", data: null });
+  }
+  if (to && Number.isNaN(new Date(`${to}T23:59:59.999Z`).getTime())) {
+    return res.status(400).json({ success: false, message: "Invalid 'to' date parameter.", data: null });
+  }
   if (isPostgresPreview()) {
     const logs = await listPostgresSecurityAuditLogs({ search, role, action, result, from, to });
     return res.json({ success: true, message: "Security audit logs retrieved", data: logs });
@@ -402,6 +424,8 @@ export async function getSecurityAuditLogs(req, res) {
   return res.json({ success: true, message: "Security audit logs retrieved", data: logs });
 }
 
+const ALLOWED_ACTIVITY_ACTIONS = new Set(["VIEW_SECTION", "NAVIGATION", "ADMIN_ACTION"]);
+
 export async function recordAdminActivity(req, res) {
   try {
     const { section, path, action = "VIEW_SECTION", details = {} } = req.body || {};
@@ -410,16 +434,21 @@ export async function recordAdminActivity(req, res) {
     }
     const safeSection = String(section || path).slice(0, 80);
     const safePath = String(path || "").slice(0, 160);
+    const normalizedAction = String(action || "VIEW_SECTION").toUpperCase().slice(0, 40);
+    const safeAction = ALLOWED_ACTIVITY_ACTIONS.has(normalizedAction) ? normalizedAction : "VIEW_SECTION";
+    const safeDetails = details && typeof details === "object" && !Array.isArray(details)
+      ? Object.fromEntries(Object.entries(details).slice(0, 10).map(([k, v]) => [String(k).slice(0, 40), String(v).slice(0, 200)]))
+      : {};
     await writeSecurityAudit({
       req,
       user: req.userDocument || req.user,
-      action: String(action).toUpperCase(),
+      action: safeAction,
       entity: "AdminNavigation",
       entityId: safePath,
       details: {
         section: safeSection,
         path: safePath,
-        ...details
+        ...safeDetails
       }
     });
     return res.status(200).json({ success: true, message: "Activity logged." });

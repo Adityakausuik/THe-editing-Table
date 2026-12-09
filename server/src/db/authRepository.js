@@ -460,8 +460,14 @@ export async function listPostgresSecurityAuditLogs({ userId, search = "", role 
     const parameter = `$${values.push(`%${escaped}%`)}`;
     filters.push(`("user_email" ILIKE ${parameter} ESCAPE E'\\\\' OR "action" ILIKE ${parameter} ESCAPE E'\\\\' OR "entity" ILIKE ${parameter} ESCAPE E'\\\\')`);
   }
-  if (from) filters.push(`"created_at" >= $${values.push(new Date(from))}`);
-  if (to) filters.push(`"created_at" <= $${values.push(new Date(`${to}T23:59:59.999Z`))}`);
+  if (from) {
+    const parsedFrom = new Date(from);
+    if (!Number.isNaN(parsedFrom.getTime())) filters.push(`"created_at" >= $${values.push(parsedFrom)}`);
+  }
+  if (to) {
+    const parsedTo = new Date(`${to}T23:59:59.999Z`);
+    if (!Number.isNaN(parsedTo.getTime())) filters.push(`"created_at" <= $${values.push(parsedTo)}`);
+  }
   if (securityEntitiesOnly) filters.push('"entity" = ANY(ARRAY[\'Security\', \'Session\', \'TrustedDevice\', \'User\']::text[])');
   const query = await getPostgresPool().query(
     `SELECT * FROM "auditlogs"${filters.length ? ` WHERE ${filters.join(" AND ")}` : ""} ORDER BY "created_at" DESC LIMIT ${userId === undefined ? 500 : 20}`,

@@ -1,10 +1,10 @@
-/* global confirm, console */
 import { Plus, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api.js";
 
 export default function UsersCMS() {
   const [users, setUsers] = useState([]);
+  const [error, setError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -14,11 +14,12 @@ export default function UsersCMS() {
   });
 
   const fetchUsers = () => {
+    setError("");
     apiFetch("/api/v1/cms/users")
       .then((data) => {
         if (data.success) setUsers(data.data || []);
       })
-      .catch(() => {});
+      .catch((err) => setError(err.message || "Failed to load users."));
   };
 
   useEffect(() => {
@@ -27,31 +28,39 @@ export default function UsersCMS() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
     try {
       await apiFetch("/api/v1/cms/users", {
         method: "POST",
         body: JSON.stringify(formData)
       });
+      setFormData({ name: "", email: "", password: "", role: "admin" });
       fetchUsers();
       setIsModalOpen(false);
     } catch (err) {
-      console.error(err);
+      setError(err.message || "Failed to create user.");
     }
   };
 
   const handleDelete = async (id) => {
-    if (confirm("Delete this admin account?")) {
+    if (window.confirm("Delete this admin account?")) {
+      setError("");
       try {
         await apiFetch(`/api/v1/cms/users/${id}`, { method: "DELETE" });
         fetchUsers();
       } catch (err) {
-        console.error(err);
+        setError(err.message || "Failed to delete user.");
       }
     }
   };
 
   return (
     <div className="space-y-6">
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-sage-border pb-4">
         <div>
           <span className="text-xs font-semibold uppercase tracking-widest text-site">Access Control</span>

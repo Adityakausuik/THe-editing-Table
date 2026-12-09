@@ -1,3 +1,4 @@
+/* global MutationObserver */
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 
@@ -112,12 +113,29 @@ export default function GlobalBackground() {
       }
     );
 
-    const sections = document.querySelectorAll("section[data-theme]");
-    sections.forEach((section) => observer.observe(section));
+    const observedSections = new Set();
+    const syncObservedSections = () => {
+      document.querySelectorAll("section[data-theme]").forEach((section) => {
+        if (!observedSections.has(section)) {
+          observedSections.add(section);
+          observer.observe(section);
+        }
+      });
+    };
+
+    syncObservedSections();
     updateActiveTheme();
+
+    const mutationObserver = new MutationObserver(() => {
+      syncObservedSections();
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(updateActiveTheme);
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
 
     return () => {
       cancelAnimationFrame(rafRef.current);
+      mutationObserver.disconnect();
       observer.disconnect();
       gsap.killTweensOf([root, document.body]);
     };

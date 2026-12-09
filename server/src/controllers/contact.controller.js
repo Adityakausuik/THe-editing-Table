@@ -1,6 +1,5 @@
 import { isValidId } from "../utils/ids.js";
 import { env } from "../config/env.js";
-import { isPostgresSelected } from "../config/databaseMode.js";
 import {
   createPostgresCmsRecord,
   getPostgresCmsRecord,
@@ -186,19 +185,35 @@ async function deleteContactRecord(Model, id) {
 }
 
 async function reorderContactRecords(Model, items) {
-  const validItems = items.filter((item) => isValidId(item.id));
+  const normalized = items.map((item, idx) => ({
+    id: item?.id || item?._id,
+    order: Number(item?.order ?? idx + 1)
+  }));
+  if (normalized.some((item) => !isValidId(item.id) || !Number.isFinite(item.order))) {
+    const err = new Error("One or more record IDs or order values are invalid.");
+    err.status = 400;
+    throw err;
+  }
   if (usesPostgres()) {
-    const reordered = validItems.length
-      ? await reorderPostgresCmsRecords(Model, "order", validItems.map(({ id, order }) => ({ id: String(id), order: Number(order) })))
+    const reordered = normalized.length
+      ? await reorderPostgresCmsRecords(Model, "order", normalized.map(({ id, order }) => ({ id: String(id), order })))
       : [];
     if (!reordered) return null;
     return listContactRecords(Model, { deletedAt: null });
   }
-  const operations = validItems.map((item) => ({
+  const operations = normalized.map((item) => ({
     updateOne: { filter: { _id: item.id }, update: { $set: { order: Number(item.order) } } }
   }));
   if (operations.length) await Model.bulkWrite(operations);
   return listContactRecords(Model, { deletedAt: null });
+}
+
+function pickAllowed(body, allowedFields) {
+  const out = {};
+  for (const field of allowedFields) {
+    if (body?.[field] !== undefined) out[field] = body[field];
+  }
+  return out;
 }
 
 async function clearPrimaryContactEmails(exceptId = null) {
@@ -369,7 +384,11 @@ export async function getAdminSettings(req, res, next) {
 export async function updateAdminSettings(req, res, next) {
   try {
     if (!await requireContactStore(res)) return;
-    const payload = { ...req.body };
+    const payload = pickAllowed(req.body, [
+      "heroTitle", "heroSubtitle", "responsePromise", "supportNote",
+      "mapEmbedUrl", "mapTitle", "whatsappNumber", "whatsappMessage",
+      "showPhones", "showEmails", "showOffices", "showWorkingHours", "showMap"
+    ]);
     payload.updatedBy = req.user?.id;
 
     if (usesPostgres()) {
@@ -412,7 +431,7 @@ export async function getAdminPhones(req, res, next) {
 export async function createAdminPhone(req, res, next) {
   try {
     if (!await requireContactStore(res)) return;
-    const payload = { ...req.body };
+    const payload = pickAllowed(req.body, ["label", "phone", "note", "status", "primary", "order"]);
     if (!payload.phone) {
       return res.status(400).json({ success: false, message: "Phone number is required", data: null });
     }
@@ -440,7 +459,10 @@ export async function updateAdminPhone(req, res, next) {
       return res.status(400).json({ success: false, message: "Invalid ObjectId", data: null });
     }
 
-    const phone = await updateContactRecord(ContactPhone, id, { ...req.body, updatedBy: req.user?.id });
+    const phone = await updateContactRecord(ContactPhone, id, {
+      ...pickAllowed(req.body, ["label", "phone", "note", "status", "primary", "order"]),
+      updatedBy: req.user?.id
+    });
     if (!phone) return res.status(404).json({ success: false, message: "Phone number not found", data: null });
 
     return res.status(200).json({ success: true, message: "Phone number updated successfully", data: phone });
@@ -496,7 +518,7 @@ export async function getAdminEmails(req, res, next) {
 export async function createAdminEmail(req, res, next) {
   try {
     if (!await requireContactStore(res)) return;
-    const payload = { ...req.body };
+    const payload = pickAllowed(req.body, ["label", "email", "purpose", "status", "primary", "order"]);
     if (!payload.email) {
       return res.status(400).json({ success: false, message: "Email address is required", data: null });
     }
@@ -526,12 +548,15 @@ export async function updateAdminEmail(req, res, next) {
       return res.status(400).json({ success: false, message: "Invalid ObjectId", data: null });
     }
 
+    const email = await updateContactRecord(ContactEmail, id, {
+      ...pickAllowed(req.body, ["label", "email", "purpose", "status", "primary", "order"]),
+      updatedBy: req.user?.id
+    });
+    if (!email) return res.status(404).json({ success: false, message: "Email address not found", data: null });
+
     if (req.body.primary) {
       await clearPrimaryContactEmails(id);
     }
-
-    const email = await updateContactRecord(ContactEmail, id, { ...req.body, updatedBy: req.user?.id });
-    if (!email) return res.status(404).json({ success: false, message: "Email address not found", data: null });
 
     return res.status(200).json({ success: true, message: "Email address updated successfully", data: email });
   } catch (err) {
@@ -585,7 +610,7 @@ export async function getAdminOffices(req, res, next) {
 export async function createAdminOffice(req, res, next) {
   try {
     if (!await requireContactStore(res)) return;
-    const payload = { ...req.body };
+    const payload = pickAllowed(req.body, ["name", "addressLine1", "addressLine2", "city", "state", "country", "postalCode", "mapLink", "status", "order"]);
     const existing = usesPostgres() ? await listContactRecords(ContactOffice, { deletedAt: null }) : null;
     const count = existing ? existing.length : await ContactOffice.countDocuments({ deletedAt: null });
     payload.order = payload.order ?? count + 1;
@@ -607,7 +632,10 @@ export async function updateAdminOffice(req, res, next) {
       return res.status(400).json({ success: false, message: "Invalid ObjectId", data: null });
     }
 
-    const office = await updateContactRecord(ContactOffice, id, { ...req.body, updatedBy: req.user?.id });
+    const office = await updateContactRecord(ContactOffice, id, {
+      ...pickAllowed(req.body, ["name", "addressLine1", "addressLine2", "city", "state", "country", "postalCode", "mapLink", "status", "order"]),
+      updatedBy: req.user?.id
+    });
     if (!office) return res.status(404).json({ success: false, message: "Office location not found", data: null });
 
     return res.status(200).json({ success: true, message: "Office location updated successfully", data: office });
@@ -662,7 +690,7 @@ export async function getAdminWorkingHours(req, res, next) {
 export async function createAdminWorkingHours(req, res, next) {
   try {
     if (!await requireContactStore(res)) return;
-    const payload = { ...req.body };
+    const payload = pickAllowed(req.body, ["dayLabel", "timeRange", "timezone", "note", "status", "order"]);
     const existing = usesPostgres() ? await listContactRecords(WorkingHours, { deletedAt: null }) : null;
     const count = existing ? existing.length : await WorkingHours.countDocuments({ deletedAt: null });
     payload.order = payload.order ?? count + 1;
@@ -684,7 +712,10 @@ export async function updateAdminWorkingHours(req, res, next) {
       return res.status(400).json({ success: false, message: "Invalid ObjectId", data: null });
     }
 
-    const hours = await updateContactRecord(WorkingHours, id, { ...req.body, updatedBy: req.user?.id });
+    const hours = await updateContactRecord(WorkingHours, id, {
+      ...pickAllowed(req.body, ["dayLabel", "timeRange", "timezone", "note", "status", "order"]),
+      updatedBy: req.user?.id
+    });
     if (!hours) return res.status(404).json({ success: false, message: "Working hours not found", data: null });
 
     return res.status(200).json({ success: true, message: "Working hours updated successfully", data: hours });

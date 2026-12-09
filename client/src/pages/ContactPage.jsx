@@ -2,7 +2,7 @@ import { CheckCircle2, AlertCircle, Loader2, Send, Mail, Phone, MapPin, Instagra
 import { useState } from "react";
 import Container, { SECTION_PAD_CLASS } from "../components/ui/Container.jsx";
 import SectionHeading from "../components/ui/SectionHeading.jsx";
-import { apiFetch } from "../lib/api.js";
+import { apiFetch, isPlaceholderPhone } from "../lib/api.js";
 import { useCmsCollection } from "../lib/useCmsCollection.js";
 import { useSiteSettings } from "../lib/useSiteSettings.js";
 
@@ -14,7 +14,7 @@ const DEFAULT_CONTACT = {
   sectionLabel: "Direct Contact",
   sectionTitle: "Reach Out to Us",
   email: "hello@theeditingtable.com",
-  phone: "+91 XXXXX XXXXX",
+  phone: "",
   locations: "Mohali, Punjab • Panchkula • Global Remote",
   faqTitle: "Frequently Asked Questions",
   faqs: [
@@ -103,12 +103,25 @@ export default function ContactPage() {
     if (!formData.description.trim() || formData.description.trim().length < 10) {
       errors.description = "Project description must be at least 10 characters.";
     }
+    const rawRef = formData.referenceUrl.trim();
+    if (rawRef) {
+      let parsedRef = null;
+      try {
+        parsedRef = new URL(rawRef);
+      } catch {
+        parsedRef = null;
+      }
+      if (!parsedRef || (parsedRef.protocol !== "http:" && parsedRef.protocol !== "https:")) {
+        errors.referenceUrl = "Reference URL must be a valid website URL (starting with http:// or https://).";
+      }
+    }
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (status === "loading") return;
     if (!validateForm()) return;
 
     setStatus("loading");
@@ -194,7 +207,7 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              {contact.phone && (
+              {contact.phone && !isPlaceholderPhone(contact.phone) && (
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sage-secondary border border-sage-border text-site">
                     <Phone className="h-4 w-4" />

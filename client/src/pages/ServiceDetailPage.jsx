@@ -12,10 +12,13 @@ export default function ServiceDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     async function loadService() {
       setLoading(true);
+      setService(null);
       try {
         const data = await apiFetch("/api/v1/cms/services");
+        if (!active) return;
         if (Array.isArray(data.data)) {
           const found = data.data.find(
             (s) => s.slug === slug || s._id === slug || String(s.id) === slug
@@ -25,12 +28,13 @@ export default function ServiceDetailPage() {
           }
         }
       } catch {
-        setService(null);
+        if (active) setService(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadService();
+    return () => { active = false; };
   }, [slug]);
 
   if (loading) {

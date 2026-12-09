@@ -169,9 +169,56 @@ export async function getPostgresAdminReviewStats() {
   };
 }
 
-export async function listPostgresAdminReviews() {
-  const result = await getPostgresPool().query(`SELECT ${adminColumns} FROM "reviews" ORDER BY "created_at" DESC`);
-  return result.rows.map(reviewFromRow);
+export async function listPostgresAdminReviews({ page = 1, limit = 15, status, rating, sort = "newest", search, featured } = {}) {
+  const pool = getPostgresPool();
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
+  const clauses = [];
+  const values = [];
+
+  if (status && status !== "all") {
+    values.push(String(status));
+    clauses.push(`"status" = $${values.length}`);
+  }
+  if (rating && Number.isFinite(Number(rating))) {
+    values.push(Number(rating));
+    clauses.push(`"rating" = $${values.length}`);
+  }
+  if (featured === true || featured === "true") {
+    clauses.push('"featured" = TRUE');
+  } else if (featured === false || featured === "false") {
+    clauses.push('"featured" = FALSE');
+  }
+  if (search) {
+    const escapedSearch = String(search).replace(/[\\%_]/g, "\\$&");
+    values.push(`%${escapedSearch}%`);
+    const parameter = `$${values.length}`;
+    clauses.push(
+      `("title" ILIKE ${parameter} ESCAPE E'\\\\' OR "message" ILIKE ${parameter} ESCAPE E'\\\\' OR "name" ILIKE ${parameter} ESCAPE E'\\\\' OR "email" ILIKE ${parameter} ESCAPE E'\\\\' OR "company" ILIKE ${parameter} ESCAPE E'\\\\')`
+    );
+  }
+
+  const whereSql = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+  const orderSql = sort === "oldest"
+    ? 'ORDER BY "created_at" ASC'
+    : sort === "highest"
+      ? 'ORDER BY "rating" DESC, "created_at" DESC'
+      : sort === "lowest"
+        ? 'ORDER BY "rating" ASC, "created_at" DESC'
+        : 'ORDER BY "created_at" DESC';
+
+  const [{ rows }, { rows: countRows }] = await Promise.all([
+    pool.query(
+      `SELECT ${adminColumns} FROM "reviews"${whereSql} ${orderSql} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, limitNum, (pageNum - 1) * limitNum]
+    ),
+    pool.query(`SELECT count(*)::int AS total FROM "reviews"${whereSql}`, values)
+  ]);
+
+  return {
+    reviews: rows.map(reviewFromRow),
+    total: Number(countRows[0]?.total || 0)
+  };
 }
 
 export async function getPostgresReviewById(id) {

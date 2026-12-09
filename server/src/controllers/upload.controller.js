@@ -9,7 +9,9 @@ import {
   savePostgresMediaUploadPart
 } from "../db/mediaUploadRepository.js";
 import { createPostgresMediaRecord, createPostgresMediaRecords } from "../db/mediaRepository.js";
-import { commitChunkedUploadToNeon, saveMediaBufferToNeon } from "../db/neonMediaStorage.js";
+import { commitChunkedUploadToNeon } from "../db/neonMediaStorage.js";
+
+const SAFE_UPLOAD_FOLDERS = ALLOWED_MODULE_FOLDERS.filter((item) => item !== "resumes");
 
 export async function uploadSingleMedia(req, res, next) {
   try {
@@ -17,13 +19,12 @@ export async function uploadSingleMedia(req, res, next) {
       return res.status(400).json({ success: false, message: "No file provided for upload.", data: null });
     }
 
-    const folder = req.body.folder || req.query.folder || "general";
+    const folder = String(req.body.folder || req.query.folder || "general").trim();
+    if (!SAFE_UPLOAD_FOLDERS.includes(folder)) {
+      return res.status(400).json({ success: false, message: "Invalid upload folder.", data: null });
+    }
 
-    const saved = await saveMediaBufferToNeon({
-      buffer: req.file.buffer,
-      originalName: req.file.originalname,
-      mimeType: req.file.mimetype,
-      folder,
+    const saved = await processAndSaveFile(req.file, folder, {
       uploadedBy: req.user?.id,
       altText: req.body.altText || req.file.originalname
     });
@@ -43,28 +44,37 @@ export async function uploadMultipleMedia(req, res, next) {
       return res.status(400).json({ success: false, message: "No files provided for upload.", data: null });
     }
 
-    const folder = req.body.folder || req.query.folder || "general";
+    const folder = String(req.body.folder || req.query.folder || "general").trim();
+    if (!SAFE_UPLOAD_FOLDERS.includes(folder)) {
+      return res.status(400).json({ success: false, message: "Invalid upload folder.", data: null });
+    }
     const savedResults = [];
 
     try {
       for (const file of req.files) {
-        const saved = await processAndSaveFile(file, folder);
+        const saved = await processAndSaveFile(file, folder, {
+          uploadedBy: req.user?.id,
+          altText: file.originalname
+        });
         savedResults.push({ saved, file });
       }
 
-      const payloads = savedResults.map(({ saved, file }) => ({
-        filename: saved.filename,
-        originalName: file.originalname,
-        mimeType: saved.mimeType,
-        size: saved.size,
-        url: saved.url,
-        path: saved.path,
-        category: folder,
-        altText: file.originalname,
-        uploadedBy: req.user?.id
-      }));
-      const mediaRecords = await createPostgresMediaRecords(Media, payloads);
-      savedResults.forEach(({ saved }, index) => Object.assign(saved, mediaRecords[index].toObject?.() || mediaRecords[index]));
+      const unrecorded = savedResults.filter(({ saved }) => !saved?._id);
+      if (unrecorded.length > 0) {
+        const payloads = unrecorded.map(({ saved, file }) => ({
+          filename: saved.filename,
+          originalName: file.originalname,
+          mimeType: saved.mimeType,
+          size: saved.size,
+          url: saved.url,
+          path: saved.path,
+          category: folder,
+          altText: file.originalname,
+          uploadedBy: req.user?.id
+        }));
+        const mediaRecords = await createPostgresMediaRecords(Media, payloads);
+        unrecorded.forEach(({ saved }, index) => Object.assign(saved, mediaRecords[index].toObject?.() || mediaRecords[index]));
+      }
     } catch (error) {
       savedResults.forEach(({ saved }) => safeDeleteFile(saved.url, { allowPostgresBlobDeletion: true }));
       throw error;
@@ -83,13 +93,21 @@ export async function uploadMultipleMedia(req, res, next) {
 }
 
 export async function uploadPublicReviewImage(req, res, next) {
-  if (req.file && !req.file.mimetype.startsWith("image/")) {
-    return res.status(400).json({
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: "No image file provided.", data: null });
+  }
+  if (req.file.size > 10 * 1024 * 1024) {
+    return res.status(413).json({ success: false, message: "Review attachment exceeds 10MB limit.", data: null });
+  }
+  const normalizedMime = normalizeMimeType(req.file.mimetype, req.file.originalname);
+  if (!normalizedMime.startsWith("image/")) {
+    return res.status(415).json({
       success: false,
-      message: "Review attachments must be images.",
+      message: "Review attachments must be valid images (JPG, PNG, WEBP, or GIF).",
       data: null
     });
   }
+  req.file.mimetype = normalizedMime;
   req.body.folder = "reviews";
   return uploadSingleMedia(req, res, next);
 }
@@ -97,8 +115,8 @@ export async function uploadPublicReviewImage(req, res, next) {
 export async function beginChunkedUpload(req, res) {
   try {
     const { size, mimeType: validatedMime } = validateUploadMetadata(req.body || {});
-    const folder = req.body.folder || "general";
-    if (!ALLOWED_MODULE_FOLDERS.includes(folder)) {
+    const folder = String(req.body.folder || "general").trim();
+    if (!SAFE_UPLOAD_FOLDERS.includes(folder)) {
       return res.status(400).json({ success: false, message: "Invalid upload folder.", data: null });
     }
     const uploadId = randomUUID().replace(/-/g, "");
@@ -139,8 +157,9 @@ export async function finishChunkedUpload(req, res, next) {
   }
   try {
     const { mimeType, originalName, size, folder = "general" } = req.body || {};
+    const cleanFolder = String(folder).trim();
     const validation = validateUploadMetadata({ mimeType, size, originalName });
-    if (!ALLOWED_MODULE_FOLDERS.includes(folder)) {
+    if (!SAFE_UPLOAD_FOLDERS.includes(cleanFolder)) {
       return res.status(400).json({ success: false, message: "Invalid upload folder.", data: null });
     }
 
@@ -149,7 +168,7 @@ export async function finishChunkedUpload(req, res, next) {
     const saved = await commitChunkedUploadToNeon({
       uploadId,
       userId: req.user?.id,
-      folder,
+      folder: cleanFolder,
       originalName: safeOriginalName,
       mimeType: validation.mimeType,
       size: validation.size,
@@ -159,7 +178,7 @@ export async function finishChunkedUpload(req, res, next) {
     console.info(`[upload] Stored ${validation.isVideo ? "video" : "image"} in Neon PostgreSQL`, {
       id: saved._id,
       size: validation.size,
-      folder
+      folder: cleanFolder
     });
     return res.status(201).json({
       success: true,
@@ -211,19 +230,28 @@ export async function generateBlobClientToken(req, res) {
 export async function recordUploadedMedia(req, res, next) {
   try {
     const { url, filename, originalName, mimeType, size, folder = "general" } = req.body || {};
-    if (!url || !filename) {
-      return res.status(400).json({ success: false, message: "Missing required media details." });
+    const cleanFolder = String(folder).trim();
+    const cleanUrl = String(url || "").trim();
+    const cleanFilename = String(filename || "").trim();
+    if (!cleanUrl || !cleanFilename || cleanFilename.includes("..") || cleanFilename.includes("/") || cleanFilename.includes("\\")) {
+      return res.status(400).json({ success: false, message: "Missing or invalid media details." });
     }
-    const safeOriginalName = String(originalName || filename).slice(0, 240);
+    if (!SAFE_UPLOAD_FOLDERS.includes(cleanFolder)) {
+      return res.status(400).json({ success: false, message: "Invalid media folder." });
+    }
+    if (!cleanUrl.startsWith("/uploads/") && !cleanUrl.startsWith("https://")) {
+      return res.status(400).json({ success: false, message: "Invalid media URL." });
+    }
+    const safeOriginalName = String(originalName || cleanFilename).slice(0, 240);
     const normalizedMime = normalizeMimeType(mimeType, safeOriginalName);
     const payload = {
-      filename,
+      filename: cleanFilename,
       originalName: safeOriginalName,
       mimeType: normalizedMime,
-      size: Number(size) || 0,
-      url,
-      path: `${folder}/${filename}`,
-      category: folder,
+      size: Math.max(0, Number(size) || 0),
+      url: cleanUrl,
+      path: `${cleanFolder}/${cleanFilename}`,
+      category: cleanFolder,
       altText: safeOriginalName,
       checksum: req.body?.checksum || "",
       width: req.body?.width || null,

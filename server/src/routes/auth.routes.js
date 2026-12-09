@@ -15,7 +15,7 @@ import {
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
-const authLimiter = rateLimit({
+export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
   standardHeaders: true,
@@ -23,7 +23,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many authentication attempts. Please try again later.", data: null }
 });
 
-const resetLimiter = rateLimit({
+export const resetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
   standardHeaders: true,
@@ -31,7 +31,7 @@ const resetLimiter = rateLimit({
   message: { success: false, message: "Too many reset attempts. Please try again later.", data: null }
 });
 
-const verificationLimiter = rateLimit({
+export const verificationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 50,
   standardHeaders: true,
