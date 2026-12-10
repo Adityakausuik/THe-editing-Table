@@ -163,18 +163,53 @@ const ORBIT_END = 0.85;
 const ORBIT_SPAN = ORBIT_END - ORBIT_START;
 
 /**
- * Computes one unified proportional horizontal row across desktop, tablet, and mobile
- * so all 10 cards render in the exact same single-row composition without stacking.
+ * Computes gap-aware horizontal showcase strip coordinates across viewports:
+ * desktop keeps the signature 10-card single row, while tablet & mobile arrange
+ * two balanced 5-card horizontal rows so portraits use the full screen width legibly.
  */
 function buildSingleRowPositions(sizes, viewportWidth) {
   const usableW =
     viewportWidth < 640
-      ? Math.max(288, viewportWidth - 32)
+      ? Math.max(296, viewportWidth - 32)
       : viewportWidth < 1024
         ? viewportWidth - 48
         : Math.min(viewportWidth, 1280) - 80;
 
-  const gap = viewportWidth < 640 ? 4 : viewportWidth < 1024 ? 8 : 13;
+  if (viewportWidth < 1024 && sizes.length > 5) {
+    const isPhone = viewportWidth < 640;
+    const gap = isPhone ? 8 : 14;
+    const splitIdx = Math.ceil(sizes.length / 2);
+    const rows = [sizes.slice(0, splitIdx), sizes.slice(splitIdx)];
+    const rowScale = rows.reduce((minScale, rowSizes) => {
+      const sumRawW = rowSizes.reduce((acc, s) => acc + s.width, 0);
+      const avail = Math.max(220, usableW - gap * Math.max(0, rowSizes.length - 1));
+      return Math.min(minScale, avail / Math.max(1, sumRawW));
+    }, 1);
+
+    const rowYs = isPhone ? [-66, 66] : [-92, 92];
+    const positions = [];
+
+    rows.forEach((rowSizes, rIdx) => {
+      const totalW =
+        rowSizes.reduce((acc, s) => acc + s.width * rowScale, 0) +
+        gap * Math.max(0, rowSizes.length - 1);
+      let cursorX = -totalW / 2;
+      rowSizes.forEach((s) => {
+        const renderedW = s.width * rowScale;
+        const centerX = cursorX + renderedW / 2;
+        cursorX += renderedW + gap;
+        positions.push({
+          x: centerX,
+          y: rowYs[rIdx],
+          scale: rowScale
+        });
+      });
+    });
+
+    return positions;
+  }
+
+  const gap = 13;
   const sumRawW = sizes.reduce((acc, s) => acc + s.width, 0);
   const availableForCards = Math.max(200, usableW - gap * Math.max(0, sizes.length - 1));
   const rowScale = availableForCards / Math.max(1, sumRawW);
@@ -429,11 +464,11 @@ export default function EditorialShowcase3DSection() {
             style={{ opacity: headerOpacity }}
             className="relative z-10 max-w-[760px] mx-auto text-center"
           >
-            <div className="flex justify-center mb-1.5 sm:mb-2">
+            <div className="flex justify-center mb-2">
               <Clapperboard
                 style={{
-                  width: viewportWidth < 640 ? "15px" : "24px",
-                  height: viewportWidth < 640 ? "15px" : "24px",
+                  width: viewportWidth < 640 ? "20px" : "24px",
+                  height: viewportWidth < 640 ? "20px" : "24px",
                   flexShrink: 0
                 }}
                 className="text-[#152417]"
@@ -442,15 +477,15 @@ export default function EditorialShowcase3DSection() {
               />
             </div>
 
-            <div className="inline-flex items-center justify-center gap-2 sm:gap-4 mb-1 sm:mb-2">
-              <span aria-hidden="true" className="h-[1px] w-7 sm:w-16 bg-[#263D2D]/25" />
-              <span className="font-sans text-[7.5px] sm:text-[11px] lg:text-[12px] font-semibold uppercase tracking-[0.26em] text-[#1D2B1F]">
+            <div className="inline-flex items-center justify-center gap-3 sm:gap-4 mb-1.5 sm:mb-2">
+              <span aria-hidden="true" className="h-[1px] w-9 sm:w-16 bg-[#263D2D]/25" />
+              <span className="font-sans text-[11px] sm:text-[11.5px] lg:text-[12px] font-semibold uppercase tracking-[0.26em] text-[#1D2B1F]">
                 THE CREATORS
               </span>
-              <span aria-hidden="true" className="h-[1px] w-7 sm:w-16 bg-[#263D2D]/25" />
+              <span aria-hidden="true" className="h-[1px] w-9 sm:w-16 bg-[#263D2D]/25" />
             </div>
 
-            <h2 className="font-heading text-[1.4rem] sm:text-[2.55rem] lg:text-[3.35rem] font-normal tracking-[-0.02em] leading-[1.06] text-[#131915]">
+            <h2 className="font-heading text-[2rem] sm:text-[2.65rem] lg:text-[3.35rem] font-normal tracking-[-0.02em] leading-[1.06] text-[#131915]">
               <span className="block">The People Behind</span>
               <span className="block">
                 Our <span className="italic text-[#1D5E32]">Creative Edge</span>
@@ -458,33 +493,33 @@ export default function EditorialShowcase3DSection() {
             </h2>
 
             {/* Delicate Forest-Green Horizontal Accent Swash */}
-            <div className="mt-1 sm:mt-2 flex justify-center">
+            <div className="mt-1.5 sm:mt-2 flex justify-center">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 320 12"
                 fill="none"
                 preserveAspectRatio="none"
-                className="w-[140px] sm:w-[290px] lg:w-[370px] h-[5px] sm:h-[9px]"
+                className="w-[190px] sm:w-[290px] lg:w-[370px] h-[7px] sm:h-[9px]"
               >
                 <path d="M4 9C96 2 224 2 316 9" stroke="#1D5E32" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
             </div>
 
-            <div className="mt-1.5 sm:mt-3 inline-flex items-center justify-center gap-2 sm:gap-4">
-              <span aria-hidden="true" className="h-[1px] w-6 sm:w-12 bg-[#1D5E32]/40" />
-              <p className="font-sans text-[7.5px] sm:text-[13px] lg:text-[14.5px] text-[#283329] leading-snug">
+            <div className="mt-2 sm:mt-3 inline-flex items-center justify-center gap-2.5 sm:gap-4">
+              <span aria-hidden="true" className="h-[1px] w-7 sm:w-12 bg-[#1D5E32]/40" />
+              <p className="font-sans text-[11.5px] sm:text-[13px] lg:text-[14.5px] text-[#283329] leading-snug">
                 A team of creators, planners and problem-solvers
                 <br />
                 bringing ideas to life.
               </p>
-              <span aria-hidden="true" className="h-[1px] w-6 sm:w-12 bg-[#1D5E32]/40" />
+              <span aria-hidden="true" className="h-[1px] w-7 sm:w-12 bg-[#1D5E32]/40" />
             </div>
           </m.header>
 
-          {/* True CSS 3D Perspective Stage Keeping All 10 Cards in One Unified Horizontal Row */}
+          {/* True CSS 3D Perspective Stage */}
           <div
             data-testid="creators-card-stage"
-            className="relative z-20 mt-7 sm:mt-10 lg:mt-14 w-full h-[168px] sm:h-[220px] lg:h-[260px] flex items-center justify-center overflow-visible"
+            className="relative z-20 mt-6 sm:mt-8 lg:mt-14 w-full h-[272px] sm:h-[360px] lg:h-[260px] flex items-center justify-center overflow-visible"
             style={{ perspective: EDITORIAL_PERSPECTIVE, transformStyle: "preserve-3d" }}
           >
             {EDITORIAL_FRAMES.map((photo, idx) => (

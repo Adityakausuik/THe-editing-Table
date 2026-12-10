@@ -47,7 +47,7 @@ function ClientAvatar({ photo, name, company }) {
 
   if (photo && !failed) {
     return (
-      <div className="h-6 w-6 sm:h-11 sm:w-11 shrink-0 overflow-hidden rounded-full ring-1 sm:ring-2 ring-[#9F7D43]/40 bg-[#9F7D43] shadow-[0_4px_12px_rgba(125,94,45,0.22)]">
+      <div className="h-9 w-9 md:h-10 md:w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-[#9F7D43]/40 bg-[#9F7D43] shadow-[0_4px_12px_rgba(125,94,45,0.22)]">
         <img
           src={mediaUrl(photo)}
           alt={name ? `${name} portrait` : "Client portrait"}
@@ -64,7 +64,7 @@ function ClientAvatar({ photo, name, company }) {
     <div
       data-avatar-placeholder="true"
       aria-label={`${name || company || "Partner"} placeholder avatar`}
-      className="flex h-6 w-6 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#9F7D43] text-[#FAF7EE] ring-1 sm:ring-2 ring-[#D5B57A]/45 shadow-[0_4px_12px_rgba(125,94,45,0.22)] font-heading text-[8.5px] sm:text-sm font-semibold tracking-wider"
+      className="flex h-9 w-9 md:h-10 md:w-10 lg:h-11 lg:w-11 shrink-0 items-center justify-center rounded-full bg-[#9F7D43] text-[#FAF7EE] ring-2 ring-[#D5B57A]/45 shadow-[0_4px_12px_rgba(125,94,45,0.22)] font-heading text-xs lg:text-sm font-semibold tracking-wider"
     >
       {initials}
     </div>
@@ -81,7 +81,7 @@ function PortfolioThumb({ src, alt, hasVideo }) {
   return (
     <div
       data-portfolio-thumb="true"
-      className="relative h-6 w-9 sm:h-10 sm:w-16 shrink-0 overflow-hidden rounded-[6px] sm:rounded-lg ring-1 ring-[#1D2B1F]/12 shadow-xs"
+      className="relative h-8 w-12 sm:h-10 sm:w-16 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#1D2B1F]/12 shadow-xs"
     >
       <img
         src={mediaUrl(src)}
@@ -92,7 +92,7 @@ function PortfolioThumb({ src, alt, hasVideo }) {
         className="h-full w-full object-cover"
       />
       {hasVideo && (
-        <span className="absolute bottom-0.5 right-0.5 flex h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 items-center justify-center rounded-full bg-[#152417]/80 text-[#FBF9F4]">
+        <span className="absolute bottom-0.5 right-0.5 flex h-3 w-3 sm:h-3.5 sm:w-3.5 items-center justify-center rounded-full bg-[#152417]/80 text-[#FBF9F4]">
           <Play className="h-1.5 w-1.5 sm:h-2 sm:w-2 fill-current" />
         </span>
       )}
@@ -110,13 +110,13 @@ function RatingStars({ rating }) {
       className="inline-flex items-center gap-0.5 sm:gap-1.5 shrink-0"
       aria-label={`Rated ${clamped.toFixed(1)} out of 5`}
     >
-      <div className="flex items-center gap-[1px] sm:gap-0.5">
+      <div className="flex items-center gap-0.5">
         {Array.from({ length: 5 }).map((_, i) => {
           const fillRatio = Math.max(0, Math.min(1, clamped - i));
           return (
             <span
               key={i}
-              className="relative inline-flex h-[7px] w-[7px] sm:h-3 sm:w-3 shrink-0"
+              className="relative inline-flex h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0"
             >
               <Star className="h-full w-full text-[#C9C2B2]" />
               {fillRatio > 0 && (
@@ -131,7 +131,7 @@ function RatingStars({ rating }) {
           );
         })}
       </div>
-      <span className="text-[7px] sm:text-[11px] font-bold text-[#141E15] tabular-nums">
+      <span className="text-[10.5px] sm:text-[11px] font-bold text-[#141E15] tabular-nums">
         {formatRating(clamped)}
       </span>
     </div>
@@ -169,7 +169,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
     >
       {/* Active Partner Editorial Header & Details */}
       <article data-client-item="true" className="w-full min-w-0">
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <ClientAvatar
             photo={activeClient.photo}
             name={activeClient.name}
@@ -180,12 +180,12 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
             {/* Client Name + Studio/Company Split */}
             <div className="min-w-0">
               {activeClient.name && (
-                <h5 className="font-heading text-[8.5px] sm:text-[15.5px] font-semibold text-[#121713] leading-tight truncate">
+                <h5 className="font-heading text-[13px] md:text-[14px] lg:text-[15.5px] font-semibold text-[#121713] leading-tight truncate">
                   {activeClient.name}
                 </h5>
               )}
               {activeClient.company && (
-                <p className="text-[6.8px] sm:text-[12px] font-medium text-[#4F5D50] leading-tight truncate">
+                <p className="text-[11px] md:text-[11.5px] lg:text-[12px] font-medium text-[#4F5D50] leading-tight truncate">
                   {activeClient.company}
                 </p>
               )}
@@ -198,9 +198,9 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                 {formattedDate && (
                   <span
                     data-collab-date="true"
-                    className="inline-flex items-center gap-0.5 sm:gap-1 text-[6.5px] sm:text-[11px] font-medium text-[#4E5C50] tabular-nums mt-[1px] sm:mt-0.5"
+                    className="inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-medium text-[#4E5C50] tabular-nums mt-0.5"
                   >
-                    <Calendar className="h-2 w-2 sm:h-3 sm:w-3 shrink-0 text-[#225C35]" />
+                    <Calendar className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 text-[#225C35]" />
                     {formattedDate}
                   </span>
                 )}
@@ -219,16 +219,16 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
 
         {/* Editorial Quoted Feedback with Vertical Accent Hairline */}
         {activeClient.testimonial && (
-          <blockquote className="mt-1.5 sm:mt-2.5 border-l-[1.5px] sm:border-l-2 border-[#263D2D]/30 pl-1.5 sm:pl-3 text-[7px] sm:text-[13px] italic text-[#364438] leading-snug sm:leading-relaxed line-clamp-3">
-            <span className="not-italic font-heading text-[#225C35] mr-0.5 sm:mr-1">&ldquo;</span>
+          <blockquote className="mt-2 sm:mt-2.5 border-l-2 border-[#263D2D]/30 pl-2.5 sm:pl-3 text-[11px] sm:text-[12.5px] lg:text-[13px] italic text-[#364438] leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-3">
+            <span className="not-italic font-heading text-[#225C35] mr-1">&ldquo;</span>
             {activeClient.testimonial}
           </blockquote>
         )}
       </article>
 
       {/* Subtle Partner Logos / Badges Bar & Flag Indicator when Multiple Partners Exist */}
-      <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-1 sm:gap-1.5">
+      <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           {flagElement}
           {clients.length > 1 && (
             <div className="flex items-center -space-x-1 sm:-space-x-1.5 pl-0.5 sm:pl-1" role="tablist" aria-label="Switch partner">
@@ -244,7 +244,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                     aria-selected={active}
                     aria-label={partner.company || partner.name || `Partner ${idx + 1}`}
                     onClick={() => setSelectedIdx(idx)}
-                    className={`relative flex h-4 w-4 sm:h-7 sm:w-7 items-center justify-center rounded-full overflow-hidden border transition-transform duration-200 cursor-pointer ${
+                    className={`relative flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full overflow-hidden border transition-transform duration-200 cursor-pointer ${
                       active
                         ? "border-[#16512B] bg-[#16512B] text-white scale-105 z-10 shadow-xs"
                         : "border-white bg-[#EAE6DC] text-[#263D2D] hover:scale-105"
@@ -260,7 +260,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                         }}
                       />
                     ) : (
-                      <span className="font-heading text-[6px] sm:text-[9px] font-semibold leading-none">
+                      <span className="font-heading text-[10px] font-semibold leading-none">
                         {badgeText}
                       </span>
                     )}
@@ -271,7 +271,7 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
           )}
         </div>
 
-        <span className="text-[6.5px] sm:text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#526B55]">
+        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#526B55]">
           {clients.length} {clients.length === 1 ? "Partner" : "Partners"}
         </span>
       </div>

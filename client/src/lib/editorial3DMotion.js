@@ -36,13 +36,13 @@ export function lerp(a, b, t) {
  */
 export function getResponsiveCardSize(width, height, tier, overrides = {}) {
   const maxHByTier = {
-    mobile: overrides.mobileMaxH ?? 172,
-    tablet: overrides.tabletMaxH ?? 215,
+    mobile: overrides.mobileMaxH ?? 210,
+    tablet: overrides.tabletMaxH ?? 245,
     desktop: overrides.desktopMaxH ?? 262
   };
   const maxWByTier = {
-    mobile: overrides.mobileMaxW ?? 215,
-    tablet: overrides.tabletMaxW ?? 280,
+    mobile: overrides.mobileMaxW ?? 260,
+    tablet: overrides.tabletMaxW ?? 310,
     desktop: overrides.desktopMaxW ?? 350
   };
 
@@ -121,9 +121,9 @@ export function computeEditorialOrbitSamples({
   const orbitSpan = Math.max(0.01, orbitEnd - orbitStart);
   const defaultCfg =
     tier === "mobile"
-      ? { rx: 128, rz: 145, yWave: 32, maxYRot: 30, backScale: 0.40, frontScale: 1.04 }
+      ? { rx: 138, rz: 150, yWave: 34, maxYRot: 28, backScale: 0.42, frontScale: 1.08 }
       : tier === "tablet"
-      ? { rx: 255, rz: 165, yWave: 40, maxYRot: 36, backScale: 0.48, frontScale: 1.08 }
+      ? { rx: 265, rz: 170, yWave: 42, maxYRot: 36, backScale: 0.48, frontScale: 1.1 }
       : { rx: 410, rz: 215, yWave: 54, maxYRot: 42, backScale: 0.50, frontScale: 1.18 };
 
   const cfg = cfgOverrides ? { ...defaultCfg, ...cfgOverrides } : defaultCfg;

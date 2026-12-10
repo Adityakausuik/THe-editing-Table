@@ -302,6 +302,7 @@ export default function AboutPage() {
               }
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
                   setActiveZoomImage({
                     src: portraitUrl,
                     name: data.fullName,
@@ -330,7 +331,7 @@ export default function AboutPage() {
                   <span className="text-[10px] font-bold uppercase tracking-widest text-site">
                     {data.designation}
                   </span>
-                  <h3 className="font-heading text-xl font-normal">{data.fullName}</h3>
+                  <h3 className="font-heading text-xl font-normal text-white">{data.fullName}</h3>
                   <p className="text-xs text-white/80">{data.location}</p>
                 </div>
               </div>
@@ -647,6 +648,7 @@ export default function AboutPage() {
                     }
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
                         setActiveZoomImage({
                           src: memberPhoto,
                           name: memberName,

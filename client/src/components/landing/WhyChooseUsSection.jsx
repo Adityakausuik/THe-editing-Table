@@ -58,7 +58,7 @@ export const WHY_CHOOSE_US_CARDS = [
 ];
 
 function ServicePillIcon({ id, compact = false }) {
-  const dim = compact ? "10px" : "16px";
+  const dim = compact ? "13px" : "16px";
   const iconStyle = { width: dim, height: dim, flexShrink: 0 };
 
   if (id === "video-editing") {
@@ -223,20 +223,20 @@ function computeCarouselGeometry(viewportW, stageW = viewportW) {
     };
   }
 
-  // Proportional mobile scaling keeping all 4 tilted cards cleanly within page gutters
-  const avail = Math.max(272, stageW - 18);
-  const cardW = Math.round(avail * 0.28);
-  const cardH = Math.round(cardW * 1.66);
-  const offset = Math.round((avail - cardW) / 3);
+  // Prominent overlapping mobile tilted 4-card deck using full container width safely
+  const avail = Math.max(296, stageW - 8);
+  const cardW = Math.round(Math.min(238, avail * 0.62));
+  const cardH = Math.round(cardW * 1.24);
+  const offset = Math.round(Math.min(68, Math.max(46, (avail - cardW) * 0.40)));
   return {
     mode: "mobile",
     isCompact: true,
     cardW,
     cardH,
     offset,
-    trackShiftX: -Math.round(offset * 0.5),
-    tiltMap: { "-1": -3.6, "0": 0, "1": 2.4, "2": 4.8 },
-    stageH: cardH + 46
+    trackShiftX: -Math.round(offset * 0.45),
+    tiltMap: { "-1": -6.5, "0": 0, "1": 4.2, "2": 7.5 },
+    stageH: cardH + 54
   };
 }
 
@@ -391,8 +391,28 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
             const isFarBack = slot === 2;
             const rotate = geo.tiltMap[String(slot)] ?? 0;
             const x = geo.trackShiftX + slot * geo.offset;
-            const y = isCenter ? (geo.isCompact ? -8 : -9) : isFarBack ? (geo.isCompact ? 12 : 15) : (geo.isCompact ? 5 : 6);
-            const scale = isCenter ? 1.05 : isFarBack ? 0.9 : 0.96;
+            const y = isCenter
+              ? geo.isCompact
+                ? -10
+                : -9
+              : isFarBack
+                ? geo.isCompact
+                  ? 18
+                  : 15
+                : geo.isCompact
+                  ? 8
+                  : 6;
+            const scale = isCenter
+              ? geo.isCompact
+                ? 1.02
+                : 1.05
+              : isFarBack
+                ? geo.isCompact
+                  ? 0.78
+                  : 0.9
+                : geo.isCompact
+                  ? 0.86
+                  : 0.96;
             const opacity = isCenter ? 1 : isFarBack ? 0.94 : 0.98;
 
             // Layer depth so cards flow smoothly across the conveyor behind active prominence without flickering
@@ -437,16 +457,16 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
               >
                 {/* Floating White Service Pill Positioned Above Top Border */}
                 <div
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 inline-flex items-center rounded-full bg-white border border-[#E5E7E0] whitespace-nowrap ${
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 inline-flex items-center rounded-full bg-white border border-[#E5E7E0] whitespace-nowrap transition-opacity duration-300 ${
                     geo.isCompact
-                      ? "-top-[10px] gap-0.5 px-1.5 py-[2px] shadow-[0_4px_10px_rgba(17,24,18,0.12)]"
+                      ? "-top-[14px] gap-1 px-2.5 py-1 shadow-[0_6px_14px_rgba(17,24,18,0.14)]"
                       : "-top-[18px] gap-1.5 sm:gap-2 px-3.5 py-1.5 sm:px-4 sm:py-1.5 shadow-[0_8px_20px_rgba(17,24,18,0.12)]"
-                  }`}
+                  } ${geo.isCompact && !isCenter ? "opacity-90 scale-[0.88]" : "opacity-100"}`}
                 >
                   <ServicePillIcon id={card.id} compact={geo.isCompact} />
                   <span
                     className={`font-sans font-bold tracking-[-0.015em] text-[#141714] ${
-                      geo.isCompact ? "text-[6.8px]" : "text-[11.5px] sm:text-[13.5px]"
+                      geo.isCompact ? "text-[11px]" : "text-[11.5px] sm:text-[13.5px]"
                     }`}
                   >
                     {card.pillLabel}
@@ -457,7 +477,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                 <div
                   className={`relative h-full w-full overflow-hidden bg-[#D5D0C5] ring-1 ring-[#1D2B1F]/10 transition-shadow duration-300 ${
                     geo.isCompact
-                      ? "rounded-[13px] border-[2px] border-white/95"
+                      ? "rounded-[18px] border-[2.5px] border-white/95"
                       : "rounded-[22px] sm:rounded-[26px] border-[3px] border-white/95"
                   } ${
                     isCenter
@@ -489,14 +509,14 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                     style={{ backgroundColor: "rgba(20, 24, 21, 0.84)" }}
                     className={`absolute backdrop-blur-[10px] border border-white/15 text-center ${
                       geo.isCompact
-                        ? "inset-x-1 bottom-1 rounded-[8px] px-1.5 py-1.5"
+                        ? "inset-x-2 bottom-2 rounded-[12px] px-2.5 py-2"
                         : "inset-x-2.5 bottom-2.5 rounded-[14px] sm:rounded-[16px] px-3 py-2.5 sm:px-3.5 sm:py-3"
                     }`}
                   >
                     <h3
                       className={`font-sans font-semibold tracking-[-0.01em] text-white ${
                         geo.isCompact
-                          ? "text-[7.2px] leading-[1.12]"
+                          ? "text-[12.5px] leading-[1.18]"
                           : "text-[12.5px] sm:text-[13.5px] leading-[1.2]"
                       }`}
                     >
@@ -505,7 +525,7 @@ export default function WhyChooseUsSection({ cards = WHY_CHOOSE_US_CARDS }) {
                     <p
                       className={`font-sans font-normal text-white/90 ${
                         geo.isCompact
-                          ? "mt-0.5 text-[5.7px] leading-[1.2]"
+                          ? "mt-0.5 text-[10.5px] leading-[1.3]"
                           : "mt-1 text-[10.5px] sm:text-[11.5px] leading-[1.35]"
                       }`}
                     >

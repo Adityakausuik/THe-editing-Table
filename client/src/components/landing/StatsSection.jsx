@@ -245,7 +245,7 @@ export default function StatsSection() {
         className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">
-          <div className="grid grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-2.5 sm:gap-7 lg:gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 sm:gap-7 lg:gap-10">
             {/* LEFT SIDE: Fixed, Faded, Seamlessly Blended Direct Portrait (No Card / Border / Box) */}
             <div className="flex items-center justify-center">
               <img
@@ -263,12 +263,12 @@ export default function StatsSection() {
                   maskComposite: "intersect",
                   WebkitMaskComposite: "source-in"
                 }}
-                className="block w-full max-w-[168px] sm:max-w-[290px] lg:max-w-[355px] min-[1400px]:max-w-[390px] h-auto max-h-[62svh] sm:max-h-[70svh] object-contain opacity-[0.76] pointer-events-none select-none"
+                className="block w-full max-w-[205px] sm:max-w-[290px] lg:max-w-[355px] min-[1400px]:max-w-[390px] h-auto max-h-[34svh] sm:max-h-[70svh] object-contain opacity-[0.76] pointer-events-none select-none"
               />
             </div>
 
             {/* RIGHT SIDE: Fixed-Position Scroll-Driven Achievement Sequence (One at a Time) */}
-            <div className="relative min-h-[250px] sm:min-h-[275px] lg:min-h-[310px] flex items-center">
+            <div className="relative min-h-[255px] sm:min-h-[275px] lg:min-h-[310px] flex items-center">
               {ACHIEVEMENTS.map((item, idx) => (
                 <article
                   key={item.id}
@@ -285,9 +285,9 @@ export default function StatsSection() {
                   className="absolute inset-0 flex flex-col items-center justify-center text-center"
                 >
                   {/* Flanked Editorial Eyebrow Header */}
-                  <div className="w-full max-w-[540px] flex items-center justify-center gap-2 sm:gap-3.5">
+                  <div className="w-full max-w-[540px] flex items-center justify-center gap-3 sm:gap-3.5">
                     <span aria-hidden="true" className="h-px flex-1 bg-[#B6BBA9]/75" />
-                    <span className="font-sans text-[7.5px] sm:text-[10.5px] lg:text-[11px] font-semibold uppercase tracking-[0.13em] sm:tracking-[0.23em] text-[#2B3E2E] whitespace-nowrap">
+                    <span className="font-sans text-[10.5px] lg:text-[11px] font-semibold uppercase tracking-[0.18em] sm:tracking-[0.23em] text-[#2B3E2E] whitespace-nowrap">
                       {item.eyebrow}
                     </span>
                     <span aria-hidden="true" className="h-px flex-1 bg-[#B6BBA9]/75" />
@@ -298,13 +298,13 @@ export default function StatsSection() {
                     {/* Compact Emblem Above Numeral on Mobile */}
                     <div
                       aria-hidden="true"
-                      className="sm:hidden w-[72px] h-[54px] flex items-center justify-center shrink-0"
+                      className="sm:hidden w-[78px] h-[58px] flex items-center justify-center shrink-0"
                     >
                       <AchievementEmblem kind={item.emblem} />
                     </div>
 
                     <div className="flex flex-col items-center">
-                      <p className="relative inline-flex items-baseline justify-center font-heading italic text-[2.45rem] sm:text-[3.75rem] md:text-[4.25rem] lg:text-[5rem] min-[1400px]:text-[5.5rem] font-normal tracking-tight leading-[0.88] text-[#263D2D]">
+                      <p className="relative inline-flex items-baseline justify-center font-heading italic text-[2.85rem] sm:text-[3.75rem] md:text-[4.25rem] lg:text-[5rem] min-[1400px]:text-[5.5rem] font-normal tracking-tight leading-[0.88] text-[#263D2D]">
                         <span>{item.valueMain}</span>
                         {item.valuePlus && (
                           <span className="not-italic font-light text-[0.76em] leading-none ml-0.5 text-[#344A39]">
@@ -315,7 +315,7 @@ export default function StatsSection() {
                           <MetricGoldSwoosh showSparkle={item.hasSparkle} />
                         )}
                       </p>
-                      <h2 className="mt-1 sm:mt-2.5 font-heading text-[1.1rem] sm:text-[1.45rem] md:text-[1.75rem] lg:text-[2.15rem] min-[1400px]:text-[2.35rem] font-normal leading-[1.08] text-[#2F4334] sm:whitespace-nowrap">
+                      <h2 className="mt-1.5 sm:mt-2.5 font-heading text-[1.32rem] sm:text-[1.45rem] md:text-[1.75rem] lg:text-[2.15rem] min-[1400px]:text-[2.35rem] font-normal leading-[1.08] text-[#2F4334] sm:whitespace-nowrap">
                         {item.label}
                       </h2>
                     </div>
@@ -336,7 +336,7 @@ export default function StatsSection() {
                   </div>
 
                   {/* Supporting Editorial Tagline */}
-                  <p className="mt-2.5 sm:mt-6 lg:mt-7 max-w-[230px] sm:max-w-none font-sans text-[8px] sm:text-[10.5px] lg:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.21em] leading-[1.45] text-[#4C5C49]">
+                  <p className="mt-3 sm:mt-6 lg:mt-7 max-w-[310px] sm:max-w-none font-sans text-[10.5px] lg:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.21em] leading-[1.45] text-[#4C5C49]">
                     {item.tagline}
                   </p>
 

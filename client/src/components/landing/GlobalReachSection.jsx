@@ -654,29 +654,38 @@ export default function GlobalReachSection() {
     manualAnchorProgressRef.current = lastOrbitProgressRef.current;
   };
 
-  // Proportional responsive geometry fitted safely inside the right orbital column across all screen sizes
+  // Proportional responsive geometry fitted safely inside the orbital container across all screen sizes
   const orbitGeometry = useMemo(() => {
     const { width, height } = stageDims;
     const viewportW = typeof window !== "undefined" ? window.innerWidth : width;
-    const isMobile = viewportW < 640;
-    const isTablet = viewportW >= 640 && viewportW < 1024;
+    const isPhone = viewportW < 640;
+    const isSmallTablet = viewportW >= 640 && viewportW < 768;
+    const isMobile = viewportW < 768;
+    const isTablet = viewportW >= 768 && viewportW < 1024;
     const isLaptop = viewportW >= 1024 && (width < 620 || height < 500);
 
-    const targetGlobe = isMobile ? 104 : isTablet ? 205 : isLaptop ? 274 : 316;
-    const targetRx = isMobile ? 84 : isTablet ? 172 : isLaptop ? 248 : 272;
-    const targetRy = isMobile ? 82 : isTablet ? 154 : isLaptop ? 196 : 216;
+    const targetGlobe = isPhone ? 138 : isSmallTablet ? 166 : isTablet ? 218 : isLaptop ? 274 : 316;
+    const targetRx = isPhone ? 132 : isSmallTablet ? 185 : isTablet ? 168 : isLaptop ? 248 : 272;
+    const targetRy = isPhone ? 84 : isSmallTablet ? 98 : isTablet ? 156 : isLaptop ? 196 : 216;
 
-    const padX = isMobile ? 13 : isTablet ? 24 : 38;
-    const padY = isMobile ? 12 : isTablet ? 18 : 26;
+    const padX = isPhone ? 18 : isSmallTablet ? 22 : isTablet ? 22 : 38;
+    const padY = isPhone ? 14 : isSmallTablet ? 16 : isTablet ? 18 : 26;
 
     const maxRx = Math.max(58, Math.floor(width / 2 - padX));
     const maxRy = Math.max(58, Math.floor(height / 2 - padY));
 
     const orbitRx = Math.round(Math.min(targetRx, maxRx));
     const orbitRy = Math.round(Math.min(targetRy, maxRy));
-    const minGlobe = isMobile ? 78 : 150;
+    const minGlobe = isPhone ? 104 : 150;
     const globeDim = Math.round(
-      Math.max(minGlobe, Math.min(targetGlobe, orbitRx * 1.24, orbitRy * 1.28))
+      Math.max(
+        minGlobe,
+        Math.min(
+          targetGlobe,
+          orbitRx * (isMobile ? 1.48 : 1.24),
+          orbitRy * (isMobile ? 1.54 : 1.28)
+        )
+      )
     );
 
     return { globeDim, orbitRx, orbitRy, isMobile, isTablet };
@@ -709,8 +718,8 @@ export default function GlobalReachSection() {
       // Only separate if an unusually dense CMS list (>14 countries) shares a small mobile ring
       const useCollisionAvoidance = (isMobile || stageDims.width < 480) && count > 14;
 
-      const tileW = isMobile ? 20 : isTablet ? 32 : 46;
-      const tileH = isMobile ? 14 : isTablet ? 22 : 31;
+      const tileW = isMobile ? 27 : isTablet ? 32 : 46;
+      const tileH = isMobile ? 18 : isTablet ? 22 : 31;
 
       let frontMostCountry = null;
       let frontMostDepth = -2;
@@ -917,17 +926,17 @@ export default function GlobalReachSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="max-w-[780px] mx-auto text-center mb-4 sm:mb-7 lg:mb-8"
+          className="max-w-[780px] mx-auto text-center mb-3 sm:mb-6 lg:mb-8"
         >
           <div className="inline-flex items-center justify-center gap-2.5 sm:gap-4 mb-1 sm:mb-2">
             <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
-            <span className="font-sans text-[8px] sm:text-[11px] font-medium uppercase tracking-[0.22em] text-[#4C584D]">
+            <span className="font-sans text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.22em] text-[#4C584D]">
               Why We&apos;re the
             </span>
             <span aria-hidden="true" className="h-[1px] w-7 sm:w-14 bg-[#263D2D]/25" />
           </div>
 
-          <h2 className="font-heading text-[1.5rem] sm:text-[2.65rem] md:text-[3.1rem] lg:text-[3.55rem] font-normal tracking-[-0.02em] leading-[1.08] text-[#121713]">
+          <h2 className="font-heading text-[1.72rem] sm:text-[2.65rem] md:text-[3.1rem] lg:text-[3.55rem] font-normal tracking-[-0.02em] leading-[1.08] text-[#121713]">
             Smart Choice for{" "}
             <span className="relative inline-block italic text-[#1D5E32]">
               Growth
@@ -949,18 +958,18 @@ export default function GlobalReachSection() {
           </h2>
         </m.div>
 
-        {/* ================= 2. PERSISTENT TWO-COLUMN COMPOSITION ACROSS DESKTOP, TABLET & MOBILE ================= */}
-        <div className="grid grid-cols-[minmax(0,1.03fr)_minmax(0,0.97fr)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-2 sm:gap-6 lg:gap-10 items-center">
+        {/* ================= 2. RESPONSIVE TWO-COLUMN ON TABLET/DESKTOP, FULL-WIDTH STACKED ON MOBILE ================= */}
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-3 sm:gap-5 md:gap-6 lg:gap-10 items-center">
         {/* LEFT COLUMN: Editorial Headline, 3 KPI Cards, Growth Curve & Client Social Proof */}
         <m.div
           initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col gap-2.5 sm:gap-5 lg:gap-6 min-w-0"
+          className="flex flex-col gap-2.5 sm:gap-4 lg:gap-6 min-w-0"
         >
           {/* Two-Tone Editorial Headline */}
-          <h3 className="font-heading text-[13px] sm:text-[1.6rem] lg:text-[2.15rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#121713]">
+          <h3 className="font-heading text-[1.28rem] sm:text-[1.6rem] lg:text-[2.15rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#121713]">
             <span className="italic text-[#1D5E32] block">Content Built to Drive</span>
             <span className="font-semibold text-[#121713] block">Results That Matter</span>
           </h3>
@@ -968,10 +977,10 @@ export default function GlobalReachSection() {
           {/* Three Balanced KPI Cards: Countries, City Hubs, Deep Forest-Green Studios Spotlight */}
           <div
             data-testid="growth-kpi-cards"
-            className="grid grid-cols-3 gap-1 sm:gap-2 lg:gap-3"
+            className="grid grid-cols-3 gap-2 md:gap-2 lg:gap-3"
           >
             {/* Card 1: Active Country Flag & Count */}
-            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
+            <div className="flex items-center gap-2 rounded-[12px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-2.5 py-2 md:px-2.5 md:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
               {activeCountry && (
                 <span
                   aria-label="Active destination flag"
@@ -980,27 +989,27 @@ export default function GlobalReachSection() {
                 >
                   <UniformFlagTile
                     country={activeCountry}
-                    sizeClass="h-[10px] w-[14px] sm:h-[18px] sm:w-[27px] lg:h-[20px] lg:w-[30px] rounded-[2px] sm:rounded-[3px] p-[1px]"
+                    sizeClass="h-[15px] w-[22px] md:h-[18px] md:w-[27px] lg:h-[20px] lg:w-[30px] rounded-[2.5px] sm:rounded-[3px] p-[1px]"
                   />
                 </span>
               )}
               <div className="min-w-0">
-                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
+                <p className="font-sans text-[15px] md:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
                   {workingCountries.length}
                 </p>
-                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
+                <p className="mt-[2px] font-sans text-[10px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
                   {workingCountries.length === 1 ? "Country" : "Countries"}
                 </p>
               </div>
             </div>
 
             {/* Card 2: City Hubs */}
-            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
-              <span className="flex h-3 w-3 sm:h-6 sm:w-6 lg:h-7 lg:w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EFE7] text-[#263D2D]">
+            <div className="flex items-center gap-2 rounded-[12px] sm:rounded-[14px] bg-white/90 border border-[#E2DDD0] px-2.5 py-2 md:px-2.5 md:py-2 lg:px-3 lg:py-2.5 shadow-[0_6px_18px_rgba(24,38,26,0.06)] min-w-0">
+              <span className="flex h-6 w-6 lg:h-7 lg:w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EFE7] text-[#263D2D]">
                 <MapPin
                   style={{
-                    width: orbitGeometry.isMobile ? "7px" : "14px",
-                    height: orbitGeometry.isMobile ? "7px" : "14px",
+                    width: "13px",
+                    height: "13px",
                     flexShrink: 0
                   }}
                   strokeWidth={2}
@@ -1008,21 +1017,21 @@ export default function GlobalReachSection() {
                 />
               </span>
               <div className="min-w-0">
-                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
+                <p className="font-sans text-[15px] md:text-[16px] lg:text-[19px] font-bold text-[#141E15] tabular-nums leading-[1.05]">
                   {allHubLocations.length}
                 </p>
-                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
+                <p className="mt-[2px] font-sans text-[10px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-[#4F5D50] leading-[1.15] whitespace-nowrap">
                   {allHubLocations.length === 1 ? "City Hub" : "City Hubs"}
                 </p>
               </div>
             </div>
 
             {/* Card 3: Forest Green Spotlight Studios / Regions */}
-            <div className="flex items-center gap-1 sm:gap-2 rounded-[8px] sm:rounded-[14px] bg-[#16512B] text-white px-1 py-1 sm:px-2.5 sm:py-2 lg:px-3 lg:py-2.5 shadow-[0_10px_24px_rgba(22,81,43,0.22)] min-w-0">
+            <div className="flex items-center gap-2 rounded-[12px] sm:rounded-[14px] bg-[#16512B] text-white px-2.5 py-2 md:px-2.5 md:py-2 lg:px-3 lg:py-2.5 shadow-[0_10px_24px_rgba(22,81,43,0.22)] min-w-0">
               <Clapperboard
                 style={{
-                  width: orbitGeometry.isMobile ? "8px" : "18px",
-                  height: orbitGeometry.isMobile ? "8px" : "18px",
+                  width: "15px",
+                  height: "15px",
                   flexShrink: 0
                 }}
                 className="text-white/95"
@@ -1030,10 +1039,10 @@ export default function GlobalReachSection() {
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="font-sans text-[9.5px] sm:text-[16px] lg:text-[19px] font-bold text-white tabular-nums leading-[1.05]">
+                <p className="font-sans text-[15px] md:text-[16px] lg:text-[19px] font-bold text-white tabular-nums leading-[1.05]">
                   {collaborations.length > 0 ? collaborations.length : workingCountries.length}
                 </p>
-                <p className="mt-[1px] font-sans text-[5.4px] sm:text-[9px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-white/90 leading-[1.15] whitespace-nowrap">
+                <p className="mt-[2px] font-sans text-[10px] lg:text-[10.5px] font-medium tracking-[-0.01em] text-white/90 leading-[1.15] whitespace-nowrap">
                   {collaborations.length > 0
                     ? collaborations.length === 1
                       ? "Studio"
@@ -1046,7 +1055,7 @@ export default function GlobalReachSection() {
 
           {/* Ascending Sage-to-Forest Growth Bars + Curved Trend Arrow */}
           <div className="pt-1 sm:pt-2 select-none" aria-hidden="true">
-            <div className="relative flex items-end gap-1 sm:gap-2 h-[42px] sm:h-[76px] lg:h-[86px] max-w-[155px] sm:max-w-[290px]">
+            <div className="relative flex items-end gap-1.5 sm:gap-2 h-[46px] sm:h-[60px] md:h-[74px] lg:h-[86px] max-w-[235px] sm:max-w-[290px]">
               {/* Curved Upward Forest-Green Trend Arrow Above Bars */}
               <svg
                 viewBox="0 0 240 46"
@@ -1112,7 +1121,7 @@ export default function GlobalReachSection() {
                   showcaseCountry ? (
                     <UniformFlagTile
                       country={showcaseCountry}
-                      sizeClass="h-[11px] w-[16px] sm:h-[20px] sm:w-[30px] rounded-[2px] sm:rounded-[3px] p-[1px]"
+                      sizeClass="h-[16px] w-[24px] sm:h-[20px] sm:w-[30px] rounded-[2.5px] sm:rounded-[3px] p-[1px]"
                     />
                   ) : null
                 }
@@ -1125,7 +1134,7 @@ export default function GlobalReachSection() {
         <div className="w-full flex items-center justify-center">
           <div
             ref={orbitStageRef}
-            className="relative h-[188px] sm:h-[310px] lg:h-[400px] xl:h-[430px] w-full flex items-center justify-center select-none"
+            className="relative h-[212px] sm:h-[250px] md:h-[360px] lg:h-[400px] xl:h-[430px] w-full flex items-center justify-center select-none"
           >
             {/* Subtle Warm-Gold Orbital Halo Ring Around Earth */}
             <svg
@@ -1191,7 +1200,7 @@ export default function GlobalReachSection() {
                 );
                 const isSelected = Boolean(activeIso && activeIso === country.code);
                 const orbitFlagSizeClass = orbitGeometry.isMobile
-                  ? "h-[14px] w-[20px] rounded-[2.5px] p-[1px]"
+                  ? "h-[18px] w-[27px] rounded-[3px] p-[1px]"
                   : orbitGeometry.isTablet
                     ? "h-[22px] w-[32px] rounded-[4px] p-[1.5px]"
                     : "h-[31px] w-[46px] rounded-[5px] p-[2px]";

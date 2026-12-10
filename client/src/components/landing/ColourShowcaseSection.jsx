@@ -137,10 +137,10 @@ function getReelGeometry(tier) {
   // Proportional tilted layered card deck geometry across mobile, tablet, and desktop
   if (tier === "mobile") {
     return {
-      yStep: 11,
-      xShift: 3,
-      zActive: 48,
-      zSpan: 90
+      yStep: 14,
+      xShift: 4,
+      zActive: 58,
+      zSpan: 105
     };
   }
   if (tier === "tablet") {
@@ -437,7 +437,7 @@ export default function ColourShowcaseSection() {
         className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">
-          <div className="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-2.5 sm:gap-7 lg:gap-12">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-3.5 sm:gap-7 lg:gap-12">
             {/* LEFT SIDE: Dominant Featured Wedding Photo + Tilted Sage & Photography Layer Stack */}
             <m.div
               initial={shouldReduceMotion ? false : { opacity: 0.9, y: 12 }}
@@ -447,19 +447,19 @@ export default function ColourShowcaseSection() {
               className="relative flex items-center justify-center"
             >
               <div
-                className="relative w-full h-[196px] sm:h-[320px] md:h-[360px] lg:h-[420px] xl:h-[480px] flex items-center justify-center overflow-visible"
+                className="relative w-full h-[182px] sm:h-[320px] md:h-[360px] lg:h-[420px] xl:h-[480px] flex items-center justify-center overflow-visible"
                 style={{ perspective: "1350px", transformStyle: "preserve-3d" }}
               >
                 {/* Layered Soft Sage-Green Architectural Mat Plates Peeking Top & Bottom Behind Active Photo */}
                 <div
                   aria-hidden="true"
                   style={{ transform: "rotate(-5.8deg) translate(-2px, -1px)" }}
-                  className="pointer-events-none absolute w-[108px] sm:w-[202px] md:w-[240px] lg:w-[318px] xl:w-[398px] aspect-[4/3.65] rounded-[12px] sm:rounded-[20px] bg-[#94A495]/88 border border-white/55 shadow-[0_18px_38px_-14px_rgba(30,45,32,0.28)] z-[4]"
+                  className="pointer-events-none absolute w-[192px] sm:w-[202px] md:w-[240px] lg:w-[318px] xl:w-[398px] aspect-[4/3.65] rounded-[16px] sm:rounded-[20px] bg-[#94A495]/88 border border-white/55 shadow-[0_18px_38px_-14px_rgba(30,45,32,0.28)] z-[4]"
                 />
                 <div
                   aria-hidden="true"
                   style={{ transform: "rotate(-3.1deg) translateY(-1px)" }}
-                  className="pointer-events-none absolute w-[116px] sm:w-[216px] md:w-[255px] lg:w-[338px] xl:w-[422px] aspect-[4/3.38] rounded-[12px] sm:rounded-[20px] bg-[#BAC7B9]/92 border border-white/80 shadow-[0_18px_40px_-14px_rgba(30,45,32,0.22)] z-[6]"
+                  className="pointer-events-none absolute w-[204px] sm:w-[216px] md:w-[255px] lg:w-[338px] xl:w-[422px] aspect-[4/3.38] rounded-[16px] sm:rounded-[20px] bg-[#BAC7B9]/92 border border-white/80 shadow-[0_18px_40px_-14px_rgba(30,45,32,0.22)] z-[6]"
                 />
 
                 {/* Interactive Scroll-Driven Layered Photography Deck */}
@@ -512,7 +512,7 @@ export default function ColourShowcaseSection() {
                         backfaceVisibility: "hidden",
                         willChange: "transform, opacity"
                       }}
-                      className="absolute origin-center w-[124px] sm:w-[230px] md:w-[270px] lg:w-[356px] xl:w-[446px] aspect-[4/3] rounded-[12px] sm:rounded-[20px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] shadow-[0_22px_50px_-14px_rgba(24,36,24,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265336]"
+                      className="absolute origin-center w-[216px] sm:w-[230px] md:w-[270px] lg:w-[356px] xl:w-[446px] aspect-[4/3] rounded-[16px] sm:rounded-[20px] overflow-hidden border-[2.5px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] shadow-[0_22px_50px_-14px_rgba(24,36,24,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265336]"
                     >
                       <img
                         src={scene.mainImage}
@@ -549,22 +549,22 @@ export default function ColourShowcaseSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}
               transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-20 flex flex-col gap-2 sm:gap-3.5 lg:gap-4 min-w-0"
+              className="relative z-20 flex flex-col gap-2.5 sm:gap-3.5 lg:gap-4 min-w-0"
             >
               {/* Small Eyebrow Pill */}
               <div>
-                <div className="inline-flex items-center gap-1 sm:gap-2 rounded-full bg-white/90 border border-[#D7DDD2] px-2 py-[2.5px] sm:px-3.5 sm:py-1 shadow-[0_2px_10px_rgba(30,45,32,0.06)]">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white/90 border border-[#D7DDD2] px-3 py-1 sm:px-3.5 sm:py-1 shadow-[0_2px_10px_rgba(30,45,32,0.06)]">
                   <SlidersHorizontal
                     style={{
-                      width: isMobileTier ? "9px" : "13px",
-                      height: isMobileTier ? "9px" : "13px",
+                      width: isMobileTier ? "12px" : "13px",
+                      height: isMobileTier ? "12px" : "13px",
                       flexShrink: 0
                     }}
                     className="text-[#265336]"
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span className="font-sans text-[7px] sm:text-[11px] font-medium tracking-[0.01em] text-[#2B352D] whitespace-nowrap">
+                  <span className="font-sans text-[11px] font-medium tracking-[0.01em] text-[#2B352D] whitespace-nowrap">
                     Our Colour Expertise
                   </span>
                 </div>
@@ -572,13 +572,13 @@ export default function ColourShowcaseSection() {
 
               {/* Main Editorial Serif Headline & Supporting Tagline */}
               <div>
-                <h2 className="font-heading text-[16px] sm:text-[1.85rem] lg:text-[2.45rem] xl:text-[2.85rem] font-normal leading-[1.04] tracking-[-0.02em] text-[#151816]">
+                <h2 className="font-heading text-[1.68rem] sm:text-[1.85rem] lg:text-[2.45rem] xl:text-[2.85rem] font-normal leading-[1.05] tracking-[-0.02em] text-[#151816]">
                   Colour Science &amp;
                   <span className="italic font-normal text-[#1F5E34] block mt-0.5">
                     Signature Grading
                   </span>
                 </h2>
-                <p className="mt-1 sm:mt-2 font-sans text-[7.8px] sm:text-[13px] lg:text-[14.5px] font-normal text-[#4F5A51] leading-snug">
+                <p className="mt-1.5 sm:mt-2 font-sans text-[12px] sm:text-[13px] lg:text-[14.5px] font-normal text-[#4F5A51] leading-snug">
                   Cinematic colour, consistent storytelling.
                 </p>
               </div>
@@ -586,26 +586,26 @@ export default function ColourShowcaseSection() {
               {/* Three Editorial Feature Highlights Divided by Subtle Vertical Hairlines */}
               <div
                 data-testid="colour-feature-highlights"
-                className="flex items-center justify-between gap-1 sm:gap-2.5 lg:gap-4 py-0.5 sm:py-1"
+                className="flex items-center justify-between gap-2 sm:gap-2.5 lg:gap-4 py-0.5 sm:py-1"
               >
                 {COLOUR_FEATURE_HIGHLIGHTS.map(({ id, Icon, line1, line2 }, idx) => (
                   <div
                     key={id}
-                    className={`flex items-center gap-1 sm:gap-2.5 min-w-0 ${
-                      idx > 0 ? "border-l border-[#263D2D]/15 pl-1.5 sm:pl-3 lg:pl-4" : ""
+                    className={`flex items-center gap-1.5 sm:gap-2.5 min-w-0 ${
+                      idx > 0 ? "border-l border-[#263D2D]/15 pl-2 sm:pl-3 lg:pl-4" : ""
                     }`}
                   >
                     <Icon
                       style={{
-                        width: isMobileTier ? "10px" : "20px",
-                        height: isMobileTier ? "10px" : "20px",
+                        width: isMobileTier ? "15px" : "20px",
+                        height: isMobileTier ? "15px" : "20px",
                         flexShrink: 0
                       }}
                       className="text-[#265336]"
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <div className="font-sans text-[5.8px] sm:text-[9.8px] md:text-[10.8px] lg:text-[12.5px] font-medium leading-[1.16] text-[#1D241E] whitespace-nowrap">
+                    <div className="font-sans text-[10px] sm:text-[10.2px] md:text-[10.8px] lg:text-[12.5px] font-medium leading-[1.18] text-[#1D241E] whitespace-nowrap">
                       <span className="block">{line1}</span>
                       <span className="block">{line2}</span>
                     </div>
@@ -626,7 +626,7 @@ export default function ColourShowcaseSection() {
                   className="min-w-0"
                 >
                   <div
-                    className="relative w-full h-[104px] sm:h-[185px] md:h-[206px] lg:h-[234px] xl:h-[268px] rounded-[10px] sm:rounded-[18px] overflow-hidden border-[2px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
+                    className="relative w-full h-[168px] sm:h-[185px] md:h-[206px] lg:h-[234px] xl:h-[268px] rounded-[14px] sm:rounded-[18px] overflow-hidden border-[2.5px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       isDraggingSliderRef.current = true;
@@ -666,23 +666,23 @@ export default function ColourShowcaseSection() {
                     </div>
 
                     {/* Clean RAW & GRADED Pill Badges Matching Reference Palette */}
-                    <span className="pointer-events-none absolute top-1.5 left-1.5 sm:top-3 sm:left-3 rounded-full bg-[#242624]/75 border border-white/15 px-1.5 sm:px-2.5 py-[2px] sm:py-0.5 text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-white backdrop-blur-sm z-10">
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 sm:top-3 sm:left-3 rounded-full bg-[#242624]/75 border border-white/15 px-2 sm:px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white backdrop-blur-sm z-10">
                       RAW
                     </span>
-                    <span className="pointer-events-none absolute top-1.5 right-1.5 sm:top-3 sm:right-3 rounded-full bg-[#215C35] border border-white/20 px-1.5 sm:px-2.5 py-[2px] sm:py-0.5 text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-white shadow-sm z-10">
+                    <span className="pointer-events-none absolute top-2.5 right-2.5 sm:top-3 sm:right-3 rounded-full bg-[#215C35] border border-white/20 px-2 sm:px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white shadow-sm z-10">
                       GRADED
                     </span>
 
                     {/* Draggable Crisp White Center Divider & Circular Handle */}
                     <div
-                      className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] sm:w-[2px] bg-white/95 shadow-[0_0_8px_rgba(0,0,0,0.3)] z-10"
+                      className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-white/95 shadow-[0_0_8px_rgba(0,0,0,0.3)] z-10"
                       style={{ left: `${sliderPos}%` }}
                     >
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white text-[#1E3324] shadow-[0_4px_14px_rgba(0,0,0,0.22)] ring-1 ring-[#263D2D]/10">
+                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white text-[#1E3324] shadow-[0_4px_14px_rgba(0,0,0,0.22)] ring-1 ring-[#263D2D]/10">
                         <ChevronsLeftRight
                           style={{
-                            width: isMobileTier ? "11px" : "15px",
-                            height: isMobileTier ? "11px" : "15px",
+                            width: isMobileTier ? "13px" : "15px",
+                            height: isMobileTier ? "13px" : "15px",
                             flexShrink: 0
                           }}
                           strokeWidth={2.2}
