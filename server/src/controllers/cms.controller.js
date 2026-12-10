@@ -31,6 +31,7 @@ import { getPostgresDashboardData } from "../db/dashboardRepository.js";
 import { ensureBrandCollaborationsSchema } from "../db/postgres.js";
 import { createPostgresAuthUser, deletePostgresCmsUser, listPostgresCmsUsers } from "../db/authRepository.js";
 import { getCache, setCache, invalidateCmsCache } from "../config/redis.js";
+import { isPostgresUnavailableError, sendControllerError } from "../utils/postgresErrors.js";
 
 function usesPostgres() {
   return true;
@@ -452,7 +453,7 @@ export async function getDashboardStats(req, res) {
       data: payload
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Dashboard stats fetch failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Dashboard stats fetch failed" });
   }
 }
 
@@ -917,7 +918,7 @@ function createCRUDActions(Model, entityName) {
           data: items
         });
       } catch (error) {
-        return res.status(500).json({ success: false, message: error.message || `${entityName} fetch failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: `${entityName} fetch failed` });
       }
     },
 
@@ -984,7 +985,7 @@ function createCRUDActions(Model, entityName) {
           data: items
         });
       } catch (error) {
-        return res.status(500).json({ success: false, message: error.message || `${entityName} admin fetch failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: `${entityName} admin fetch failed` });
       }
     },
 
@@ -1029,7 +1030,7 @@ function createCRUDActions(Model, entityName) {
         if (!item) return res.status(404).json({ success: false, message: `${entityName} not found`, data: null });
         return res.json({ success: true, message: `${entityName} retrieved successfully`, data: normalizeDocForClient(item, entityName) });
       } catch (error) {
-        return res.status(500).json({ success: false, message: error.message || `${entityName} lookup failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: `${entityName} lookup failed` });
       }
     },
 
@@ -1066,7 +1067,7 @@ function createCRUDActions(Model, entityName) {
         await logAudit(req.user, `CREATE_${entityName.toUpperCase()}`, entityName, item._id.toString(), payload);
         return res.status(201).json({ success: true, message: `${entityName} created successfully`, data: normalizeDocForClient(item, entityName) });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || `${entityName} create failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: `${entityName} create failed` });
       }
     },
 
@@ -1116,7 +1117,7 @@ function createCRUDActions(Model, entityName) {
         await logAudit(req.user, `UPDATE_${entityName.toUpperCase()}`, entityName, item._id.toString(), payload);
         return res.json({ success: true, message: `${entityName} updated successfully`, data: normalizeDocForClient(item, entityName) });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || `${entityName} update failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: `${entityName} update failed` });
       }
     },
 
@@ -1164,7 +1165,7 @@ function createCRUDActions(Model, entityName) {
         await logAudit(req.user, `UPDATE_STATUS_${entityName.toUpperCase()}`, entityName, id, updateData);
         return res.json({ success: true, message: `${entityName} status updated successfully`, data: normalizeDocForClient(item, entityName) });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || `${entityName} status update failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: `${entityName} status update failed` });
       }
     },
 
@@ -1214,7 +1215,7 @@ function createCRUDActions(Model, entityName) {
           data: docs.map((doc) => normalizeDocForClient(doc, entityName))
         });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || `${entityName} reorder failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: `${entityName} reorder failed` });
       }
     },
 
@@ -1241,7 +1242,7 @@ function createCRUDActions(Model, entityName) {
         await logAudit(req.user, `DELETE_${entityName.toUpperCase()}`, entityName, id);
         return res.json({ success: true, message: `${entityName} deleted successfully`, data: { id } });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || `${entityName} delete failed`, data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: `${entityName} delete failed` });
       }
     },
 
@@ -1280,7 +1281,7 @@ function createCRUDActions(Model, entityName) {
           data: { deletedCount: result.deletedCount }
         });
       } catch (error) {
-        return res.status(400).json({ success: false, message: error.message || "Bulk deletion failed", data: null });
+        return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: "Bulk deletion failed" });
       }
     }
   };
@@ -1329,7 +1330,7 @@ export async function getEnquiries(req, res) {
     const enquiries = await Enquiry.find(query).sort({ createdAt: -1 }).catch(() => []);
     return res.json({ success: true, message: "Enquiries retrieved successfully", data: enquiries });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Enquiries fetch failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Enquiries fetch failed" });
   }
 }
 
@@ -1354,7 +1355,7 @@ export async function updateEnquiryStatus(req, res) {
     await logAudit(req.user, "UPDATE_ENQUIRY_STATUS", "Enquiry", id, { status });
     return res.json({ success: true, message: "Enquiry status updated successfully", data: item });
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message || "Enquiry status update failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: "Enquiry status update failed" });
   }
 }
 
@@ -1372,7 +1373,7 @@ export async function deleteEnquiry(req, res) {
     if (!deleted) return res.status(404).json({ success: false, message: "Enquiry not found", data: null });
     return res.json({ success: true, message: "Enquiry deleted successfully", data: { id } });
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message || "Enquiry delete failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: "Enquiry delete failed" });
   }
 }
 
@@ -1537,7 +1538,7 @@ export async function updateSiteSetting(req, res) {
     await invalidateCmsCache("sitesettings");
     return res.json({ success: true, message: `Setting "${key}" updated successfully`, data: setting });
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message || "Setting update failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: "Setting update failed" });
   }
 }
 
@@ -1555,7 +1556,7 @@ export async function getAuditLogs(req, res) {
     const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(100).catch(() => []);
     return res.json({ success: true, message: "Audit logs retrieved successfully", data: logs });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Audit logs fetch failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Audit logs fetch failed" });
   }
 }
 
@@ -1569,7 +1570,7 @@ export async function getUsers(req, res) {
     const users = await User.find({}, "-passwordHash").sort({ createdAt: -1 });
     return res.json({ success: true, message: "Users retrieved successfully", data: users });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Users fetch failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Users fetch failed" });
   }
 }
 
@@ -1627,6 +1628,9 @@ export async function createUser(req, res) {
     await logAudit(req.user, "CREATE_USER", "User", user._id.toString(), { email: normalizedEmail, role });
     return res.status(201).json({ success: true, message: "User created successfully", data: safeUser });
   } catch (err) {
+    if (isPostgresUnavailableError(err)) {
+      return sendControllerError(res, err);
+    }
     const isDuplicate = err?.code === "23505" || err?.code === 11000 || /duplicate key/i.test(String(err?.message || ""));
     return res.status(isDuplicate ? 409 : 400).json({
       success: false,
@@ -1668,7 +1672,7 @@ export async function deleteUser(req, res) {
     await logAudit(req.user, "DELETE_USER", "User", id);
     return res.json({ success: true, message: "User deleted successfully", data: { id } });
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message || "User delete failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 400, fallbackMessage: "User delete failed" });
   }
 }
 
@@ -1867,6 +1871,9 @@ export async function updateGlobalReachSettings(req, res) {
       data: updated
     });
   } catch (error) {
+    if (isPostgresUnavailableError(error)) {
+      return sendControllerError(res, error);
+    }
     const status = /invalid|requires/i.test(error?.message || "") ? 400 : 500;
     return res.status(status).json({
       success: false,
@@ -1886,11 +1893,7 @@ export async function seedCollaborationsDemo(req, res) {
       data: summary
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: `Failed to seed demo data: ${error.message}`,
-      data: null
-    });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: `Failed to seed demo data: ${error.message}` });
   }
 }
 
@@ -1904,10 +1907,6 @@ export async function clearCollaborationsDemo(req, res) {
       data: summary
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: `Failed to clear demo data: ${error.message}`,
-      data: null
-    });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: `Failed to clear demo data: ${error.message}` });
   }
 }

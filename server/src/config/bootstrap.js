@@ -2,6 +2,7 @@ import User from "../models/User.model.js";
 import { env } from "./env.js";
 
 let hasBootstrapped = false;
+let bootstrapPromise = null;
 
 const defaultSettings = [
   {
@@ -68,8 +69,11 @@ const defaultSettings = [
 
 export async function bootstrapPostgresDatabase() {
   try {
-    const { getPostgresPool, ensurePostgresSchema } = await import("../db/postgres.js");
-    await ensurePostgresSchema();
+    const { checkPostgresConnection, getPostgresPool, ensurePostgresSchema } = await import("../db/postgres.js");
+    const connected = await checkPostgresConnection();
+    if (!connected) return false;
+    const schema = await ensurePostgresSchema();
+    if (schema?.status !== "ready") return false;
     const pool = getPostgresPool();
 
     const adminEmail = (env.ADMIN_EMAIL || "").trim().toLowerCase();
@@ -104,14 +108,26 @@ export async function bootstrapPostgresDatabase() {
       );
     }
     console.log("[BOOTSTRAP-PG] PostgreSQL baseline bootstrap complete.");
+    return true;
   } catch (error) {
     console.error(`[BOOTSTRAP-PG] Database bootstrap notice: ${error.message}`);
+    return false;
   }
 }
 
 export async function bootstrapDatabase() {
-  if (hasBootstrapped) return;
-  hasBootstrapped = true;
-  return bootstrapPostgresDatabase();
+  if (hasBootstrapped) return true;
+  if (!bootstrapPromise) {
+    bootstrapPromise = bootstrapPostgresDatabase()
+      .then((ok) => {
+        if (ok) hasBootstrapped = true;
+        return ok;
+      })
+      .catch(() => false)
+      .finally(() => {
+        bootstrapPromise = null;
+      });
+  }
+  return bootstrapPromise;
 }
 

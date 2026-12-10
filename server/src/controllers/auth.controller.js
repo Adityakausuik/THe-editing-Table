@@ -41,6 +41,7 @@ import {
   revokePostgresAuthSession
 } from "../db/authRepository.js";
 import { checkPostgresConnection } from "../db/postgres.js";
+import { isProductionEnvironment } from "../utils/postgresErrors.js";
 import { isPostgresAuthEnabled, isPostgresSelected } from "../config/databaseMode.js";
 import { bootstrapDatabase } from "../config/bootstrap.js";
 
@@ -67,7 +68,7 @@ function isDbConnected() {
 }
 
 function baseCookieOptions() {
-  const isProduction = env.NODE_ENV === "production";
+  const isProduction = isProductionEnvironment();
   return {
     httpOnly: true,
     secure: isProduction,
@@ -329,7 +330,7 @@ export async function login(req, res) {
         console.warn(`[2FA] Warning: Failed to send OTP email: ${sendResult.error}`);
       }
 
-      if (env.NODE_ENV !== "production") {
+      if (!isProductionEnvironment()) {
         console.log(`[DEV 2FA OTP] Code for ${targetEmail}: ${otp}`);
       }
 
@@ -653,7 +654,7 @@ export async function resendEmailOtp(req, res) {
       console.warn(`[2FA] Resend failed for ${targetEmail}: ${sendResult.error}`);
     }
 
-    if (env.NODE_ENV !== "production") {
+    if (!isProductionEnvironment()) {
       console.log(`[DEV 2FA OTP] Resent code for ${targetEmail}: ${otp}`);
     }
 

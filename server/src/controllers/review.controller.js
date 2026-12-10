@@ -12,6 +12,7 @@ import {
   updatePostgresReview
 } from "../db/reviewRepository.js";
 import { deleteUnreferencedMedia, extractMediaPaths } from "../utils/mediaCleanup.js";
+import { sendControllerError } from "../utils/postgresErrors.js";
 
 // Helper to strip script tags and basic HTML
 function sanitizeText(str = "") {
@@ -152,11 +153,7 @@ export async function submitReview(req, res) {
       data: { _id: review._id, id: review._id }
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Failed to submit review. Please try again.",
-      data: null
-    });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to submit review. Please try again." });
   }
 }
 
@@ -182,7 +179,7 @@ export async function getPublicReviews(req, res) {
       stats: result.stats
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch reviews", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to fetch reviews" });
   }
 }
 
@@ -192,7 +189,7 @@ export async function getFeaturedReviews(req, res) {
     const reviews = await listPostgresFeaturedReviews(limit);
     return res.status(200).json({ success: true, message: "Featured reviews retrieved", data: reviews });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch featured reviews", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to fetch featured reviews" });
   }
 }
 
@@ -205,7 +202,7 @@ export async function getAdminReviewStats(req, res) {
     const stats = await getPostgresAdminReviewStats();
     return res.status(200).json({ success: true, message: "Review stats retrieved", data: stats });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch review statistics", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to fetch review statistics" });
   }
 }
 
@@ -230,7 +227,7 @@ export async function getAdminReviews(req, res) {
       }
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Failed to fetch admin reviews", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to fetch admin reviews" });
   }
 }
 
@@ -245,7 +242,7 @@ export async function getReviewById(req, res) {
     }
     return res.status(200).json({ success: true, message: "Review details retrieved", data: review });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Review lookup failed", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Review lookup failed" });
   }
 }
 
@@ -284,7 +281,7 @@ export async function createAdminReview(req, res) {
     const saved = await getPostgresReviewById(created._id);
     return res.status(201).json({ success: true, message: "Client review created", data: saved || { _id: created._id, ...payload } });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message || "Failed to create review", data: null });
+    return sendControllerError(res, error, { fallbackStatus: 500, fallbackMessage: "Failed to create review" });
   }
 }
 
