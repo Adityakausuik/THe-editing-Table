@@ -14,7 +14,7 @@ export default function ServicesPage() {
   const { items: services, loading, error } = useCmsCollection("/api/v1/cms/services", "services");
 
   return (
-    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-sage-bg text-forest space-y-12`}>
+    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-transparent text-forest space-y-12`}>
       <Container className="space-y-10">
         <div className="text-center space-y-3.5 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgb(72,125,72)]/30 bg-sage-secondary/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-site shadow-xs">

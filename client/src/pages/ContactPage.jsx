@@ -164,7 +164,7 @@ export default function ContactPage() {
   return (
     <div className="pt-20 sm:pt-24">
       {/* Hero Banner */}
-      <section className={`relative ${SECTION_PAD_CLASS} bg-sage-secondary/40 border-b border-sage-border/60`}>
+      <section className={`relative ${SECTION_PAD_CLASS} border-b border-sage-border/60`}>
         <Container size="medium" className="text-center space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgb(72,125,72)]/30 bg-sage-card/80 px-3.5 py-1 backdrop-blur-md shadow-xs">
             <Mail className="h-3.5 w-3.5 text-site" />

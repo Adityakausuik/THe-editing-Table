@@ -52,7 +52,7 @@ const SecurityPolicyCMS = lazy(() => import("../admin/modules/SecurityPolicyCMS.
 
 function LoadingFallback() {
   return (
-    <div className="min-h-svh flex items-center justify-center bg-sage-bg text-site font-serif text-2xl">
+    <div className="min-h-svh flex items-center justify-center bg-[#F7F4EC] text-site font-serif text-2xl">
       <div className="flex flex-col items-center gap-3">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[rgb(72,125,72)] border-t-transparent" />
         <span className="text-xs uppercase tracking-widest text-sage-muted">Loading Suite...</span>

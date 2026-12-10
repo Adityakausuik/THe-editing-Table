@@ -13,7 +13,7 @@ export default function BlogListingPage() {
   const filteredPosts = posts.filter((p) => (p.title || "").toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-sage-bg text-forest space-y-8`}>
+    <div className={`${PAGE_TOP_OFFSET_CLASS} bg-transparent text-forest space-y-8`}>
       <Container className="space-y-8">
         <div className="text-center space-y-3.5 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgb(72,125,72)]/30 bg-sage-secondary/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-site shadow-xs">

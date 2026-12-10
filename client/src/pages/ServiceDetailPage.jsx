@@ -93,7 +93,7 @@ export default function ServiceDetailPage() {
       </section>
 
       {/* Deliverables & Features */}
-      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/30 border-y border-sage-border/60`}>
+      <section className={`${SECTION_PAD_CLASS} border-y border-sage-border/60`}>
         <Container className="grid gap-8 lg:grid-cols-2">
           <div className="rounded-2xl border border-sage-border/80 bg-white p-6 space-y-4 shadow-xs">
             <h2 className="font-heading text-xl sm:text-2xl text-forest font-normal">Key Features</h2>

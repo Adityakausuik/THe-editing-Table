@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import "../../lib/scrollCoordinator.js";
+import { getStableViewportHeight } from "../../lib/scrollCoordinator.js";
 import EditorialPaperGrain from "./EditorialPaperGrain.jsx";
 
 if (typeof window !== "undefined") {
@@ -98,7 +98,8 @@ const SECTION_COMPOSITIONS = {
 export default function ConnectedSectionBackground({
   variant = "hero",
   targetRef = null,
-  grainId = "connected-plaster-grain"
+  grainId = "connected-plaster-grain",
+  showGrain = true
 }) {
   const layerRootRef = useRef(null);
   const primaryLayerRef = useRef(null);
@@ -189,7 +190,7 @@ export default function ConnectedSectionBackground({
       }`}
     >
       {/* Shared Subtle Limewash / Rough Plaster Wall Texture */}
-      <EditorialPaperGrain id={grainId} variant={isContact ? "dark" : "light"} />
+      {showGrain && <EditorialPaperGrain id={grainId} variant={isContact ? "dark" : "light"} />}
 
       {/* Highlight Layer (Soft Light Green Wash along outer side edge) */}
       {!isContact && comp.highlightPath && (
@@ -312,6 +313,95 @@ export default function ConnectedSectionBackground({
           }}
         />
       )}
+    </div>
+  );
+}
+
+const SUBPAGE_LOOP_VARIANTS = ["why-choose-us", "creators", "colour"];
+
+function getPageTileVariant(idx, bandCount) {
+  if (idx === 0) return "hero";
+  if (idx === 1) return "global-reach";
+  if (bandCount >= 5 && idx === bandCount - 1 && (idx - 2) % 3 === 0) {
+    return "achievements";
+  }
+  return SUBPAGE_LOOP_VARIANTS[(idx - 2) % SUBPAGE_LOOP_VARIANTS.length];
+}
+
+/**
+ * Reuses ConnectedSectionBackground tiles + shared EditorialPaperGrain across
+ * full-height public subpages without stretching SVG aspect ratios or duplicating
+ * heavy turbulence filters.
+ */
+export function ConnectedPageBackground({ containerRef }) {
+  const [layoutMetrics, setLayoutMetrics] = useState({
+    bandCount: 2,
+    bandHeight: 840
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const measure = () => {
+      const bandHeight = Math.min(1080, Math.max(680, getStableViewportHeight()));
+      const pageHeight = containerRef?.current?.scrollHeight || bandHeight;
+      const bandCount = Math.max(1, Math.min(24, Math.ceil(pageHeight / bandHeight)));
+      setLayoutMetrics((prev) =>
+        prev.bandCount === bandCount && prev.bandHeight === bandHeight
+          ? prev
+          : { bandCount, bandHeight }
+      );
+    };
+
+    measure();
+
+    const observer =
+      typeof window.ResizeObserver !== "undefined" && containerRef?.current
+        ? new window.ResizeObserver(() => measure())
+        : null;
+
+    if (observer && containerRef?.current) {
+      observer.observe(containerRef.current);
+    }
+    window.addEventListener("resize", measure, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [containerRef]);
+
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="connected-page-background"
+      style={{ clipPath: "inset(0)" }}
+      className="pointer-events-none absolute inset-0 z-0 overflow-x-clip bg-[#F7F4EC] select-none"
+    >
+      {/* Stacked C1-continuous 1440x900 SVG curve bands matching landing page scale & opacity */}
+      <div className="absolute inset-x-0 top-0 bottom-0 overflow-hidden">
+        {Array.from({ length: layoutMetrics.bandCount }).map((_, idx) => {
+          const variant = getPageTileVariant(idx, layoutMetrics.bandCount);
+          return (
+            <div
+              key={`page-bg-band-${idx}-${variant}`}
+              style={{ height: `${layoutMetrics.bandHeight}px` }}
+              className="relative w-full overflow-hidden"
+            >
+              <ConnectedSectionBackground
+                variant={variant}
+                showGrain={false}
+                grainId={`page-plaster-grain-${idx}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Single sticky plaster/limewash grain texture anchored cleanly across viewport height */}
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+        <EditorialPaperGrain id="connected-page-plaster-grain" variant="light" />
+      </div>
     </div>
   );
 }

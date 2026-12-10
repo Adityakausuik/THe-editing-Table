@@ -242,9 +242,9 @@ export default function AboutPage() {
   const portraitUrl = mediaUrl(data.profileImage || "/assets/akshay-chhabra-founder.jpg");
 
   return (
-    <div className="pt-20 sm:pt-24 bg-sage-bg text-forest overflow-x-clip">
+    <div className="pt-20 sm:pt-24 bg-transparent text-forest overflow-x-clip">
       {/* 1. HERO SPOTLIGHT & INTRO */}
-      <section className={`relative ${SECTION_PAD_CLASS} bg-sage-secondary/30 border-b border-sage-border/60`}>
+      <section className={`relative ${SECTION_PAD_CLASS} border-b border-sage-border/60`}>
         <Container size="medium" className="text-center space-y-4">
           <m.div
             initial={{ opacity: 0, y: 15 }}
@@ -396,7 +396,7 @@ export default function AboutPage() {
       </section>
 
       {/* 3. VISION FOR GLOBAL CINEMATIC POST-PRODUCTION */}
-      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/30 border-y border-sage-border/60`}>
+      <section className={`${SECTION_PAD_CLASS} border-y border-sage-border/60`}>
         <Container size="medium" className="text-center space-y-6">
           <span className="text-xs font-semibold uppercase tracking-widest text-site">
             CREATIVE VISION
@@ -445,7 +445,7 @@ export default function AboutPage() {
       </section>
 
       {/* 5. WHAT I DO — CORE RESPONSIBILITIES */}
-      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/20 border-y border-sage-border/60`}>
+      <section className={`${SECTION_PAD_CLASS} border-y border-sage-border/60`}>
         <Container className="space-y-10">
           <div className="text-center space-y-2.5 max-w-3xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">
@@ -709,7 +709,7 @@ export default function AboutPage() {
       </section>
 
       {/* 8. CREATIVE & PRODUCTION PHILOSOPHY */}
-      <section className={`${SECTION_PAD_CLASS} bg-sage-secondary/30 border-y border-sage-border/60`}>
+      <section className={`${SECTION_PAD_CLASS} border-y border-sage-border/60`}>
         <Container className="space-y-10">
           <div className="text-center space-y-2.5 max-w-3xl mx-auto">
             <span className="text-xs font-semibold uppercase tracking-widest text-site">

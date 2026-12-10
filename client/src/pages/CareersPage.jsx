@@ -231,7 +231,7 @@ export default function CareersPage() {
   const ctaButtonText = content?.cta?.buttonText || "Send Your Resume";
 
   return (
-    <div className={`min-h-screen bg-sage-bg text-forest ${PAGE_TOP_OFFSET_CLASS} selection:bg-[rgb(72,125,72)]/20`}>
+    <div className={`min-h-screen bg-transparent text-forest ${PAGE_TOP_OFFSET_CLASS} selection:bg-[rgb(72,125,72)]/20`}>
       <Container className="space-y-16 sm:space-y-20">
         {/* ==========================================
             1. HERO SECTION
