@@ -46,7 +46,19 @@ const envSchema = z.object({
     return normalized === "true" || normalized === "1" || normalized === "enabled" || normalized === "on";
   })
 }).superRefine((value, context) => {
-  const candidateDbUrl = (value.DATABASE_URL || value.PREVIEW_DATABASE_URL || "").trim();
+  const isVercelPreview = value.VERCEL_ENV === "preview";
+  const candidateDbUrl = (
+    (isVercelPreview
+      ? value.PREVIEW_DATABASE_URL
+      : value.DATABASE_URL)
+  || "").trim();
+  if (isVercelPreview && !value.PREVIEW_DATABASE_URL) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["PREVIEW_DATABASE_URL"],
+      message: "PREVIEW_DATABASE_URL is required in Vercel Preview; refusing to use a shared production DATABASE_URL."
+    });
+  }
   if (candidateDbUrl) {
     let parsedDbUrl = null;
     try {
@@ -62,7 +74,7 @@ const envSchema = z.object({
         message: "DATABASE_URL must be a valid postgresql:// or postgres:// URL."
       });
     }
-  } else if (value.NODE_ENV === "production") {
+  } else if (!isVercelPreview && value.NODE_ENV === "production") {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["DATABASE_URL"],
@@ -80,9 +92,6 @@ const envSchema = z.object({
   if (value.NODE_ENV === "production" && !value.TWO_FACTOR_ENCRYPTION_KEY) {
     console.warn("[CONFIG] TWO_FACTOR_ENCRYPTION_KEY is omitted in production; falling back to JWT_SECRET.");
   }
-  if (value.VERCEL_ENV === "preview" && !value.PREVIEW_DATABASE_URL && !value.DATABASE_URL) {
-    console.warn("[CONFIG] PREVIEW_DATABASE_URL is not set in Vercel Preview; using default DATABASE_URL.");
-  }
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -94,7 +103,11 @@ if (!parsed.success) {
 }
 
 const data = parsed.data;
-const databaseUrl = (data.DATABASE_URL || data.PREVIEW_DATABASE_URL || "").trim();
+const databaseUrl = (
+  data.VERCEL_ENV === "preview"
+    ? data.PREVIEW_DATABASE_URL || ""
+    : data.DATABASE_URL || ""
+).trim();
 
 export const env = {
   ...data,

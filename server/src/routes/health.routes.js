@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { env } from "../config/env.js";
-import { checkPostgresConnection, ensurePostgresSchema } from "../db/postgres.js";
+import { checkPostgresConnection, inspectPostgresSchema } from "../db/postgres.js";
 import { isPostgresAuthEnabled } from "../config/databaseMode.js";
 import { checkRedisHealth } from "../config/redis.js";
 
@@ -35,7 +35,7 @@ router.get("/", async (req, res) => {
     try {
       postgresStatus = (await checkPostgresConnection()) ? "connected" : "unavailable";
       if (postgresStatus === "connected") {
-        const schema = await ensurePostgresSchema();
+        const schema = await inspectPostgresSchema();
         schemaStatus = schema.status;
       }
     } catch (error) {

@@ -2,6 +2,7 @@
 
 import fallbackMedia from "../assets/the-editing-table-logo.png";
 import { sanitizeStudio } from "./sanitizeStudio.js";
+import { getApiConfigurationError } from "./apiConfiguration.js";
 
 const isVercelPreview = import.meta.env.VERCEL_ENV === "preview";
 const previewApiUrl = typeof import.meta.env.VITE_PREVIEW_API_URL === "string"
@@ -9,7 +10,11 @@ const previewApiUrl = typeof import.meta.env.VITE_PREVIEW_API_URL === "string"
   : "";
 const configuredApiRoot = isVercelPreview ? previewApiUrl : import.meta.env.VITE_API_URL;
 
-export const API_CONFIGURATION_ERROR = "";
+export const API_CONFIGURATION_ERROR = getApiConfigurationError({
+  vercelEnv: import.meta.env.VERCEL_ENV,
+  previewApiUrl,
+  productionApiUrl: import.meta.env.VITE_API_URL
+});
 
 export const API_ROOT = (() => {
   const configured = typeof configuredApiRoot === "string" ? configuredApiRoot.trim() : "";
