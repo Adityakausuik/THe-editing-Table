@@ -176,8 +176,6 @@ export function model(modelName, schema, collectionNameOverride) {
       CareersContent: "careerscontents",
       BrandCollaboration: "brandcollaborations",
       PortfolioItem: "portfolioitems",
-      HeroSlide: "heroslides",
-      HeroBackgroundVideo: "herobackgroundvideos",
       AboutMe: "aboutmes",
       VideoShowcaseItem: "videoshowcaseitems",
       VideoShowcaseSettings: "videoshowcasesettings",

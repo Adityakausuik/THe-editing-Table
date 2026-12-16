@@ -34,9 +34,7 @@ async function runBenchmark() {
     "/api/v1/cms/services",
     "/api/v1/cms/portfolio",
     "/api/v1/cms/about-me",
-    "/api/v1/reviews",
-    "/api/v1/hero-video/active",
-    "/api/v1/cms/hero-slides"
+    "/api/v1/reviews"
   ];
 
   const apiMetrics = [];

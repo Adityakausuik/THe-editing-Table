@@ -185,15 +185,7 @@ export async function invalidateCmsCache(moduleName) {
     `cms:sitesettings:*`
   ];
 
-  if (norm.includes("hero")) {
-    keysToClear.push(
-      "cms:hero:*",
-      "cms:hero:video:active",
-      "cms:hero-slides:*",
-      "cms:hero-slides:public",
-      "hero-video:*"
-    );
-  } else if (norm.includes("portfolio")) {
+  if (norm.includes("portfolio")) {
     keysToClear.push("cms:portfolio:*", "cms:portfolio:list", "cms:portfolio:admin");
   } else if (norm.includes("service")) {
     keysToClear.push("cms:services:*", "cms:services:list");

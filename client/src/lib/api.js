@@ -82,8 +82,6 @@ function notifyAuthSessionExpired(path) {
 }
 
 function cmsEventKey(rawUrl = "") {
-  if (rawUrl.includes("/hero-video")) return "hero-video";
-  if (rawUrl.includes("/hero-slides")) return "hero-slides";
   if (rawUrl.includes("/services")) return "services";
   if (rawUrl.includes("/portfolio")) return "portfolio";
   if (rawUrl.includes("/video-showcase")) return "video-showcase";

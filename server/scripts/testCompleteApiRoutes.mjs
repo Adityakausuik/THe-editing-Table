@@ -114,54 +114,6 @@ async function runCompleteApiAudit() {
     const cmsStats = await api("GET", "/api/v1/cms/stats");
     record("Dashboard", "/api/v1/cms/stats", "GET", 200, cmsStats.status, cmsStats.data?.success === true);
 
-    // 5. HERO BACKGROUND VIDEO
-    console.log("\n--- MODULE 5: Hero Background Video ---");
-    const heroPublic = await api("GET", "/api/v1/hero-video");
-    record("Hero Video", "/api/v1/hero-video [public]", "GET", 200, heroPublic.status, heroPublic.data?.success === true);
-
-    const heroAdmin = await api("GET", "/api/v1/admin/hero-video");
-    record("Hero Video", "/api/v1/admin/hero-video [admin]", "GET", 200, heroAdmin.status, heroAdmin.data?.success === true);
-
-    const heroDraft = await api("POST", "/api/v1/admin/hero-video/draft", {
-      title: "Hero Background Film",
-      videoUrl: "/uploads/hero/test_cinematic.mp4",
-      overlayOpacity: 0.35,
-      playbackSpeed: 1.0
-    });
-    record("Hero Video", "/api/v1/admin/hero-video/draft", "POST", 200, heroDraft.status, heroDraft.data?.success === true);
-
-    // 6. HERO SLIDES CMS
-    console.log("\n--- MODULE 6: Hero Slides CMS ---");
-    const heroSlidesPub = await api("GET", "/api/v1/cms/hero-slides");
-    record("Hero Slides", "/api/v1/cms/hero-slides [public]", "GET", 200, heroSlidesPub.status, Array.isArray(heroSlidesPub.data?.data));
-
-    const heroSlidesAdmin = await api("GET", "/api/v1/cms/hero-slides/admin");
-    record("Hero Slides", "/api/v1/cms/hero-slides/admin", "GET", 200, heroSlidesAdmin.status, heroSlidesAdmin.data?.success === true);
-
-    const createSlide = await api("POST", "/api/v1/cms/hero-slides/admin", {
-      slideKey: `audit_slide_${Date.now()}`,
-      title: "Precision Editorial",
-      subtitle: "Color Science & Master Finish",
-      mainImage: "/uploads/hero/cinematic.jpg",
-      order: 1,
-      active: true,
-      slideType: "ceo",
-      layoutType: "ceo_editorial",
-      status: "published"
-    });
-    record("Hero Slides", "/api/v1/cms/hero-slides/admin", "POST", 201, createSlide.status, createSlide.data?.success === true);
-    const slideId = createSlide.data?.data?._id;
-
-    if (slideId) {
-      const updateSlide = await api("PATCH", `/api/v1/cms/hero-slides/admin/${slideId}`, {
-        title: "Precision Editorial [Updated]"
-      });
-      record("Hero Slides", "/api/v1/cms/hero-slides/admin/:id", "PATCH", 200, updateSlide.status, updateSlide.data?.success === true);
-
-      const delSlide = await api("DELETE", `/api/v1/cms/hero-slides/admin/${slideId}`);
-      record("Hero Slides", "/api/v1/cms/hero-slides/admin/:id", "DELETE", 200, delSlide.status, delSlide.data?.success === true);
-    }
-
     // 7. ABOUT ME CMS
     console.log("\n--- MODULE 7: About Me CMS ---");
     const aboutPub = await api("GET", "/api/v1/cms/about-me");

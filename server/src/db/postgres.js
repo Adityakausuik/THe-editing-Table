@@ -23,7 +23,7 @@ export function getLastPostgresError() {
 export const REQUIRED_POSTGRES_TABLES = Object.freeze([
   "aboutmes", "adminactivitylogs", "auditlogs", "blogposts", "brandcollaborations",
   "careerscontents", "contactemails", "contactoffices", "contactphones", "contactsettings",
-  "emailotps", "enquiries", "herobackgroundvideos", "heroslides", "jobs", "jobapplications",
+  "emailotps", "enquiries", "jobs", "jobapplications",
   "media", "media_chunks", "media_upload_parts",
   "media_upload_sessions", "migration_runs", "mongo_migration_extras", "mongo_migration_mixed_bson",
   "portfolioitems", "reviews",

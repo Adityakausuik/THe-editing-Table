@@ -301,64 +301,6 @@ CREATE TABLE IF NOT EXISTS "enquiries" (
   "updated_at" TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS "herobackgroundvideos" (
-  "_id" TEXT PRIMARY KEY DEFAULT substr(replace(gen_random_uuid()::text, '-', ''), 1, 24),
-  "title" TEXT DEFAULT 'Hero Background Video',
-  "video_url" TEXT DEFAULT '',
-  "mobile_video_url" TEXT DEFAULT '',
-  "poster_url" TEXT DEFAULT '',
-  "video_type" TEXT DEFAULT 'video/mp4',
-  "status" TEXT DEFAULT 'draft',
-  "playback_settings__autoplay" BOOLEAN DEFAULT TRUE,
-  "playback_settings__muted" BOOLEAN DEFAULT TRUE,
-  "playback_settings__loop" BOOLEAN DEFAULT TRUE,
-  "playback_settings__plays_inline" BOOLEAN DEFAULT TRUE,
-  "overlay_opacity" DOUBLE PRECISION DEFAULT 0.35,
-  "video_position" TEXT DEFAULT 'center',
-  "playback_speed" DOUBLE PRECISION DEFAULT 1,
-  "file_metadata" JSONB,
-  "version" DOUBLE PRECISION DEFAULT 1,
-  "version_notes" TEXT DEFAULT '',
-  "created_by" TEXT DEFAULT '',
-  "updated_by" TEXT DEFAULT '',
-  "published_at" TIMESTAMPTZ DEFAULT NULL,
-  "__v" INTEGER NOT NULL DEFAULT 0,
-  "created_at" TIMESTAMPTZ,
-  "updated_at" TIMESTAMPTZ
-);
-
-CREATE TABLE IF NOT EXISTS "heroslides" (
-  "_id" TEXT PRIMARY KEY DEFAULT substr(replace(gen_random_uuid()::text, '-', ''), 1, 24),
-  "slide_number" DOUBLE PRECISION DEFAULT 1,
-  "slide_key" TEXT NOT NULL,
-  "slide_type" TEXT NOT NULL DEFAULT 'ceo',
-  "layout_type" TEXT DEFAULT 'ceo_editorial',
-  "label" TEXT DEFAULT '',
-  "eyebrow" TEXT DEFAULT '',
-  "heading_lines" JSONB,
-  "title" TEXT NOT NULL,
-  "subtitle" TEXT DEFAULT '',
-  "tag" TEXT DEFAULT '',
-  "caption" TEXT DEFAULT '',
-  "description" TEXT DEFAULT '',
-  "feature_items" JSONB,
-  "quote" TEXT DEFAULT '',
-  "cta_text" TEXT DEFAULT '',
-  "cta_link" TEXT DEFAULT '',
-  "trust_label" TEXT DEFAULT '',
-  "main_image" TEXT DEFAULT '',
-  "images" JSONB,
-  "image_grid" JSONB,
-  "featured_image_index" DOUBLE PRECISION DEFAULT 0,
-  "order" DOUBLE PRECISION DEFAULT 0,
-  "active" BOOLEAN DEFAULT TRUE,
-  "status" TEXT DEFAULT 'published',
-  "transition_duration" DOUBLE PRECISION DEFAULT 5000,
-  "__v" INTEGER NOT NULL DEFAULT 0,
-  "created_at" TIMESTAMPTZ,
-  "updated_at" TIMESTAMPTZ
-);
-
 CREATE TABLE IF NOT EXISTS "jobs" (
   "_id" TEXT PRIMARY KEY DEFAULT substr(replace(gen_random_uuid()::text, '-', ''), 1, 24),
   "title" TEXT NOT NULL,
@@ -825,20 +767,6 @@ CREATE INDEX IF NOT EXISTS "idx_emailotps_expires_at" ON "emailotps" ("expires_a
 
 
 CREATE INDEX IF NOT EXISTS "idx_enquiries_created_at" ON "enquiries" ("created_at" DESC);
-
-
-CREATE INDEX IF NOT EXISTS "idx_herobackgroundvideos_status" ON "herobackgroundvideos" ("status" ASC);
-
-
-CREATE UNIQUE INDEX IF NOT EXISTS "idx_heroslides_slide_key" ON "heroslides" ("slide_key" ASC);
-
-CREATE INDEX IF NOT EXISTS "idx_heroslides_order" ON "heroslides" ("order" ASC);
-
-CREATE INDEX IF NOT EXISTS "idx_heroslides_active" ON "heroslides" ("active" ASC);
-
-CREATE INDEX IF NOT EXISTS "idx_heroslides_status" ON "heroslides" ("status" ASC);
-
-CREATE INDEX IF NOT EXISTS "idx_heroslides_active_order" ON "heroslides" ("active" ASC, "order" ASC);
 
 
 CREATE INDEX IF NOT EXISTS "idx_jobs_status" ON "jobs" ("status" ASC);

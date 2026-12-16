@@ -44,7 +44,7 @@ test("errorHandler returns 503 and hides stack traces when VERCEL_ENV=production
   try {
     assert.equal(isProductionEnvironment(), true);
 
-    const req = { method: "GET", originalUrl: "/api/v1/hero-video/active", url: "/api/v1/hero-video/active", headers: {}, get: () => "" };
+    const req = { method: "GET", originalUrl: "/api/v1/cms/settings", url: "/api/v1/cms/settings", headers: {}, get: () => "" };
     const res = createResponseRecorder();
     const dbErr = Object.assign(new Error("DATABASE_URL is required to connect to PostgreSQL."), {
       code: "DATABASE_URL_MISSING"

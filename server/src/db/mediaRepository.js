@@ -58,7 +58,7 @@ export async function isPostgresMediaReferenced(url) {
   if (!url || typeof url !== "string") return false;
   const tables = [
     "aboutmes", "blogposts", "brandcollaborations", "careerscontents",
-    "heroslides", "portfolioitems", "reviews", "services",
+    "portfolioitems", "reviews", "services",
     "teammembers", "videoshowcaseitems"
   ];
   const pool = getPostgresPool();

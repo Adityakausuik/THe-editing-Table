@@ -8,7 +8,6 @@ const [
   { createApp },
   UserMod,
   { collectPostgresAuthUserChanges },
-  { saveHeroAsset },
   { sanitizeStudio },
   { validateEnquiryInput },
   { extractYouTubeId, isValidYouTubeUrl },
@@ -18,7 +17,6 @@ const [
   import("../app.js"),
   import("../models/User.model.js"),
   import("../db/authRepository.js"),
-  import("../middleware/heroVideoUpload.js"),
   import("../utils/sanitizeStudio.js"),
   import("../validators/enquiry.validator.js"),
   import("../utils/youtubeUtils.js"),
@@ -49,30 +47,6 @@ test("modelSchema proxy consumes nested 2FA recovery codes and marks path modifi
 
   const changes = collectPostgresAuthUserChanges(doc);
   assert.deepEqual(changes.twoFactor?.recoveryCodeHashes, ["hash-a", "hash-c"]);
-});
-
-test("heroVideoUpload saveHeroAsset validates video/image signatures without ReferenceError", async () => {
-  await assert.rejects(
-    saveHeroAsset({
-      originalname: "spoof.mp4",
-      mimetype: "video/mp4",
-      buffer: Buffer.from("NOT_A_VALID_MP4_HEADER_BYTES_1234"),
-      size: 33
-    }, "desktop"),
-    (err) => err.status === 400 && /missing (ftyp|media) box/i.test(err.message)
-  );
-
-  const validMp4 = Buffer.alloc(32);
-  validMp4.write("....ftypisom....", 0, "latin1");
-  await assert.rejects(
-    saveHeroAsset({
-      originalname: "wrong.mp4",
-      mimetype: "video/mp4",
-      buffer: validMp4,
-      size: validMp4.length
-    }, "poster"),
-    (err) => err.status === 400 && /Poster fallback asset must be an image/i.test(err.message)
-  );
 });
 
 test("sanitizeStudio preserves slugs, routes, tokens and filenames while normalizing copy", () => {

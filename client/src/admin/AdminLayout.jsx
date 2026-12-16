@@ -17,7 +17,6 @@ import {
   Star,
   UserCheck,
   Users,
-  Video,
   X
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -36,7 +35,6 @@ const navSections = [
   {
     title: "Content Modules",
     items: [
-      { label: "Hero Video Manager", path: "/admin/hero-video", icon: Video },
       { label: "Services Suite", path: "/admin/services", icon: Grid },
       { label: "Portfolio Showcase", path: "/admin/portfolio", icon: Images },
       { label: "Brand Collaborations", path: "/admin/collaborations", icon: Briefcase },

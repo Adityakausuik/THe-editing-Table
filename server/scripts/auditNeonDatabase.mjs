@@ -172,8 +172,6 @@ async function auditNeonDatabase() {
         m.path,
         m.size,
         pg_size_pretty(m.size::BIGINT) as size_pretty,
-        (SELECT COUNT(*) FROM "herobackgroundvideos" h WHERE h.video_url = m.url OR h.video_url LIKE '%' || m.filename || '%') AS hero_bg_refs,
-        (SELECT COUNT(*) FROM "heroslides" s WHERE s.main_image = m.url OR s.main_image LIKE '%' || m.filename || '%') AS hero_slide_refs,
         (SELECT COUNT(*) FROM "portfolioitems" p WHERE p.cover_image = m.url OR p.video_url = m.url OR p.cover_image LIKE '%' || m.filename || '%' OR p.video_url LIKE '%' || m.filename || '%') AS portfolio_refs
       FROM "media" m
       ORDER BY m.created_at DESC

@@ -6,7 +6,7 @@ async function run() {
     const tables = [
       "portfolioitems", "services", "teammembers", "brandcollaborations", 
       "blogposts", "reviews", "jobs", "jobapplications", "enquiries", 
-      "heroslides", "users", "media", "contactemails", "contactphones", 
+      "users", "media", "contactemails", "contactphones",
       "contactoffices", "workinghours"
     ];
     for (const t of tables) {

@@ -97,8 +97,12 @@ async function runBrowserE2E() {
       const hasWorkingPartners = pageText.includes("Working Partners");
       const hasWeddingGallery = pageText.includes("Wedding Gallery") && !url.includes("portfolio");
       const hasPhotoShowcase = pageText.includes("Photo Showcase") && !url.includes("portfolio");
+      const hasHeroVideoManager = pageText.includes("Hero Video Manager");
 
-      const passed = !hasSparkle && !hasWorkingPartners && !hasWeddingGallery && !hasPhotoShowcase;
+      const passed = !hasSparkle && !hasWorkingPartners && !hasWeddingGallery && !hasPhotoShowcase && !hasHeroVideoManager;
+      if (!passed) {
+        throw new Error("Removed module text or sparkle detected on page");
+      }
       console.log(`[PASS] UI Check: ${name} (${url}) -> Clean render, No Sparkles, No Removed Modules`);
       pageResults.push({ name, url, status: "PASS" });
     } catch (err) {
@@ -128,10 +132,9 @@ async function runBrowserE2E() {
   await page.waitForTimeout(1500);
   console.log(`✓ Admin login completed. Current URL: ${page.url()}`);
 
-  // 7. Test All 19 Admin Modules
+  // 7. Test Admin Modules
   const adminRoutes = [
     { name: "Dashboard Overview", path: "/admin/dashboard" },
-    { name: "Hero Background CMS", path: "/admin/hero-video" },
     { name: "Portfolio Showcase CMS", path: "/admin/portfolio" },
     { name: "Services Suite CMS", path: "/admin/services" },
     { name: "Brand Collaborations CMS", path: "/admin/collaborations" },
