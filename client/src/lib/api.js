@@ -216,11 +216,13 @@ export function isPlaceholderPhone(value) {
 export function isDemoContentItem(item) {
   if (!item || typeof item !== "object") return false;
   if (item.isDemo === true) return true;
-  if (String(item.slug || "").toLowerCase().startsWith("demo-")) return true;
+  const explicitlyNonDemo = item.isDemo === false;
+  if (!explicitlyNonDemo && String(item.slug || "").toLowerCase().startsWith("demo-")) return true;
   const copy = String(
     item.testimonial || item.feedback || item.shortDescription || item.description || ""
   );
-  return /^\s*sample demo/i.test(copy);
+  if (/^\s*sample demo\s+(feedback|project)\s*:/i.test(copy)) return true;
+  return !explicitlyNonDemo && /^\s*sample demo\b/i.test(copy);
 }
 
 export async function getCmsData(path) {

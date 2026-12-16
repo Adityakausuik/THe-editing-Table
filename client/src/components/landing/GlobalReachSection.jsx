@@ -1,4 +1,4 @@
-/* global BroadcastChannel, ResizeObserver */
+/* global ResizeObserver */
 import { useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import { m, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
@@ -13,7 +13,17 @@ import {
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
 import CountryClientsShowcase from "./CountryClientsShowcase.jsx";
+import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
+import {
+  COUNTRY_COORDINATE_LOOKUP,
+  getCountryNameByCode,
+  getFlagEmoji,
+  resolveCountryIsoCode
+} from "../../admin/data/countries.js";
+
 const Interactive3DGlobe = lazy(() => import("./Interactive3DGlobe.jsx"));
+
+const resolveIsoCode = resolveCountryIsoCode;
 
 function parseFiniteRating(rawValue) {
   if (rawValue === null || rawValue === undefined || rawValue === "") return null;
@@ -24,12 +34,19 @@ function parseFiniteRating(rawValue) {
 
 function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
   const byCountry = new Map();
+  const unassigned = [];
   const seenIds = new Set();
 
-  const appendClient = (rawCode, rawCountry, client) => {
-    const code = resolveIsoCode(rawCode, rawCountry);
-    if (!code) return;
+  const appendClient = (rawCode, rawCountry, rawCity, client) => {
     if (!client.name && !client.testimonial && !client.photo) return;
+    const code = resolveIsoCode(rawCode, rawCountry, rawCity);
+    if (!code) {
+      if (client.id && !seenIds.has(`global:${client.id}`)) {
+        seenIds.add(`global:${client.id}`);
+        unassigned.push(client);
+      }
+      return;
+    }
     if (client.id && seenIds.has(`${code}:${client.id}`)) return;
     if (client.id) seenIds.add(`${code}:${client.id}`);
     const list = byCountry.get(code) || [];
@@ -38,18 +55,18 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
   };
 
   collaborations.forEach((item) => {
-    if (!item || item.published === false || item.active === false || item.isFallback) return;
+    if (!item || item.published === false || item.active === false || item.isPublished === false || item.isFallback) return;
     const id = item._id || item.id;
     if (!id) return;
-    const rawName = String(item.clientName || item.brandName || item.title || "").trim();
-    const rawBrand = String(item.brandName || "").trim();
+    const rawName = String(item.clientName || item.brandName || item.companyName || item.title || "").trim();
+    const rawBrand = String(item.brandName || item.companyName || "").trim();
     const primaryPhoto = String(item.clientPhoto || item.brandLogo || item.logo || "").trim();
     const portfolioThumb = String(item.portfolioThumbnail || item.coverImage || item.heroImage || "").trim();
     const collabDate = String(
       item.collaborationDate || (item.projectDate && item.projectDate !== "2026" ? item.projectDate : "")
     ).trim();
 
-    appendClient(item.countryCode, item.country, {
+    appendClient(item.countryCode, item.country, item.city, {
       id: `collab-${id}`,
       name: rawName,
       company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
@@ -70,7 +87,7 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
     if (!id) return;
     const rawName = String(review.name || review.company || "").trim();
     const rawCompany = String(review.company || "").trim();
-    appendClient(review.countryCode, review.country, {
+    appendClient(review.countryCode, review.country, review.city, {
       id: `review-${id}`,
       name: rawName,
       company: review.name && rawCompany && rawCompany !== rawName ? rawCompany : "",
@@ -90,51 +107,13 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
     );
   });
 
-  return byCountry;
+  return {
+    byCountry,
+    unassigned: unassigned.slice().sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
+  };
 }
-import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
-import { WORLD_COUNTRIES, getFlagEmoji } from "../../admin/data/countries.js";
 
 gsap.registerPlugin(ScrollTrigger);
-
-/**
- * Representative geographic coordinates used solely to orient the 3D globe
- * toward any active CMS country when clicked in the 3D orbital ring.
- */
-const COUNTRY_COORDINATE_LOOKUP = {
-  IN: { city: "Chandigarh", lat: 30.7333, lon: 76.7794 },
-  CH: { city: "Zurich", lat: 47.3769, lon: 8.5417 },
-  GB: { city: "London", lat: 51.5074, lon: -0.1278 },
-  CA: { city: "Toronto", lat: 43.6532, lon: -79.3832 },
-  US: { city: "New York", lat: 40.7128, lon: -74.0060 },
-  FR: { city: "Paris", lat: 48.8566, lon: 2.3522 },
-  IT: { city: "Milan", lat: 45.4642, lon: 9.1900 },
-  AE: { city: "Dubai", lat: 25.2048, lon: 55.2708 },
-  JP: { city: "Tokyo", lat: 35.6762, lon: 139.6503 },
-  AU: { city: "Sydney", lat: -33.8688, lon: 151.2093 },
-  MC: { city: "Monaco", lat: 43.7384, lon: 7.4246 },
-  DE: { city: "Berlin", lat: 52.5200, lon: 13.4050 },
-  SG: { city: "Singapore", lat: 1.3521, lon: 103.8198 },
-  ES: { city: "Madrid", lat: 40.4168, lon: -3.7038 },
-  NL: { city: "Amsterdam", lat: 52.3676, lon: 4.9041 },
-  NZ: { city: "Auckland", lat: -36.8485, lon: 174.7633 },
-  BR: { city: "Sao Paulo", lat: -23.5505, lon: -46.6333 }
-};
-
-function resolveIsoCode(rawCode, rawCountryName) {
-  const code = String(rawCode || "").trim().toUpperCase();
-  if (code.length === 2) {
-    if (code === "UK") return "GB";
-    return code;
-  }
-  const name = String(rawCountryName || "").trim().toLowerCase();
-  if (!name) return "";
-  if (["united kingdom", "uk", "england", "great britain"].includes(name)) return "GB";
-  if (["united states", "united states of america", "usa", "us"].includes(name)) return "US";
-  if (["uae", "united arab emirates"].includes(name)) return "AE";
-  const match = WORLD_COUNTRIES.find((c) => c.name.toLowerCase() === name);
-  return match ? match.code : "";
-}
 
 function clamp01(val) {
   return val < 0 ? 0 : val > 1 ? 1 : val;
@@ -288,28 +267,13 @@ export default function GlobalReachSection() {
 
       if (collabRes.status === "fulfilled" && Array.isArray(collabRes.value?.data)) {
         const realPublishedCompanies = collabRes.value.data.filter((item) => {
-          const isRealRecord = Boolean(item._id || item.id);
-          const isPublished = item.published !== false && item.active !== false;
+          const isRealRecord = Boolean(item && (item._id || item.id));
+          const isPublished =
+            item?.published !== false && item?.active !== false && item?.isPublished !== false;
           const hasClientOrBrand = Boolean(
-            item.clientName || item.brandName || item.companyName || item.title
+            item?.clientName || item?.brandName || item?.companyName || item?.title
           );
-          const rawLat = item.latitude ?? item.lat;
-          const rawLon = item.longitude ?? item.lon;
-          const hasCoords =
-            rawLat !== null &&
-            rawLat !== undefined &&
-            rawLat !== "" &&
-            rawLon !== null &&
-            rawLon !== undefined &&
-            rawLon !== "" &&
-            Number.isFinite(Number(rawLat)) &&
-            Number.isFinite(Number(rawLon));
-          const hasGeoInfo = Boolean(
-            (item.city && String(item.city).trim()) ||
-            (item.country && String(item.country).trim()) ||
-            hasCoords
-          );
-          return isRealRecord && !isDemoContentItem(item) && isPublished && hasClientOrBrand && hasGeoInfo;
+          return isRealRecord && !isDemoContentItem(item) && isPublished && hasClientOrBrand;
         });
         setCollaborations(realPublishedCompanies);
       }
@@ -342,28 +306,29 @@ export default function GlobalReachSection() {
         })
       : null;
 
-    let channel;
-    if (typeof BroadcastChannel === "function") {
-      try {
-        channel = new BroadcastChannel("editing-table-cms");
-        channel.onmessage = (e) => {
-          if (e.data?.key === "globalReach" || e.data?.key === "collaborations" || e.data?.key === "reviews") {
-            loadCmsData();
-          }
-        };
-      } catch {
-        // ignore
-      }
+    let lastFocusRefreshAt = Date.now();
+    const refreshIfVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastFocusRefreshAt < 1500) return;
+      lastFocusRefreshAt = now;
+      loadCmsData();
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("focus", refreshIfVisible);
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", refreshIfVisible);
     }
 
     return () => {
       if (typeof unsub === "function") unsub();
-      if (channel) {
-        try {
-          channel.close();
-        } catch {
-          // ignore
-        }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("focus", refreshIfVisible);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", refreshIfVisible);
       }
     };
   }, [loadCmsData]);
@@ -390,19 +355,21 @@ export default function GlobalReachSection() {
 
   // 1. Active Globe Hub Locations (from CMS or fallback while loading)
   const allLocations = useMemo(() => {
-    const raw = Array.isArray(cmsConfig?.locations) && cmsConfig.locations.length > 0
+    const hasExplicitLocations = Array.isArray(cmsConfig?.locations) && cmsConfig.locations.length > 0;
+    const hasExplicitCountries = Array.isArray(cmsConfig?.countries) && cmsConfig.countries.length > 0;
+    const raw = hasExplicitLocations
       ? cmsConfig.locations
-      : GLOBAL_LOCATIONS;
-    return raw.filter((l) => l.active !== false);
-  }, [cmsConfig?.locations]);
+      : (!cmsLoaded || !hasExplicitCountries ? GLOBAL_LOCATIONS : []);
+    return raw.filter((l) => l && l.active !== false && !l.isDemo);
+  }, [cmsConfig?.locations, cmsConfig?.countries, cmsLoaded]);
 
   // Country -> Client records map built strictly from real persisted Collaborations & Approved Reviews
-  const countryClientsMap = useMemo(
+  const { byCountry: countryClientsMap, unassigned: unassignedClients } = useMemo(
     () => buildCountryClientsMap(collaborations, approvedReviews),
     [collaborations, approvedReviews]
   );
 
-  const hasAnyCountryClients = countryClientsMap.size > 0;
+  const hasAnyCountryClients = countryClientsMap.size > 0 || unassignedClients.length > 0;
 
   // 2. Complete Dynamic List of Configured Working Countries (India FIRST, then all CMS working countries)
   const workingCountries = useMemo(() => {
@@ -462,26 +429,10 @@ export default function GlobalReachSection() {
         });
       });
 
-    // Track explicitly disabled countries/locations so collaboration fallback never re-enables disabled countries
-    const disabledIsoCodes = new Set();
-    (Array.isArray(cmsConfig?.countries) ? cmsConfig.countries : []).forEach((c) => {
-      if (c && c.active === false) {
-        const iso = resolveIsoCode(c.code || c.id, c.name);
-        if (iso) disabledIsoCodes.add(iso);
-      }
-    });
-    (Array.isArray(cmsConfig?.locations) ? cmsConfig.locations : []).forEach((loc) => {
-      if (loc && loc.active === false) {
-        const iso = resolveIsoCode(loc.countryCode, loc.country);
-        if (iso) disabledIsoCodes.add(iso);
-      }
-    });
-
     // Also incorporate any unique active countries from published brand collaborations
     collaborations.forEach((collab, idx) => {
-      if (!collab?.country && !collab?.countryCode) return;
-      const code = resolveIsoCode(collab.countryCode, collab.country);
-      if (!code || byCode.has(code) || disabledIsoCodes.has(code)) return;
+      const code = resolveIsoCode(collab?.countryCode, collab?.country, collab?.city);
+      if (!code || byCode.has(code)) return;
       const geoPreset = COUNTRY_COORDINATE_LOOKUP[code];
       const lat = Number.isFinite(Number(collab.latitude ?? collab.lat))
         ? Number(collab.latitude ?? collab.lat)
@@ -489,13 +440,14 @@ export default function GlobalReachSection() {
       const lon = Number.isFinite(Number(collab.longitude ?? collab.lon))
         ? Number(collab.longitude ?? collab.lon)
         : geoPreset?.lon ?? 0;
+      const resolvedName = String(collab.country || "").trim() || getCountryNameByCode(code) || code;
 
       byCode.set(code, {
         id: `country-${code.toLowerCase()}`,
         code,
-        name: String(collab.country).trim(),
+        name: resolvedName,
         city: collab.city || geoPreset?.city || "",
-        label: collab.city ? `${collab.city}, ${collab.country}` : collab.country,
+        label: collab.city ? `${collab.city}, ${resolvedName}` : resolvedName,
         flag: getFlagEmoji(code),
         flagUrl: "",
         lat,
@@ -516,6 +468,21 @@ export default function GlobalReachSection() {
 
     return merged;
   }, [cmsConfig?.locations, cmsConfig?.countries, cmsLoaded, collaborations]);
+
+  useEffect(() => {
+    setFocusedOrbitCountry((prev) => {
+      if (!prev) return null;
+      const prevCode = resolveIsoCode(prev.countryCode, prev.country, prev.city);
+      const stillPresent = workingCountries.some((c) => c.code === prevCode);
+      return stillPresent ? prev : null;
+    });
+    setScrollActiveCountry((prev) => {
+      if (!prev) return null;
+      const match = workingCountries.find((c) => c.code === prev.code);
+      if (!match) activeScrollCodeRef.current = null;
+      return match || null;
+    });
+  }, [workingCountries]);
 
   const activeCountry = useMemo(() => {
     if (focusedOrbitCountry) {
@@ -547,16 +514,23 @@ export default function GlobalReachSection() {
   }, [workingCountries, countryClientsMap]);
 
   const showcaseCountry =
-    activeCountryClients.length > 0 ? activeCountry : firstPopulatedCountry || activeCountry;
-  const showcaseClients = showcaseCountry?.code
-    ? countryClientsMap.get(showcaseCountry.code) || []
-    : [];
+    countryClientsMap.size > 0
+      ? activeCountryClients.length > 0
+        ? activeCountry
+        : firstPopulatedCountry || activeCountry
+      : activeCountry || (unassignedClients.length > 0 ? { id: "global", code: "", name: "Global", flag: "🌐" } : null);
+  const showcaseClients =
+    countryClientsMap.size > 0
+      ? showcaseCountry?.code
+        ? countryClientsMap.get(showcaseCountry.code) || []
+        : []
+      : unassignedClients;
 
   const allHubLocations = useMemo(() => {
     const hubMap = new Map();
     allLocations.forEach((loc) => {
       if (!loc || loc.active === false) return;
-      const code = resolveIsoCode(loc.countryCode, loc.country) || String(loc.country || "").toUpperCase();
+      const code = resolveIsoCode(loc.countryCode, loc.country, loc.city) || String(loc.country || "").toUpperCase();
       const cityKey = `${code}:${String(loc.city || loc.country || loc.id).trim().toLowerCase()}`;
       if (!hubMap.has(cityKey)) {
         hubMap.set(cityKey, loc);
@@ -564,11 +538,11 @@ export default function GlobalReachSection() {
     });
 
     collaborations.forEach((collab) => {
-      if (!collab || collab.published === false || collab.active === false) return;
+      if (!collab || collab.published === false || collab.active === false || collab.isPublished === false) return;
+      const code = resolveIsoCode(collab.countryCode, collab.country, collab.city);
       const cityName = String(collab.city || "").trim();
-      const countryName = String(collab.country || "").trim();
-      if (!cityName && !countryName) return;
-      const code = resolveIsoCode(collab.countryCode, countryName);
+      const countryName = String(collab.country || "").trim() || getCountryNameByCode(code);
+      if (!cityName && !countryName && !code) return;
       const geoPreset = COUNTRY_COORDINATE_LOOKUP[code];
       const rawLat = collab.latitude ?? collab.lat;
       const rawLon = collab.longitude ?? collab.lon;
@@ -583,8 +557,8 @@ export default function GlobalReachSection() {
         Number.isFinite(Number(rawLon));
       const lat = hasCoords ? Number(rawLat) : geoPreset?.lat ?? 20;
       const lon = hasCoords ? Number(rawLon) : geoPreset?.lon ?? 0;
-      const resolvedCountry = countryName || geoPreset?.name || code;
-      const resolvedCity = cityName || resolvedCountry;
+      const resolvedCountry = countryName || geoPreset?.city || code;
+      const resolvedCity = cityName || geoPreset?.city || resolvedCountry;
       const cityKey = `${code || resolvedCountry.toUpperCase()}:${resolvedCity.toLowerCase()}`;
       if (!hubMap.has(cityKey)) {
         hubMap.set(cityKey, {
@@ -605,10 +579,17 @@ export default function GlobalReachSection() {
 
   const globeActiveLocation = useMemo(() => {
     if (focusedOrbitCountry) return focusedOrbitCountry;
-    const targetCountry = scrollActiveCountry || workingCountries[0];
+    const isInitialUnpopulatedDefault =
+      activeCountryClients.length === 0 &&
+      firstPopulatedCountry &&
+      lastOrbitProgressRef.current < 0.05 &&
+      (!scrollActiveCountry || scrollActiveCountry.code === workingCountries[0]?.code);
+    const targetCountry = isInitialUnpopulatedDefault
+      ? firstPopulatedCountry
+      : scrollActiveCountry || workingCountries[0];
     if (targetCountry) {
       const matchedHub = allHubLocations.find(
-        (loc) => resolveIsoCode(loc.countryCode, loc.country) === targetCountry.code
+        (loc) => resolveIsoCode(loc.countryCode, loc.country, loc.city) === targetCountry.code
       );
       if (matchedHub) return matchedHub;
       return {
@@ -622,7 +603,7 @@ export default function GlobalReachSection() {
       };
     }
     return allHubLocations[0] || GLOBAL_LOCATIONS[0];
-  }, [focusedOrbitCountry, scrollActiveCountry, workingCountries, allHubLocations]);
+  }, [focusedOrbitCountry, activeCountryClients.length, firstPopulatedCountry, scrollActiveCountry, workingCountries, allHubLocations]);
 
   const handleGlobeSelectLocation = useCallback((idx, locId) => {
     const matchLoc = locId
@@ -869,7 +850,10 @@ export default function GlobalReachSection() {
             invalidateOnRefresh: true,
             start: () => computePinStartTop(stageRef.current),
             end: () => `+=${Math.round(getStableViewportHeight() * 1.65)}`,
-            scrub: 0.45,
+            // Keep the rendered state exactly synchronized with scroll position. Time-based
+            // scrub can continue updating this pinned stage after the trigger has reversed
+            // across a section boundary.
+            scrub: true,
             onRefresh: (self) => {
               applyOrbitProgressRef.current?.(self.progress, false);
             },

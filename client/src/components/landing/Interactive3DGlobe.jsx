@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import * as THREE from "three";
 import { MapPin, X } from "lucide-react";
 import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
-import { mediaUrl } from "../../lib/api.js";
+import { isDemoContentItem, mediaUrl } from "../../lib/api.js";
+import { resolveCountryIsoCode } from "../../admin/data/countries.js";
 
 const GLOBE_RADIUS = 1.35;
 
@@ -43,32 +44,38 @@ function hasValidCoordinates(lat, lon) {
 /**
  * Filters actual published collaborations belonging to the currently selected globe location.
  */
-function matchCompaniesForLocation(activeLoc, collaborations = []) {
+export function matchCompaniesForLocation(activeLoc, collaborations = []) {
   if (!activeLoc || !Array.isArray(collaborations) || collaborations.length === 0) return [];
 
+  const targetIso = resolveCountryIsoCode(activeLoc.countryCode, activeLoc.country, activeLoc.city);
   const targetCity = normalizeGeoText(activeLoc.city);
   const targetCountry = normalizeGeoText(activeLoc.country);
   const targetLat = Number(activeLoc.lat);
   const targetLon = Number(activeLoc.lon);
 
   return collaborations.filter((item) => {
-    if (!item || item.published === false || item.active === false) return false;
+    if (!item || item.published === false || item.active === false || item.isPublished === false) return false;
+    if (isDemoContentItem(item)) return false;
     const isRealRecord = Boolean(item._id || item.id);
     if (!isRealRecord) return false;
+
+    const itemIso = resolveCountryIsoCode(item.countryCode, item.country, item.city);
+    if (targetIso && itemIso) {
+      return itemIso === targetIso;
+    }
 
     const itemCity = normalizeGeoText(item.city);
     const itemCountry = normalizeGeoText(item.country);
 
-    if (itemCity && targetCity) {
-      if (itemCity === targetCity) {
-        return !itemCountry || !targetCountry || itemCountry === targetCountry;
-      }
-      // Also match if city starts/contains clean match e.g. "Toronto" vs "Greater Toronto"
-      return false;
+    if (itemCountry && targetCountry) {
+      return itemCountry === targetCountry;
     }
 
-    if (!itemCity && itemCountry && targetCountry && itemCountry === targetCountry) {
-      return true;
+    if (itemCity && targetCity) {
+      if (itemCity === targetCity || itemCity.includes(targetCity) || targetCity.includes(itemCity)) {
+        return !itemCountry || !targetCountry || itemCountry === targetCountry;
+      }
+      return false;
     }
 
     if (hasValidCoordinates(item.latitude ?? item.lat, item.longitude ?? item.lon)) {

@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
-import { WORLD_COUNTRIES, getFlagEmoji } from "../data/countries.js";
+import { WORLD_COUNTRIES, getFlagEmoji, resolveCountryIsoCode } from "../data/countries.js";
 
 const CITY_COORDINATE_PRESETS = {
   IN: { city: "Chandigarh", lat: 30.7333, lon: 76.7794 },
@@ -44,17 +44,7 @@ const CITY_COORDINATE_PRESETS = {
   DE: { city: "Berlin", lat: 52.52, lon: 13.405 }
 };
 
-export function resolveIsoCode(rawCode, rawCountryName) {
-  const code = String(rawCode || "").trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(code)) return code === "UK" ? "GB" : code;
-  const name = String(rawCountryName || "").trim().toLowerCase();
-  if (!name) return "";
-  if (["united kingdom", "uk", "england", "great britain"].includes(name)) return "GB";
-  if (["united states", "united states of america", "usa", "us"].includes(name)) return "US";
-  if (["uae", "united arab emirates"].includes(name)) return "AE";
-  const match = WORLD_COUNTRIES.find((c) => c.name.toLowerCase() === name);
-  return match ? match.code : "";
-}
+export const resolveIsoCode = resolveCountryIsoCode;
 
 /**
  * Combines stored `countries` and `locations` arrays into a unified ordered country list keyed by ISO code,

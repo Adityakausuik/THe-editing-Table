@@ -21,11 +21,18 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
 import { GLOBAL_LOCATIONS } from "../../data/globalLocations.js";
-import { WORLD_COUNTRIES, getFlagEmoji } from "../data/countries.js";
+import {
+  WORLD_COUNTRIES,
+  getCountryCoordinates,
+  getCountryNameByCode,
+  getFlagEmoji,
+  resolveCountryIsoCode,
+  resolveCountryIsoCode as resolveIsoCode
+} from "../data/countries.js";
 import MediaUploadDropzone from "../components/MediaUploadDropzone.jsx";
 import CmsOrderControls from "../components/CmsOrderControls.jsx";
 import { CollectionPagination, CollectionStatusFilter, useAdminCollectionView } from "../components/AdminCollectionView.jsx";
-import GlobalReachManager, { resolveIsoCode } from "../components/GlobalReachManager.jsx";
+import GlobalReachManager from "../components/GlobalReachManager.jsx";
 
 export default function CollaborationsCMS() {
   const [activeTab, setActiveTab] = useState("projects"); // "global-reach" | "projects"
@@ -141,7 +148,7 @@ export default function CollaborationsCMS() {
     setEditingItem(item);
     setModalError("");
     if (item) {
-      const resolvedCode = resolveIsoCode(item.countryCode, item.country);
+      const resolvedCode = resolveCountryIsoCode(item.countryCode, item.country, item.city);
       setFormData({
         title: item.title || "",
         brandName: item.brandName || item.companyName || item.brand || "",
@@ -198,14 +205,15 @@ export default function CollaborationsCMS() {
     const code = e.target.value;
     if (!code) return;
     const countryObj = selectableCountries.find((c) => c.code === code);
-    const hub = hubLocations.find((l) => resolveIsoCode(l.countryCode, l.country) === code);
+    const hub = hubLocations.find((l) => resolveCountryIsoCode(l.countryCode, l.country) === code);
+    const preset = getCountryCoordinates(code);
     setFormData((prev) => ({
       ...prev,
       countryCode: code,
-      country: countryObj?.name || prev.country,
-      city: hub?.city || prev.city,
-      latitude: hub?.lat ?? prev.latitude,
-      longitude: hub?.lon ?? prev.longitude
+      country: countryObj?.name || getCountryNameByCode(code) || prev.country,
+      city: hub?.city || preset?.city || prev.city,
+      latitude: hub?.lat ?? preset?.lat ?? prev.latitude,
+      longitude: hub?.lon ?? preset?.lon ?? prev.longitude
     }));
   };
 
@@ -217,7 +225,7 @@ export default function CollaborationsCMS() {
     setFormData((prev) => ({
       ...prev,
       country: hub.country || prev.country,
-      countryCode: resolveIsoCode(hub.countryCode, hub.country) || prev.countryCode,
+      countryCode: resolveCountryIsoCode(hub.countryCode, hub.country, hub.city) || prev.countryCode,
       city: hub.city || prev.city,
       latitude: hub.lat ?? prev.latitude,
       longitude: hub.lon ?? prev.longitude
@@ -251,7 +259,8 @@ export default function CollaborationsCMS() {
         : `/api/v1/cms/collaborations/${editingItem._id}`;
       const method = isNew ? "POST" : "PATCH";
 
-      const resolvedIso = resolveIsoCode(formData.countryCode, formData.country);
+      const resolvedIso = resolveCountryIsoCode(formData.countryCode, formData.country, formData.city);
+      const resolvedCountry = (formData.country || "").trim() || getCountryNameByCode(resolvedIso);
 
       const payload = {
         ...formData,
@@ -262,7 +271,7 @@ export default function CollaborationsCMS() {
         brandLogo: formData.logo || "",
         coverImage: formData.heroImage || "",
         videoUrl: (formData.videoUrl || "").trim(),
-        country: (formData.country || "").trim(),
+        country: resolvedCountry,
         countryCode: resolvedIso,
         city: (formData.city || "").trim(),
         latitude: formData.latitude === "" || formData.latitude === null ? null : Number(formData.latitude),
@@ -629,7 +638,7 @@ export default function CollaborationsCMS() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => {
                 const isSelected = selectedIds.includes(item._id);
-                const countryIso = resolveIsoCode(item.countryCode, item.country);
+                const countryIso = resolveCountryIsoCode(item.countryCode, item.country, item.city);
                 return (
                   <div
                     key={item._id}
@@ -658,8 +667,11 @@ export default function CollaborationsCMS() {
                       />
                       <div className="absolute top-3 right-3 flex items-center gap-1.5">
                         {item.isDemo && (
-                          <span className="rounded-full bg-amber-100 border border-amber-400 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-950 shadow-xs">
-                            DEMO
+                          <span
+                            title="Seeded demo preview record — hidden on the live public website"
+                            className="rounded-full bg-amber-100 border border-amber-400 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-950 shadow-xs"
+                          >
+                            DEMO · Hidden Live
                           </span>
                         )}
                         <span className="rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] font-mono">
@@ -681,6 +693,17 @@ export default function CollaborationsCMS() {
                         )}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                item.active
+                                  ? item.isDemo
+                                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                                    : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                  : "bg-rose-50 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {item.active ? (item.isDemo ? "Demo Active" : "Active") : "Inactive"}
+                            </span>
                             <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
                               {item.category || "Production Partner"}
                             </span>
@@ -703,11 +726,11 @@ export default function CollaborationsCMS() {
                             </p>
                           )}
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[11px] text-site font-medium">
-                            {(item.city || item.country) && (
+                            {(item.city || item.country || countryIso) && (
                               <span className="inline-flex items-center gap-1">
                                 <MapPin className="h-3 w-3 shrink-0" />
                                 {countryIso ? `${getFlagEmoji(countryIso)} ` : ""}
-                                {[item.city, item.country].filter(Boolean).join(", ")}
+                                {[item.city, item.country || getCountryNameByCode(countryIso)].filter(Boolean).join(", ")}
                               </span>
                             )}
                             {item.collaborationDate && (
@@ -979,7 +1002,18 @@ export default function CollaborationsCMS() {
                       <input
                         type="text"
                         value={formData.country}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, country: e.target.value }))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const matchedCode = resolveCountryIsoCode("", val, formData.city);
+                          const coords = matchedCode ? getCountryCoordinates(matchedCode) : null;
+                          setFormData((prev) => ({
+                            ...prev,
+                            country: val,
+                            countryCode: matchedCode || prev.countryCode,
+                            latitude: (prev.latitude === "" || prev.latitude === null) && coords ? coords.lat : prev.latitude,
+                            longitude: (prev.longitude === "" || prev.longitude === null) && coords ? coords.lon : prev.longitude
+                          }));
+                        }}
                         placeholder="e.g. India"
                         className="field-luxury text-xs py-2"
                       />
@@ -992,7 +1026,19 @@ export default function CollaborationsCMS() {
                         type="text"
                         maxLength={2}
                         value={formData.countryCode}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, countryCode: e.target.value.toUpperCase() }))}
+                        onChange={(e) => {
+                          const code = e.target.value.toUpperCase();
+                          const resolved = code.length === 2 ? resolveCountryIsoCode(code) : "";
+                          const resolvedName = resolved ? getCountryNameByCode(resolved) : "";
+                          const coords = resolved ? getCountryCoordinates(resolved) : null;
+                          setFormData((prev) => ({
+                            ...prev,
+                            countryCode: code,
+                            country: resolvedName && !prev.country.trim() ? resolvedName : prev.country,
+                            latitude: (prev.latitude === "" || prev.latitude === null) && coords ? coords.lat : prev.latitude,
+                            longitude: (prev.longitude === "" || prev.longitude === null) && coords ? coords.lon : prev.longitude
+                          }));
+                        }}
                         placeholder="IN"
                         className="field-luxury text-xs py-2 font-mono uppercase"
                       />
@@ -1004,7 +1050,20 @@ export default function CollaborationsCMS() {
                       <input
                         type="text"
                         value={formData.city}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, city: e.target.value }))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const inferredIso = !formData.countryCode && !formData.country.trim() ? resolveCountryIsoCode("", "", val) : "";
+                          const inferredName = inferredIso ? getCountryNameByCode(inferredIso) : "";
+                          const coords = inferredIso ? getCountryCoordinates(inferredIso) : null;
+                          setFormData((prev) => ({
+                            ...prev,
+                            city: val,
+                            countryCode: prev.countryCode || inferredIso,
+                            country: prev.country.trim() ? prev.country : inferredName,
+                            latitude: (prev.latitude === "" || prev.latitude === null) && coords ? coords.lat : prev.latitude,
+                            longitude: (prev.longitude === "" || prev.longitude === null) && coords ? coords.lon : prev.longitude
+                          }));
+                        }}
                         placeholder="e.g. Chandigarh"
                         className="field-luxury text-xs py-2"
                       />

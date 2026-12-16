@@ -244,3 +244,11 @@ export async function checkRedisHealth() {
     };
   }
 }
+
+/**
+ * Reports whether an external distributed Redis connection is active.
+ * Process-local memory fallback must not be used for public multi-instance API caching.
+ */
+export function isDistributedCacheReady() {
+  return Boolean(isRedisConnected && redisClient);
+}
