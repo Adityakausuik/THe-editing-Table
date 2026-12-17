@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { m, useReducedMotion } from "framer-motion";
-import { Calendar, Play, Star } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Play, Star } from "lucide-react";
 import { mediaUrl } from "../../lib/api.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -143,19 +143,30 @@ function RatingStars({ rating }) {
  */
 export default function CountryClientsShowcase({ country, clients, visible, flagElement }) {
   const shouldReduceMotion = useReducedMotion();
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const firstTestimonialIndex = useMemo(() => {
+    if (!Array.isArray(clients) || clients.length === 0) return 0;
+    const idx = clients.findIndex((c) => Boolean(c?.testimonial && String(c.testimonial).trim()));
+    return idx >= 0 ? idx : 0;
+  }, [clients]);
+
+  const [selectedIdx, setSelectedIdx] = useState(firstTestimonialIndex);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    setSelectedIdx(0);
-  }, [country?.code, clients?.length]);
+    setSelectedIdx(firstTestimonialIndex);
+    setExpanded(false);
+  }, [country?.code, firstTestimonialIndex, clients?.length]);
 
   const hasClients = Boolean(visible && country && Array.isArray(clients) && clients.length > 0);
   if (!hasClients) return null;
 
-  const activeClient = clients[selectedIdx] || clients[0];
+  const safeIdx = selectedIdx >= 0 && selectedIdx < clients.length ? selectedIdx : 0;
+  const activeClient = clients[safeIdx] || clients[0];
   const formattedDate = formatCollabDate(activeClient.collaborationDate);
+  const locationLabel = [activeClient.city, country.name].filter(Boolean).join(", ");
   const hasSeparatePortfolioThumb =
     Boolean(activeClient.portfolioThumbnail) && activeClient.portfolioThumbnail !== activeClient.photo;
+  const isLongTestimonial = Boolean(activeClient.testimonial && activeClient.testimonial.length > 180);
 
   return (
     <m.aside
@@ -219,23 +230,48 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
 
         {/* Editorial Quoted Feedback with Vertical Accent Hairline */}
         {activeClient.testimonial && (
-          <blockquote className="mt-2 sm:mt-2.5 border-l-2 border-[#263D2D]/30 pl-2.5 sm:pl-3 text-[11px] sm:text-[12.5px] lg:text-[13px] italic text-[#364438] leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-3">
-            <span className="not-italic font-heading text-[#225C35] mr-1">&ldquo;</span>
-            {activeClient.testimonial}
-          </blockquote>
+          <div className="mt-2 sm:mt-2.5">
+            <blockquote
+              data-collab-testimonial="true"
+              className={`border-l-2 border-[#263D2D]/30 pl-2.5 sm:pl-3 text-[11px] sm:text-[12.5px] lg:text-[13px] italic text-[#364438] leading-snug sm:leading-relaxed ${
+                expanded ? "" : "line-clamp-3 sm:line-clamp-4"
+              }`}
+            >
+              <span className="not-italic font-heading text-[#225C35] mr-1">&ldquo;</span>
+              {activeClient.testimonial}
+            </blockquote>
+            {isLongTestimonial && (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="mt-1 pl-3 text-[10.5px] font-semibold text-[#1D5E32] hover:underline cursor-pointer"
+              >
+                {expanded ? "Show less" : "Read more"}
+              </button>
+            )}
+          </div>
         )}
       </article>
 
       {/* Subtle Partner Logos / Badges Bar & Flag Indicator when Multiple Partners Exist */}
       <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {flagElement}
+          {locationLabel && (
+            <span
+              data-collab-location="true"
+              className="text-[10.5px] sm:text-[11px] font-medium text-[#3F4E41] truncate max-w-[155px] sm:max-w-[210px]"
+            >
+              {locationLabel}
+            </span>
+          )}
           {clients.length > 1 && (
             <div className="flex items-center -space-x-1 sm:-space-x-1.5 pl-0.5 sm:pl-1" role="tablist" aria-label="Switch partner">
               {clients.map((partner, idx) => {
-                const active = idx === selectedIdx;
+                const active = idx === safeIdx;
                 const badgeText = getInitials(partner.name, partner.company);
                 const imgSrc = partner.brandLogo || partner.logo || partner.photo;
+                const partnerLabel = [partner.name, partner.company].filter(Boolean).join(" — ") || `Partner ${idx + 1}`;
                 return (
                   <button
                     key={partner.id || `${country.code}-partner-${idx}`}
@@ -243,7 +279,11 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
                     role="tab"
                     aria-selected={active}
                     aria-label={partner.company || partner.name || `Partner ${idx + 1}`}
-                    onClick={() => setSelectedIdx(idx)}
+                    title={partnerLabel}
+                    onClick={() => {
+                      setSelectedIdx(idx);
+                      setExpanded(false);
+                    }}
                     className={`relative flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full overflow-hidden border transition-transform duration-200 cursor-pointer ${
                       active
                         ? "border-[#16512B] bg-[#16512B] text-white scale-105 z-10 shadow-xs"
@@ -271,9 +311,37 @@ export default function CountryClientsShowcase({ country, clients, visible, flag
           )}
         </div>
 
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#526B55]">
-          {clients.length} {clients.length === 1 ? "Partner" : "Partners"}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {clients.length > 1 && (
+            <div className="inline-flex items-center gap-0.5">
+              <button
+                type="button"
+                aria-label="Previous testimonial"
+                onClick={() => {
+                  setSelectedIdx((prev) => (prev - 1 + clients.length) % clients.length);
+                  setExpanded(false);
+                }}
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-[#263D2D]/15 bg-white/80 text-[#263D2D] hover:bg-white transition cursor-pointer"
+              >
+                <ChevronLeft className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next testimonial"
+                onClick={() => {
+                  setSelectedIdx((prev) => (prev + 1) % clients.length);
+                  setExpanded(false);
+                }}
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-[#263D2D]/15 bg-white/80 text-[#263D2D] hover:bg-white transition cursor-pointer"
+              >
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+          <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#526B55] tabular-nums">
+            {clients.length > 1 ? `${safeIdx + 1}/${clients.length} Partners` : "1 Partner"}
+          </span>
+        </div>
       </div>
     </m.aside>
   );

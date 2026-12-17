@@ -44,12 +44,23 @@ export default function BrandCollaborationsPage() {
                 </div>
               )}
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-site bg-sage-secondary/70 px-2.5 py-0.5 rounded-full border border-[rgb(72,125,72)]/20">
-                  {item.brandName} • {item.category}
+                  {[item.brandName, item.category].filter(Boolean).join(" • ")}
                 </span>
-                <h3 className="font-heading text-lg sm:text-xl text-forest font-normal">{item.title}</h3>
-                <p className="text-xs text-sage-muted leading-relaxed">{item.shortDescription}</p>
+                <h3 className="font-heading text-lg sm:text-xl text-forest font-normal">{item.clientName || item.title}</h3>
+                {(item.city || item.country) && (
+                  <p className="text-[11px] font-medium text-site">
+                    {[item.city, item.country].filter(Boolean).join(", ")}
+                  </p>
+                )}
+                {item.testimonial ? (
+                  <blockquote className="border-l-2 border-site/35 pl-2.5 text-xs italic text-forest/90 leading-relaxed">
+                    &ldquo;{item.testimonial}&rdquo;
+                  </blockquote>
+                ) : item.shortDescription ? (
+                  <p className="text-xs text-sage-muted leading-relaxed">{item.shortDescription}</p>
+                ) : null}
               </div>
             </m.div>
           ))}

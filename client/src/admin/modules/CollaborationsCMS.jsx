@@ -566,6 +566,29 @@ export default function CollaborationsCMS() {
         />
       ) : (
         <>
+          {!loading && realCount === 0 && demoCount > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 shadow-soft">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold">
+                    Only seeded DEMO records ({demoCount}) exist right now.
+                  </p>
+                  <p className="text-amber-900/85 mt-0.5">
+                    Demo records and &ldquo;Sample demo feedback&rdquo; are intentionally hidden from the live Global Reach section. Add a real collaboration or edit a card with genuine feedback and uncheck <strong>Mark as DEMO Record</strong> to display comments publicly.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openModal()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-900 text-white px-3.5 py-1.5 text-[11px] font-semibold hover:bg-amber-950 transition shrink-0 cursor-pointer self-start sm:self-center"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Real Collaboration
+              </button>
+            </div>
+          )}
+
           {/* Filter Toolbar */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px] max-w-md">

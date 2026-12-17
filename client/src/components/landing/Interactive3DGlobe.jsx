@@ -173,10 +173,14 @@ function layoutCompaniesOnSphere(cityLoc, companies) {
     return {
       id: String(company._id || company.id || `comp-${idx}`),
       brandName: company.brandName || company.companyName || company.title || "Partner",
+      clientName: company.clientName || "",
       title: company.title || company.brandName || "",
       brandLogo: company.brandLogo || company.logo || company.companyLogo || "",
       category: company.category || "Collaboration",
-      description: company.shortDescription || company.description || "",
+      testimonial: String(company.testimonial || company.feedback || "").trim(),
+      description: String(
+        company.testimonial || company.feedback || company.shortDescription || company.description || ""
+      ).trim(),
       city: company.city || cityLoc.city || "",
       country: company.country || cityLoc.country || "",
       spherePos
@@ -1109,13 +1113,16 @@ export default function Interactive3DGlobe({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-heading text-xs font-semibold text-[#F5D36E] truncate">
-                      {company.brandName}
+                      {company.clientName || company.brandName}
                     </p>
-                    {company.category && (
-                      <p className="text-[9px] uppercase tracking-wider text-[#C8D8BE]">
-                        {company.category}
+                    {company.clientName && company.brandName && company.brandName !== company.clientName && (
+                      <p className="text-[10px] font-medium text-[#E8EFE5] truncate">
+                        {company.brandName}
                       </p>
                     )}
+                    <p className="text-[9px] uppercase tracking-wider text-[#C8D8BE] truncate">
+                      {[company.city, company.country].filter(Boolean).join(", ") || company.category}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -1126,16 +1133,20 @@ export default function Interactive3DGlobe({
                     <X className="h-3 w-3" />
                   </button>
                 </div>
-                {company.title && company.title !== company.brandName && (
+                {company.title && company.title !== company.brandName && company.title !== company.clientName && (
                   <p className="mt-1 text-[10px] font-medium text-white leading-snug">
                     {company.title}
                   </p>
                 )}
-                {company.description && (
+                {company.testimonial ? (
+                  <p className="mt-1.5 border-l border-[#F5D36E]/60 pl-2 text-[10px] italic text-[#EEF3EB] leading-relaxed line-clamp-3">
+                    &ldquo;{company.testimonial}&rdquo;
+                  </p>
+                ) : company.description ? (
                   <p className="mt-1 text-[10px] text-[#DCE6D8]/85 leading-relaxed line-clamp-3">
                     {company.description}
                   </p>
-                )}
+                ) : null}
               </div>
             )}
           </div>

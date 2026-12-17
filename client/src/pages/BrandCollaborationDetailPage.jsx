@@ -104,6 +104,19 @@ export default function BrandCollaborationDetailPage() {
             <p className="text-xs sm:text-sm text-sage-muted leading-relaxed">{project.fullDescription || project.shortDescription}</p>
           </div>
 
+          {project.testimonial && (
+            <blockquote className="rounded-2xl border border-sage-border/80 bg-white p-5 space-y-2 shadow-xs">
+              <p className="text-sm italic text-forest leading-relaxed">
+                &ldquo;{project.testimonial}&rdquo;
+              </p>
+              <footer className="text-xs font-medium text-site">
+                {[project.clientName, project.brandName, [project.city, project.country].filter(Boolean).join(", ")]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </footer>
+            </blockquote>
+          )}
+
           <div className="rounded-2xl border border-sage-border/80 bg-white p-6 space-y-3 shadow-xs">
             <h3 className="font-heading text-lg text-forest font-normal">Services Delivered</h3>
             <ul className="space-y-2.5">

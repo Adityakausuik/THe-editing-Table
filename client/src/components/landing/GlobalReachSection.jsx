@@ -70,6 +70,7 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
       id: `collab-${id}`,
       name: rawName,
       company: item.clientName && rawBrand && rawBrand !== rawName ? rawBrand : "",
+      city: String(item.city || "").trim(),
       photo: primaryPhoto || portfolioThumb,
       brandLogo: String(item.brandLogo || item.logo || "").trim(),
       portfolioThumbnail: portfolioThumb,
@@ -91,6 +92,7 @@ function buildCountryClientsMap(collaborations = [], approvedReviews = []) {
       id: `review-${id}`,
       name: rawName,
       company: review.name && rawCompany && rawCompany !== rawName ? rawCompany : "",
+      city: String(review.city || "").trim(),
       photo: String(review.profileImage || review.projectImage || "").trim(),
       portfolioThumbnail: String(review.projectImage || "").trim(),
       collaborationDate: review.createdAt ? String(review.createdAt).slice(0, 10) : "",
@@ -508,23 +510,49 @@ export default function GlobalReachSection() {
 
   const firstPopulatedCountry = useMemo(() => {
     for (const c of workingCountries) {
+      const list = countryClientsMap.get(c.code) || [];
+      if (list.some((item) => Boolean(item.testimonial))) return c;
+    }
+    for (const c of workingCountries) {
       if ((countryClientsMap.get(c.code) || []).length > 0) return c;
     }
     return null;
   }, [workingCountries, countryClientsMap]);
 
-  const showcaseCountry =
-    countryClientsMap.size > 0
-      ? activeCountryClients.length > 0
-        ? activeCountry
-        : firstPopulatedCountry || activeCountry
-      : activeCountry || (unassignedClients.length > 0 ? { id: "global", code: "", name: "Global", flag: "🌐" } : null);
-  const showcaseClients =
-    countryClientsMap.size > 0
-      ? showcaseCountry?.code
-        ? countryClientsMap.get(showcaseCountry.code) || []
-        : []
-      : unassignedClients;
+  const hasCountryTestimonials = useMemo(() => {
+    for (const list of countryClientsMap.values()) {
+      if (list.some((item) => Boolean(item.testimonial))) return true;
+    }
+    return false;
+  }, [countryClientsMap]);
+
+  const activeCountryHasTestimonial = useMemo(
+    () => activeCountryClients.some((item) => Boolean(item.testimonial)),
+    [activeCountryClients]
+  );
+
+  const useUnassignedFallback =
+    unassignedClients.length > 0 &&
+    (countryClientsMap.size === 0 || (!hasCountryTestimonials && unassignedClients.some((item) => Boolean(item.testimonial))));
+
+  const preferTestimonialCountry =
+    !focusedOrbitCountry &&
+    !activeCountryHasTestimonial &&
+    hasCountryTestimonials &&
+    firstPopulatedCountry &&
+    lastOrbitProgressRef.current < 0.05 &&
+    (!scrollActiveCountry || scrollActiveCountry.code === workingCountries[0]?.code);
+
+  const showcaseCountry = !useUnassignedFallback && countryClientsMap.size > 0
+    ? !preferTestimonialCountry && activeCountryClients.length > 0
+      ? activeCountry
+      : firstPopulatedCountry || activeCountry
+    : activeCountry || { id: "global", code: "", name: "Global", flag: "🌐" };
+  const showcaseClients = !useUnassignedFallback && countryClientsMap.size > 0
+    ? showcaseCountry?.code
+      ? countryClientsMap.get(showcaseCountry.code) || []
+      : []
+    : unassignedClients;
 
   const allHubLocations = useMemo(() => {
     const hubMap = new Map();
@@ -580,7 +608,7 @@ export default function GlobalReachSection() {
   const globeActiveLocation = useMemo(() => {
     if (focusedOrbitCountry) return focusedOrbitCountry;
     const isInitialUnpopulatedDefault =
-      activeCountryClients.length === 0 &&
+      (activeCountryClients.length === 0 || (!activeCountryHasTestimonial && hasCountryTestimonials)) &&
       firstPopulatedCountry &&
       lastOrbitProgressRef.current < 0.05 &&
       (!scrollActiveCountry || scrollActiveCountry.code === workingCountries[0]?.code);
@@ -603,7 +631,7 @@ export default function GlobalReachSection() {
       };
     }
     return allHubLocations[0] || GLOBAL_LOCATIONS[0];
-  }, [focusedOrbitCountry, activeCountryClients.length, firstPopulatedCountry, scrollActiveCountry, workingCountries, allHubLocations]);
+  }, [focusedOrbitCountry, activeCountryClients.length, activeCountryHasTestimonial, hasCountryTestimonials, firstPopulatedCountry, scrollActiveCountry, workingCountries, allHubLocations]);
 
   const handleGlobeSelectLocation = useCallback((idx, locId) => {
     const matchLoc = locId
