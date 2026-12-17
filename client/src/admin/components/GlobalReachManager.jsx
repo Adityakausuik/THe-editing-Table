@@ -471,6 +471,7 @@ export default function GlobalReachManager({
   };
 
   const demoCollabCount = collaborations.filter((c) => c.isDemo).length;
+  const realCollabCount = collaborations.length - demoCollabCount;
   const demoCountryCount = countries.filter((c) => c.isDemo).length;
   const featuredCount = countries.filter((c) => c.featured && c.active !== false).length;
 
@@ -553,6 +554,20 @@ export default function GlobalReachManager({
         <div className="flex items-center gap-3 rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-900 shadow-soft">
           <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {realCollabCount === 0 && demoCollabCount > 0 && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 shadow-soft">
+          <Sparkles className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">
+              All {demoCollabCount} client collaborations shown below are seeded DEMO records.
+            </p>
+            <p className="text-amber-900/85 mt-0.5">
+              Demo collaborations and &ldquo;Sample demo feedback&rdquo; are intentionally hidden from the live Global Reach section. Click <strong>+ Add Client</strong> beside a country—or click Edit on any client to add genuine feedback and uncheck <strong>Mark as DEMO Record</strong>—to publish testimonials live.
+            </p>
+          </div>
         </div>
       )}
 
@@ -692,11 +707,18 @@ export default function GlobalReachManager({
                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-site px-2 py-0.5 rounded-full bg-sage-secondary border border-sage-border">
                             {countryItem.code}
                           </span>
-                          {(countryItem.isDemo || demoClientsCount > 0) && (
+                          {countryItem.isDemo ? (
                             <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
-                              DEMO
+                              DEMO Country
                             </span>
-                          )}
+                          ) : demoClientsCount > 0 ? (
+                            <span
+                              title="Contains seeded demo collaborations that stay hidden on the live site"
+                              className="text-[10px] font-semibold uppercase tracking-wider text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full"
+                            >
+                              {demoClientsCount} Demo {demoClientsCount === 1 ? "Client" : "Clients"}
+                            </span>
+                          ) : null}
                           {countryItem.featured && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                               <Star className="h-2.5 w-2.5 fill-emerald-600 text-emerald-600" /> Featured
@@ -867,6 +889,17 @@ export default function GlobalReachManager({
                                     <span className="text-xs font-semibold text-forest truncate">
                                       {client.clientName || client.brandName}
                                     </span>
+                                    <span
+                                      className={`text-[9px] font-bold uppercase tracking-wider border px-1.5 py-0.2 rounded-full ${
+                                        client.active
+                                          ? client.isDemo
+                                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                                            : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                          : "bg-rose-50 text-rose-700 border-rose-200"
+                                      }`}
+                                    >
+                                      {client.active ? (client.isDemo ? "Demo Active" : "Active") : "Inactive"}
+                                    </span>
                                     {client.isDemo && (
                                       <span className="text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-full">
                                         DEMO
@@ -876,6 +909,11 @@ export default function GlobalReachManager({
                                   <p className="text-[11px] text-sage-muted truncate">
                                     {client.brandName || client.title}
                                   </p>
+                                  {(client.testimonial || client.description) && (
+                                    <p className="text-[10.5px] italic text-forest/80 line-clamp-2 mt-1">
+                                      &ldquo;{client.testimonial || client.description}&rdquo;
+                                    </p>
+                                  )}
                                   <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-sage-muted">
                                     {Number(client.rating) > 0 && (
                                       <span className="inline-flex items-center gap-0.5 font-semibold text-amber-800">
