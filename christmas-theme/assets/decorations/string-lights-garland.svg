@@ -1,0 +1,65 @@
+<svg viewBox="0 0 1440 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fairyGlowOuter" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFE17D" stop-opacity="0.62" />
+      <stop offset="52%" stop-color="#F7C752" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#F7C752" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="fairyGlowInner" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFFCE5" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#FFE288" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g class="tet-xmas-anim-cord">
+    
+    <path d="M-20,4 Q195,38 465,16 Q720,4 975,16 Q1245,38 1460,4" stroke="#C7A65E" stroke-width="1.3" stroke-opacity="0.72" />
+    <path d="M1080,6 Q1265,36 1460,10" stroke="#C7A65E" stroke-width="1.05" stroke-opacity="0.48" />
+  
+    <g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--1">
+      <circle cx="64" cy="14" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="64" cy="14" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="64" cy="15" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--2">
+      <circle cx="210" cy="26" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="210" cy="26" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="210" cy="27" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--3">
+      <circle cx="370" cy="20" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="370" cy="20" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="370" cy="21" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--4">
+      <circle cx="545" cy="11" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="545" cy="11" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="545" cy="12" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--5">
+      <circle cx="720" cy="10" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="720" cy="10" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="720" cy="11" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--1">
+      <circle cx="895" cy="12" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="895" cy="12" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="895" cy="13" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--2">
+      <circle cx="1070" cy="21" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="1070" cy="21" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="1070" cy="22" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--3">
+      <circle cx="1235" cy="26" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="1235" cy="26" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="1235" cy="27" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g>
+    <g class="tet-xmas-anim-bulb tet-xmas-anim-bulb--4">
+      <circle cx="1380" cy="14" r="18" fill="url(#fairyGlowOuter)" />
+      <circle cx="1380" cy="14" r="7.5" fill="url(#fairyGlowInner)" />
+      <ellipse cx="1380" cy="15" rx="2.4" ry="3.4" fill="#FFFDF0" />
+    </g></g>
+  </g>
+</svg>

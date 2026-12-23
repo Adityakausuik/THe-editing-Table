@@ -1,0 +1,700 @@
+/* ==========================================================================
+   THE EDITING TABLE — ADVANCED CHRISTMAS MOTION & DECORATION LAYER
+   Rules:
+   - Strictly scoped to `.tet-xmas-*` classes (never mutates existing styles).
+   - Independent natural rhythms: varied durations, easings & phase delays.
+   - Zero pointer capture (`pointer-events: none` across all layers).
+   - Complete responsive scaling & reduced-motion compliance.
+   ========================================================================== */
+
+.tet-xmas-root {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+  transition: opacity 280ms ease;
+}
+
+.tet-xmas-root.tet-xmas-hidden-menu {
+  opacity: 0;
+}
+
+.tet-xmas-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Section-Aware Floating Wrapper Bands (GPU translate3d synced to real DOM sections) */
+.tet-xmas-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+  will-change: transform;
+}
+
+.tet-xmas-slot {
+  position: absolute;
+  pointer-events: none;
+}
+
+.tet-xmas-svg-block,
+.tet-xmas-img-block {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* --------------------------------------------------------------------------
+   1. Upper Hairline Fairy-Light Garland & Twinkle
+   -------------------------------------------------------------------------- */
+.tet-xmas-top-garland {
+  position: fixed;
+  top: -2px;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.tet-xmas-top-garland .tet-xmas-svg-block,
+.tet-xmas-top-garland .tet-xmas-top-garland-img {
+  width: 100%;
+  height: auto;
+  max-height: clamp(32px, 3.8vw, 52px);
+  display: block;
+}
+
+.tet-xmas-top-garland.tet-xmas-top-garland--with-navbar {
+  opacity: 0.88;
+}
+
+.tet-xmas-top-garland.tet-xmas-top-garland--with-navbar .tet-xmas-svg-block,
+.tet-xmas-top-garland.tet-xmas-top-garland--with-navbar .tet-xmas-top-garland-img {
+  max-height: clamp(20px, 2.2vw, 32px);
+}
+
+.tet-xmas-root .tet-xmas-anim-cord {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: tetXmasCordSway 8.4s ease-in-out infinite alternate;
+}
+
+/* Gentle Organic Twinkling Fairy Lights (5 Staggered Timings, Zero Strobing) */
+.tet-xmas-root .tet-xmas-anim-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: opacity, transform;
+}
+
+.tet-xmas-root .tet-xmas-anim-bulb--1 {
+  animation: tetXmasTwinkleWarm 3.8s ease-in-out -0.4s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-bulb--2 {
+  animation: tetXmasTwinkleWarm 4.7s ease-in-out -1.9s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-bulb--3 {
+  animation: tetXmasTwinkleWarm 5.4s ease-in-out -3.1s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-bulb--4 {
+  animation: tetXmasTwinkleWarm 4.1s ease-in-out -2.2s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-bulb--5 {
+  animation: tetXmasTwinkleWarm 6.2s ease-in-out -4.5s infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   2. Evergreen Pine Branches, Individual Twigs, Holly Leaves & Berries
+   -------------------------------------------------------------------------- */
+.tet-xmas-pine-tl {
+  top: 0;
+  left: 0;
+  width: clamp(82px, 16vw, 240px);
+  transform-origin: top left;
+  animation: tetXmasBranchFloatA 8.8s ease-in-out infinite alternate;
+}
+
+.tet-xmas-pine-tr {
+  top: 0;
+  right: 0;
+  width: clamp(74px, 14vw, 206px);
+  transform-origin: top right;
+  animation: tetXmasBranchFloatB 9.6s ease-in-out -2.1s infinite alternate;
+}
+
+.tet-xmas-pine-br {
+  bottom: 0;
+  right: 0;
+  width: clamp(88px, 16.5vw, 244px);
+  transform-origin: bottom right;
+  animation: tetXmasBranchFloatA 9.2s ease-in-out -1.5s infinite alternate;
+}
+
+.tet-xmas-pine-bl {
+  bottom: 0;
+  left: 0;
+  width: clamp(76px, 13vw, 185px);
+  transform-origin: bottom left;
+  animation: tetXmasBranchFloatB 8.4s ease-in-out -3.4s infinite alternate;
+}
+
+.tet-xmas-pine-compact {
+  width: clamp(64px, 10.5vw, 156px);
+}
+
+.tet-xmas-pine-footer {
+  top: -6px;
+  width: clamp(58px, 10vw, 146px);
+}
+
+.tet-xmas-pine-flipped-y {
+  transform: scaleY(-1);
+}
+
+.tet-xmas-pine-flipped-x {
+  transform: scaleX(-1);
+}
+
+/* Sub-twig Breeze Sway inside Every Pine SVG */
+.tet-xmas-root .tet-xmas-anim-twig {
+  transform-box: fill-box;
+  transform-origin: 18% 22%;
+  will-change: transform;
+}
+
+.tet-xmas-root .tet-xmas-anim-twig--1 {
+  animation: tetXmasTwigBreezeA 6.4s ease-in-out -0.8s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-twig--2 {
+  transform-origin: 50% 45%;
+  animation: tetXmasTwigBreezeB 7.9s ease-in-out -2.7s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-twig--3 {
+  transform-origin: 82% 72%;
+  animation: tetXmasTwigBreezeC 9.1s ease-in-out -4.3s infinite alternate;
+}
+
+/* Subtle Berry Shimmer & Micro-Pulse */
+.tet-xmas-root .tet-xmas-anim-berry {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+.tet-xmas-root .tet-xmas-anim-berry--1 {
+  animation: tetXmasBerryBob 4.6s ease-in-out -0.5s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-berry--2 {
+  animation: tetXmasBerryBob 5.3s ease-in-out -2.1s infinite alternate;
+}
+.tet-xmas-root .tet-xmas-anim-berry--3 {
+  animation: tetXmasBerryBob 6.1s ease-in-out -3.4s infinite alternate;
+}
+
+/* Independent Holly Leaf Sway & Rotation */
+.tet-xmas-holly-slot {
+  width: clamp(46px, 6.8vw, 96px);
+  animation: tetXmasGentleFloat 7.2s ease-in-out -1.1s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-holly-left {
+  transform-box: fill-box;
+  transform-origin: 88% 58%;
+  animation: tetXmasHollyLeft 5.8s ease-in-out -0.6s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-holly-right {
+  transform-box: fill-box;
+  transform-origin: 12% 58%;
+  animation: tetXmasHollyRight 6.4s ease-in-out -2.4s infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   3. Hanging Ornaments / Baubles (Realistic Pendulum + Micro Rotation)
+   -------------------------------------------------------------------------- */
+.tet-xmas-bauble-slot {
+  position: absolute;
+  width: clamp(20px, 2.8vw, 42px);
+  transform-origin: top center;
+  pointer-events: none;
+  will-change: transform;
+  animation: tetXmasOrnamentPendulum 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+}
+
+.tet-xmas-bauble-slot--alt {
+  width: clamp(16px, 2.3vw, 34px);
+  animation: tetXmasOrnamentPendulumAlt 6.4s cubic-bezier(0.37, 0, 0.63, 1) -2.1s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-bauble-body {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+  animation: tetXmasBaubleTwist 7.6s ease-in-out -1.3s infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   4. Christmas Gift Boxes (Slow Float, Gentle Tilt & Subtle Staggered Bounce)
+   -------------------------------------------------------------------------- */
+.tet-xmas-gift-slot {
+  width: clamp(40px, 5.2vw, 80px);
+  filter: drop-shadow(0 6px 10px rgba(26, 36, 26, 0.16));
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.tet-xmas-gift-slot--rhythm-1 {
+  animation: tetXmasGiftFloatBounce 6.2s ease-in-out -0.9s infinite;
+}
+
+.tet-xmas-gift-slot--rhythm-2 {
+  width: clamp(34px, 4.4vw, 66px);
+  animation: tetXmasGiftTiltAlt 7.4s ease-in-out -3.2s infinite;
+}
+
+.tet-xmas-root .tet-xmas-anim-gift-bow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tetXmasBerryBob 4.8s ease-in-out -1.1s infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   5. Twinkling Champagne-Gold Festive Stars
+   -------------------------------------------------------------------------- */
+.tet-xmas-star-slot {
+  width: clamp(16px, 2.1vw, 30px);
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.tet-xmas-star-slot--a {
+  animation: tetXmasStarFloatSpin 8.6s ease-in-out -0.7s infinite alternate;
+}
+
+.tet-xmas-star-slot--b {
+  width: clamp(13px, 1.7vw, 24px);
+  animation: tetXmasStarFloatSpinAlt 9.8s ease-in-out -4.2s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-star-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tetXmasStarSparkle 3.9s ease-in-out -1.2s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-star-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tetXmasTwinkleWarm 3.5s ease-in-out infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   6. Logo-Anchored Santa Hats (Rocking + Subtle Bounce + Independent Pom-Pom)
+   -------------------------------------------------------------------------- */
+.tet-xmas-hat-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 59;
+}
+
+.tet-xmas-logo-hat-wrap {
+  position: fixed;
+  pointer-events: none;
+  transform-origin: 48% 82%;
+  filter: drop-shadow(0 3px 6px rgba(26, 20, 14, 0.22));
+  will-change: transform;
+  animation: tetXmasHatRockBounce 4.8s ease-in-out infinite;
+}
+
+.tet-xmas-logo-hat-wrap--sm {
+  animation-duration: 5.4s;
+  animation-delay: -1.7s;
+}
+
+.tet-xmas-root .tet-xmas-anim-hat-tip {
+  transform-box: fill-box;
+  transform-origin: 18% 42%;
+  animation: tetXmasHatTipNod 3.6s ease-in-out -0.6s infinite alternate;
+}
+
+.tet-xmas-root .tet-xmas-anim-hat-pom {
+  transform-box: fill-box;
+  transform-origin: 18% 28%;
+  animation: tetXmasPomPendulum 2.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) -0.9s infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   7. Optional Opt-In Frosted Holly Card
+   -------------------------------------------------------------------------- */
+.tet-xmas-welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(247, 244, 236, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  animation: tetXmasFadeIn 280ms ease forwards;
+}
+
+.tet-xmas-welcome-card {
+  position: relative;
+  width: min(92vw, 400px);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: linear-gradient(155deg, rgba(252, 250, 245, 0.9), rgba(241, 247, 238, 0.86));
+  box-shadow: 0 24px 60px -16px rgba(38, 61, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  padding: 2.25rem 2rem 2rem;
+  text-align: center;
+}
+
+.tet-xmas-welcome-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 125, 72, 0.22);
+  background: rgba(255, 255, 255, 0.84);
+  color: #263D2D;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.tet-xmas-welcome-close:hover {
+  background: #ffffff;
+  transform: scale(1.06);
+}
+
+.tet-xmas-welcome-holly {
+  width: 118px;
+  margin: 0.5rem auto 0;
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   8. Responsive Rules (Tablet & Mobile Keep Clean Layout & Light Animations)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .tet-xmas-pine-tl {
+    width: clamp(72px, 15.5vw, 158px);
+  }
+  .tet-xmas-pine-tr {
+    width: clamp(68px, 14vw, 142px);
+  }
+  .tet-xmas-pine-br {
+    width: clamp(78px, 16vw, 164px);
+  }
+  .tet-xmas-pine-bl {
+    width: clamp(66px, 13vw, 132px);
+  }
+}
+
+@media (max-width: 639px) {
+  .tet-xmas-top-garland.tet-xmas-top-garland--with-navbar .tet-xmas-svg-block,
+  .tet-xmas-top-garland.tet-xmas-top-garland--with-navbar .tet-xmas-top-garland-img {
+    max-height: 20px;
+  }
+  .tet-xmas-pine-tl {
+    width: 66px;
+    left: -4px;
+    opacity: 0.9;
+  }
+  .tet-xmas-pine-tr {
+    width: 62px;
+    right: -4px;
+    opacity: 0.9;
+  }
+  .tet-xmas-pine-br {
+    width: 78px;
+    opacity: 0.92;
+  }
+  .tet-xmas-pine-bl {
+    width: 58px;
+    opacity: 0.88;
+  }
+  .tet-xmas-pine-compact {
+    width: 54px;
+  }
+  .tet-xmas-pine-footer {
+    top: -10px;
+    width: 48px;
+  }
+  .tet-xmas-gift-slot {
+    width: 34px;
+  }
+  .tet-xmas-holly-slot {
+    width: 40px;
+  }
+  .tet-xmas-star-slot {
+    width: 14px;
+  }
+  /* Simplify nested sub-twig transforms on mobile for maximum scroll smoothness */
+  .tet-xmas-root .tet-xmas-anim-twig,
+  .tet-xmas-root .tet-xmas-anim-berry,
+  .tet-xmas-root .tet-xmas-anim-holly-left,
+  .tet-xmas-root .tet-xmas-anim-holly-right {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Premium Smooth Keyframe Animations
+   -------------------------------------------------------------------------- */
+@keyframes tetXmasCordSway {
+  0% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  100% {
+    transform: translate3d(2px, 1.5px, 0);
+  }
+}
+
+@keyframes tetXmasTwinkleWarm {
+  0% {
+    opacity: 0.62;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes tetXmasBranchFloatA {
+  0% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: rotate(1.3deg) translate3d(2px, 2px, 0);
+  }
+}
+
+@keyframes tetXmasBranchFloatB {
+  0% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: rotate(-1.4deg) translate3d(-2px, 2px, 0);
+  }
+}
+
+@keyframes tetXmasTwigBreezeA {
+  0% {
+    transform: rotate(-1.4deg) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: rotate(1.8deg) translate3d(1.5px, 1px, 0);
+  }
+}
+
+@keyframes tetXmasTwigBreezeB {
+  0% {
+    transform: rotate(1.5deg) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: rotate(-1.6deg) translate3d(-1px, 1.2px, 0);
+  }
+}
+
+@keyframes tetXmasTwigBreezeC {
+  0% {
+    transform: rotate(-1.1deg);
+  }
+  100% {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes tetXmasBerryBob {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, 1.2px, 0) scale(1.03);
+  }
+}
+
+@keyframes tetXmasHollyLeft {
+  0% {
+    transform: rotate(-2.4deg);
+  }
+  100% {
+    transform: rotate(2.1deg);
+  }
+}
+
+@keyframes tetXmasHollyRight {
+  0% {
+    transform: rotate(2.2deg);
+  }
+  100% {
+    transform: rotate(-2.3deg);
+  }
+}
+
+@keyframes tetXmasGentleFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -3.5px, 0);
+  }
+}
+
+@keyframes tetXmasOrnamentPendulum {
+  0% {
+    transform: rotate(-4.2deg);
+  }
+  100% {
+    transform: rotate(4.2deg);
+  }
+}
+
+@keyframes tetXmasOrnamentPendulumAlt {
+  0% {
+    transform: rotate(3.6deg);
+  }
+  100% {
+    transform: rotate(-3.8deg);
+  }
+}
+
+@keyframes tetXmasBaubleTwist {
+  0% {
+    transform: rotate(-1.6deg) scaleX(0.985);
+  }
+  50% {
+    transform: rotate(0deg) scaleX(1.01);
+  }
+  100% {
+    transform: rotate(1.6deg) scaleX(0.985);
+  }
+}
+
+@keyframes tetXmasGiftFloatBounce {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.6deg);
+  }
+  45% {
+    transform: translate3d(0, -5px, 0) rotate(1.8deg);
+  }
+  72% {
+    transform: translate3d(0, -1.5px, 0) rotate(-0.4deg);
+  }
+}
+
+@keyframes tetXmasGiftTiltAlt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(2deg);
+  }
+  50% {
+    transform: translate3d(0, -4.5px, 0) rotate(-2.2deg);
+  }
+}
+
+@keyframes tetXmasStarFloatSpin {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-8deg) scale(0.94);
+  }
+  100% {
+    transform: translate3d(0, -4px, 0) rotate(12deg) scale(1.04);
+  }
+}
+
+@keyframes tetXmasStarFloatSpinAlt {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(10deg) scale(0.92);
+  }
+  100% {
+    transform: translate3d(0, -3.5px, 0) rotate(-12deg) scale(1.06);
+  }
+}
+
+@keyframes tetXmasStarSparkle {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes tetXmasHatRockBounce {
+  0%,
+  100% {
+    transform: rotate(-16.5deg) translate3d(0, 0, 0);
+  }
+  35% {
+    transform: rotate(-13.5deg) translate3d(0, -2.5px, 0);
+  }
+  65% {
+    transform: rotate(-18.5deg) translate3d(0, -1px, 0);
+  }
+}
+
+@keyframes tetXmasHatTipNod {
+  0% {
+    transform: rotate(-2.2deg);
+  }
+  100% {
+    transform: rotate(2.6deg);
+  }
+}
+
+@keyframes tetXmasPomPendulum {
+  0% {
+    transform: rotate(-9deg) translate3d(-1px, 0, 0);
+  }
+  100% {
+    transform: rotate(9deg) translate3d(1px, 1.5px, 0);
+  }
+}
+
+@keyframes tetXmasFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Strictly Disable All Continuous Animations Under Reduced-Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .tet-xmas-root *,
+  .tet-xmas-root *::before,
+  .tet-xmas-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tet-xmas-logo-hat-wrap {
+    transform: rotate(-16deg);
+  }
+}

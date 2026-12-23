@@ -1,0 +1,75 @@
+<svg viewBox="0 0 180 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="hatRedGrad" cx="0.58" cy="0.32" r="0.72">
+      <stop offset="0%" stop-color="#D9353B" />
+      <stop offset="55%" stop-color="#AD1D24" />
+      <stop offset="100%" stop-color="#760E15" />
+    </radialGradient>
+    <linearGradient id="hatFoldShadow" x1="35" y1="62" x2="112" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B090E" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#9A161D" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="hatCuffGrad" x1="42" y1="88" x2="152" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#F6F3EC" />
+      <stop offset="100%" stop-color="#E4DFD4" />
+    </linearGradient>
+    <radialGradient id="hatPomGrad" cx="0.38" cy="0.34" r="0.68">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#F3EFE6" />
+      <stop offset="100%" stop-color="#DBD4C7" />
+    </radialGradient>
+    <filter id="hatDrop" x="-14%" y="-14%" width="132%" height="136%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#221712" flood-opacity="0.24" />
+    </filter>
+  </defs>
+
+  <g filter="url(#hatDrop)">
+    <!-- Velvet Crimson Cap -->
+    <path
+      d="M44 96 C46 58 67 27 104 20 C128 16 146 29 147 50 C148 64 139 75 129 84 C118 93 116 99 124 103 L50 105 Z"
+      fill="url(#hatRedGrad)"
+    />
+    <!-- Drooping Tip & Nested Independent Pom-Pom Pivot (outer transform preserved!) -->
+    <g class="tet-xmas-anim-hat-tip">
+      <path
+        d="M114 20 C142 18 158 34 156 58 C154 74 143 85 129 88 C117 91 114 82 119 72 C126 59 125 36 114 20 Z"
+        fill="url(#hatRedGrad)"
+      />
+      <g transform="translate(154, 72)">
+        <g class="tet-xmas-anim-hat-pom">
+          <circle cx="0" cy="0" r="14" fill="url(#hatPomGrad)" />
+          <circle cx="-11" cy="-3" r="6" fill="url(#hatPomGrad)" />
+          <circle cx="10" cy="-4" r="6" fill="url(#hatPomGrad)" />
+          <circle cx="10" cy="6" r="5.5" fill="url(#hatPomGrad)" />
+          <circle cx="-9" cy="8" r="5.5" fill="url(#hatPomGrad)" />
+          <circle cx="0" cy="-11" r="5.5" fill="url(#hatPomGrad)" />
+          <circle cx="0" cy="11" r="5.5" fill="url(#hatPomGrad)" />
+        </g>
+      </g>
+    </g>
+
+    <path
+      d="M52 86 C72 64 98 54 128 63 C122 80 108 93 74 96 Z"
+      fill="url(#hatFoldShadow)"
+    />
+    <path
+      d="M66 56 C78 34 102 25 122 27 C106 33 88 45 77 65 Z"
+      fill="#F47D7D"
+      fill-opacity="0.26"
+    />
+
+    <!-- Fluffy Fleece Brim Cuff -->
+    <path
+      d="M36 99 C35 88 45 81 58 84 C68 81 80 82 91 84 C103 82 116 83 128 87 C142 89 152 96 151 107 C150 117 140 123 127 121 C116 125 102 125 90 121 C76 124 62 124 49 119 C38 117 34 109 36 99 Z"
+      fill="url(#hatCuffGrad)"
+    />
+    <path
+      d="M44 106 C64 114 114 116 143 108"
+      stroke="#DED8CC"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-opacity="0.7"
+    />
+  </g>
+</svg>

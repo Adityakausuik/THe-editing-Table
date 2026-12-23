@@ -1,0 +1,53 @@
+<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="hollyLeafL" x1="20" y1="34" x2="88" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3C6E3B" />
+      <stop offset="55%" stop-color="#284F27" />
+      <stop offset="100%" stop-color="#193419" />
+    </linearGradient>
+    <linearGradient id="hollyLeafR" x1="160" y1="34" x2="92" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#487B43" />
+      <stop offset="55%" stop-color="#2D572B" />
+      <stop offset="100%" stop-color="#1C391C" />
+    </linearGradient>
+    <radialGradient id="berryBall" cx="0.34" cy="0.3" r="0.72">
+      <stop offset="0%" stop-color="#FF9A9A" />
+      <stop offset="28%" stop-color="#D2262D" />
+      <stop offset="75%" stop-color="#961117" />
+      <stop offset="100%" stop-color="#58060A" />
+    </radialGradient>
+    <filter id="hollyDrop" x="-10%" y="-15%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#1C281A" flood-opacity="0.18" />
+    </filter>
+  </defs>
+
+  <g filter="url(#hollyDrop)">
+    <!-- Left Spiky Holly Leaf (Independent Gentle Motion) -->
+    <g class="tet-xmas-anim-holly-left">
+      <path
+        d="M84 40 C74 28 60 22 48 25 C50 32 42 36 33 34 C37 41 31 46 23 47 C32 52 40 56 49 52 C53 58 65 56 75 48 Z"
+        fill="url(#hollyLeafL)"
+      />
+      <path d="M27 45 Q55 41 82 40" stroke="#76A36D" stroke-width="1.1" stroke-opacity="0.55" stroke-linecap="round" />
+    </g>
+
+    <!-- Right Spiky Holly Leaf (Counter-phase Motion) -->
+    <g class="tet-xmas-anim-holly-right">
+      <path
+        d="M96 40 C106 28 120 22 132 25 C130 32 138 36 147 34 C143 41 149 46 157 47 C148 52 140 56 131 52 C127 58 115 56 105 48 Z"
+        fill="url(#hollyLeafR)"
+      />
+      <path d="M153 45 Q125 41 98 40" stroke="#85B37C" stroke-width="1.1" stroke-opacity="0.55" stroke-linecap="round" />
+    </g>
+
+    <!-- Trio of Glossy Crimson Holly Berries -->
+    <g class="tet-xmas-anim-berry">
+      <circle cx="83" cy="41" r="6.8" fill="url(#berryBall)" />
+      <circle cx="97" cy="41" r="6.6" fill="url(#berryBall)" />
+      <circle cx="90" cy="32" r="7.2" fill="url(#berryBall)" />
+      <circle cx="88" cy="29.5" r="1.8" fill="#FFFFFF" fill-opacity="0.72" />
+      <circle cx="81" cy="38.5" r="1.5" fill="#FFFFFF" fill-opacity="0.65" />
+      <circle cx="95" cy="38.5" r="1.5" fill="#FFFFFF" fill-opacity="0.65" />
+    </g>
+  </g>
+</svg>

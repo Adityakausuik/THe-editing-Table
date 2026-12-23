@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Editing Table — Isolated Christmas Theme Preview Studio</title>
+    <link rel="stylesheet" href="/christmas-theme/preview/preview.css" />
+  </head>
+  <body>
+    <header class="preview-toolbar">
+      <div class="preview-brand">
+        <span class="preview-badge">ISOLATED PREVIEW</span>
+        <strong class="preview-title">The Editing Table &bull; Full-Site Snowfall &amp; Christmas Theme</strong>
+      </div>
+
+      <div class="preview-controls">
+        <!-- Master Toggle for Instant Before/After Verification -->
+        <button id="toggle-master-btn" type="button" class="preview-btn preview-btn--active">
+          Christmas Theme: ON
+        </button>
+
+        <!-- Responsive Viewport Switcher -->
+        <div class="preview-group" role="group" aria-label="Viewport size">
+          <button type="button" class="preview-pill is-selected" data-viewport="1440">Desktop</button>
+          <button type="button" class="preview-pill" data-viewport="1280">Laptop</button>
+          <button type="button" class="preview-pill" data-viewport="768">Tablet</button>
+          <button type="button" class="preview-pill" data-viewport="375">Mobile</button>
+        </div>
+
+        <!-- Complete All-Sections & Routes Jump Bar (Scrolls seamlessly on Home without canvas reset) -->
+        <div class="preview-group" role="group" aria-label="Website preview section">
+          <button type="button" class="preview-pill" data-scene="loading">Loading</button>
+          <button type="button" class="preview-pill is-selected" data-scene="hero">Hero</button>
+          <button type="button" class="preview-pill" data-scene="global-reach">Global Reach</button>
+          <button type="button" class="preview-pill" data-scene="why-choose-us">Why Us</button>
+          <button type="button" class="preview-pill" data-scene="creators">Creators</button>
+          <button type="button" class="preview-pill" data-scene="colour">Colour</button>
+          <button type="button" class="preview-pill" data-scene="stats">Stats</button>
+          <button type="button" class="preview-pill" data-scene="contact">Contact</button>
+          <button type="button" class="preview-pill" data-scene="footer">Footer</button>
+          <button type="button" class="preview-pill" data-scene="services">Services Page</button>
+          <button type="button" class="preview-pill" data-scene="portfolio">Portfolio Page</button>
+          <button type="button" class="preview-pill" data-scene="about">About Page</button>
+        </div>
+
+        <button id="auto-scroll-btn" type="button" class="preview-pill preview-pill--action">
+          Auto-Scroll All
+        </button>
+      </div>
+
+      <!-- Individual Layer Controls & Live Preservation Audit -->
+      <div class="preview-subbar">
+        <div class="preview-layer-checks">
+          <label><input type="checkbox" data-layer="snowfall" checked /> Full-Site Snowfall</label>
+          <label><input type="checkbox" data-layer="cornerPineBranches" checked /> Pine &amp; Holly</label>
+          <label><input type="checkbox" data-layer="hangingLightsAndOrnaments" checked /> Lights &amp; Baubles</label>
+          <label><input type="checkbox" data-layer="santaHatLogo" checked /> Santa Hat on Logo</label>
+          <label><input type="checkbox" data-layer="giftAccent" checked /> Gift Box</label>
+          <label><input type="checkbox" data-layer="welcomeBadge" /> Intro Holly Card (Opt-in)</label>
+        </div>
+
+        <div id="integrity-status" class="preview-integrity">Checking original DOM preservation...</div>
+      </div>
+    </header>
+
+    <main class="preview-stage">
+      <div id="viewport-frame-shell" class="preview-frame-shell" style="width: 1440px;">
+        <iframe
+          id="site-preview-iframe"
+          src="/"
+          title="The Editing Table live preview with isolated Christmas overlay"
+          class="preview-iframe"
+        ></iframe>
+      </div>
+    </main>
+
+    <script type="module" src="/christmas-theme/preview/preview.js"></script>
+  </body>
+</html>

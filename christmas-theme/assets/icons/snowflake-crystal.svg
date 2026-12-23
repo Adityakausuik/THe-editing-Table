@@ -1,0 +1,28 @@
+<svg viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="flakeGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#263D2D" flood-opacity="0.18" />
+    </filter>
+    <g id="arm">
+      <line x1="48" y1="48" x2="48" y2="10" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M48 28 L39 20 M48 28 L57 20" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M48 18 L42.5 13 M48 18 L53.5 13" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" />
+      <path d="M48 37 L42 32 M48 37 L54 32" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="48" cy="9" r="2" fill="#FFFFFF" />
+    </g>
+  </defs>
+  <g filter="url(#flakeGlow)">
+    <use href="#arm" />
+    <use href="#arm" transform="rotate(60 48 48)" />
+    <use href="#arm" transform="rotate(120 48 48)" />
+    <use href="#arm" transform="rotate(180 48 48)" />
+    <use href="#arm" transform="rotate(240 48 48)" />
+    <use href="#arm" transform="rotate(300 48 48)" />
+    <polygon
+      points="48,39 55.8,43.5 55.8,52.5 48,57 40.2,52.5 40.2,43.5"
+      stroke="#FFFFFF"
+      stroke-width="2"
+      fill="rgba(255,255,255,0.22)"
+    />
+  </g>
+</svg>

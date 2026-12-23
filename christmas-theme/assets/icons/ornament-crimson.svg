@@ -1,0 +1,28 @@
+<svg viewBox="0 0 88 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="crimsonBauble" cx="0.34" cy="0.30" r="0.74">
+      <stop offset="0%" stop-color="#FF9C9C" />
+      <stop offset="22%" stop-color="#D4282E" />
+      <stop offset="68%" stop-color="#9B1219" />
+      <stop offset="100%" stop-color="#58060B" />
+    </radialGradient>
+    <linearGradient id="crimsonCap" x1="36" y1="30" x2="52" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6E299" />
+      <stop offset="50%" stop-color="#C69D44" />
+      <stop offset="100%" stop-color="#765314" />
+    </linearGradient>
+    <filter id="crimsonShadow" x="-18%" y="-10%" width="136%" height="128%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#221010" flood-opacity="0.24" />
+    </filter>
+  </defs>
+
+  <line x1="44" y1="0" x2="44" y2="28" stroke="#C6A358" stroke-width="1.4" stroke-opacity="0.85" />
+  <circle cx="44" cy="30" r="3.4" stroke="#D3AE5B" stroke-width="1.6" />
+
+  <g class="tet-xmas-anim-bauble-body" filter="url(#crimsonShadow)">
+    <rect x="37" y="33" width="14" height="8" rx="2.2" fill="url(#crimsonCap)" />
+    <circle cx="44" cy="70" r="29" fill="url(#crimsonBauble)" />
+    <ellipse cx="32" cy="56" rx="5.8" ry="10" transform="rotate(-24 32 56)" fill="#FFFFFF" fill-opacity="0.52" />
+    <circle cx="38" cy="48" r="2.2" fill="#FFFFFF" fill-opacity="0.6" />
+  </g>
+</svg>
