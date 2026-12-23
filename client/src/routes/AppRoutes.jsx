@@ -1,10 +1,13 @@
 import { Suspense, lazy } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import ErrorBoundary from "../layouts/ErrorLayout.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import ScrollToTop from "./ScrollToTop.jsx";
 import { AdminProvider } from "../admin/AdminContext.jsx";
 import LoadingScreen from "../components/ui/LoadingScreen.jsx";
+import ChristmasThemeProvider from "../../../christmas-theme/components/ChristmasThemeProvider.jsx";
+
+const CHRISTMAS_THEME_ENABLED = import.meta.env.VITE_CHRISTMAS_THEME !== "false";
 
 function AdminScope() {
   return (
@@ -55,9 +58,13 @@ function LoadingFallback() {
 }
 
 export default function AppRoutes() {
+  const location = useLocation();
+  const isChristmasEnabled = CHRISTMAS_THEME_ENABLED && !location.pathname.startsWith("/admin");
+
   return (
     <ErrorBoundary>
       <ScrollToTop />
+      <ChristmasThemeProvider enabled={isChristmasEnabled} />
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
             {/* Public Layout & Routes */}

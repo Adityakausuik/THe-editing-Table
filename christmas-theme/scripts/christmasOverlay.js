@@ -50,12 +50,14 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     welcomeDismissed: false
   };
 
-  // 1. Scoped Stylesheet
-  const linkEl = targetDoc.createElement("link");
-  linkEl.id = STYLESHEET_ID;
-  linkEl.rel = "stylesheet";
-  linkEl.href = initialOptions.stylesheetUrl || CHRISTMAS_STYLESHEET_URL;
-  targetDoc.head.appendChild(linkEl);
+  // 1. Scoped Stylesheet (optional when caller already bundles christmas-theme.css via Vite)
+  if (!initialOptions.skipStylesheet) {
+    const linkEl = targetDoc.createElement("link");
+    linkEl.id = STYLESHEET_ID;
+    linkEl.rel = "stylesheet";
+    linkEl.href = initialOptions.stylesheetUrl || CHRISTMAS_STYLESHEET_URL;
+    targetDoc.head.appendChild(linkEl);
+  }
 
   // 2. Detached Overlay Root
   const root = targetDoc.createElement("div");
@@ -247,15 +249,9 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
         style: { top: "14%", left: "24px" },
         url: CHRISTMAS_ASSETS.icons.starSparkle
       });
-      const holly = createSvgSlot(targetDoc, {
-        className: "tet-xmas-holly-slot",
-        layer: "cornerPineBranches",
-        style: { top: "18px", left: "16px" },
-        url: CHRISTMAS_ASSETS.decorations.hollySprig
-      });
 
-      [tr, star, holly].forEach((n) => band.appendChild(n));
-      return [tr, star, holly];
+      [tr, star].forEach((n) => band.appendChild(n));
+      return [tr, star];
     },
     { stickyClamp: true, topPaddingPx: 14 }
   );
