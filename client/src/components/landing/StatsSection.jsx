@@ -3,8 +3,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import founderPortrait from "../../assets/achievement-founder-portrait.jpg";
 import {
-  computePinStartTop,
-  getStableViewportHeight,
+  computeStickyEndBottom,
+  computeStickyStartTop,
   scheduleScrollTriggerRefresh
 } from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
@@ -173,38 +173,20 @@ export default function StatsSection() {
         sectionEl.dataset.scrollProgress = progress.toFixed(4);
       };
 
-      const scrubState = { progress: 0 };
-      let tween = null;
+      const st = ScrollTrigger.create({
+        id: "achievements-pin",
+        trigger: sectionRef.current,
+        refreshPriority: 10,
+        invalidateOnRefresh: true,
+        start: () => computeStickyStartTop(),
+        end: () => computeStickyEndBottom(stageRef.current),
+        onRefresh: (self) => syncFromProgress(self.progress),
+        onUpdate: (self) => syncFromProgress(self.progress)
+      });
 
-      tween = gsap.fromTo(
-        scrubState,
-        { progress: 0 },
-        {
-          progress: 1,
-          ease: "none",
-          scrollTrigger: {
-            id: "achievements-pin",
-            trigger: stageRef.current,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            refreshPriority: 10,
-            invalidateOnRefresh: true,
-            start: () => computePinStartTop(stageRef.current),
-            end: () => `+=${Math.round(getStableViewportHeight() * 1.6)}`,
-            scrub: reducedMotion ? true : 0.38,
-            onRefresh: (self) => syncFromProgress(self.progress),
-            onUpdate: (self) => {
-              if (!tween || !tween.isActive()) syncFromProgress(self.progress);
-            }
-          },
-          onUpdate: () => syncFromProgress(scrubState.progress)
-        }
-      );
-
-      stRef.current = tween.scrollTrigger;
+      stRef.current = st;
       scheduleScrollTriggerRefresh();
-      syncFromProgress(tween.scrollTrigger ? tween.scrollTrigger.progress : 0);
+      syncFromProgress(st.progress);
 
       return () => {
         stRef.current = null;
@@ -222,14 +204,14 @@ export default function StatsSection() {
       data-theme="about"
       data-active-achievement={ACHIEVEMENTS[0].id}
       aria-label="Key Studio Achievements"
-      className="relative z-10 bg-[#F7F4EC] text-[#263D2D] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] text-[#263D2D] overflow-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Background fills content naturally and stays full-viewport pinned within section bounds across every device */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="achievements"
             targetRef={sectionRef}
@@ -238,11 +220,14 @@ export default function StatsSection() {
         </div>
       </div>
 
-      {/* Unified Pinned Stage Keeping Portrait Fixed on Left While All 5 Achievements Scrub Sequentially */}
+      {/* Unified Sticky Stage Keeping Portrait Fixed on Left While All 5 Achievements Scrub Sequentially */}
       <div
         ref={stageRef}
-        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
-        className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
+        style={{
+          top: "var(--pin-nav-h, 72px)",
+          minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))"
+        }}
+        className={`sticky z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.80fr)_minmax(0,1.20fr)] lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 sm:gap-7 lg:gap-10">
@@ -368,6 +353,11 @@ export default function StatsSection() {
           </div>
         </Container>
       </div>
+      <div
+        aria-hidden="true"
+        style={{ height: "calc(var(--pin-vh, 100svh) * 1.6)" }}
+        className="pointer-events-none w-full"
+      />
     </section>
   );
 }

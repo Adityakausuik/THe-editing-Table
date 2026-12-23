@@ -49,14 +49,32 @@ export function getPinStageMinHeightPx() {
 
 export function syncPinStageCssVars() {
   if (typeof document === "undefined") return;
+  const vh = getStableViewportHeight();
   const navH = getNavbarHeightPx();
   const minH = getPinStageMinHeightPx();
+  document.documentElement.style.setProperty("--pin-vh", `${vh}px`);
   document.documentElement.style.setProperty("--pin-nav-h", `${navH}px`);
   document.documentElement.style.setProperty("--pin-stage-min-h", `${minH}px`);
 }
 
 if (typeof window !== "undefined") {
   syncPinStageCssVars();
+}
+
+/**
+ * Computes ScrollTrigger start/end bounds aligned exactly with CSS `position: sticky`
+ * locking and releasing beneath the fixed header.
+ */
+export function computeStickyStartTop() {
+  syncPinStageCssVars();
+  return `top ${getNavbarHeightPx()}px`;
+}
+
+export function computeStickyEndBottom(stageEl) {
+  syncPinStageCssVars();
+  const navH = getNavbarHeightPx();
+  const stageH = stageEl ? stageEl.offsetHeight : getPinStageMinHeightPx();
+  return `bottom ${navH + stageH}px`;
 }
 
 /**
@@ -98,12 +116,18 @@ function bindGlobalScrollRefreshListeners() {
   let prevW = window.innerWidth;
   const onResize = () => {
     const nextW = window.innerWidth;
-    if (Math.abs(nextW - prevW) > 1) {
-      prevW = nextW;
-      lastMeasuredWidth = nextW;
-      cachedStableHeight = document.documentElement.clientHeight || window.innerHeight || cachedStableHeight;
-      scheduleScrollTriggerRefresh();
-    }
+    const nextH = document.documentElement.clientHeight || window.innerHeight || cachedStableHeight;
+    const widthChanged = Math.abs(nextW - prevW) > 1;
+    const stableHeightChanged = Math.abs(nextH - cachedStableHeight) > cachedStableHeight * 0.22;
+
+    // Ignore small mobile browser chrome changes, but refresh pin geometry when a true
+    // height-only resize changes the stable viewport by the same threshold used above.
+    if (!widthChanged && !stableHeightChanged) return;
+
+    prevW = nextW;
+    lastMeasuredWidth = nextW;
+    cachedStableHeight = nextH;
+    scheduleScrollTriggerRefresh();
   };
 
   const onOrientation = () => {

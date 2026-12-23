@@ -5,13 +5,12 @@ import {
   m,
   useMotionValue,
   useTransform,
-  useSpring,
   useReducedMotion
 } from "framer-motion";
 import { Clapperboard } from "lucide-react";
 import {
-  computePinStartTop,
-  getStableViewportHeight,
+  computeStickyEndBottom,
+  computeStickyStartTop,
   scheduleScrollTriggerRefresh
 } from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
@@ -20,7 +19,6 @@ import {
   EDITORIAL_IMAGE_GRADE_CLASS,
   EDITORIAL_PERSPECTIVE,
   EDITORIAL_PROGRESS_STOPS,
-  EDITORIAL_SPRING,
   computeEditorialOrbitSamples,
   getResponsiveCardSize
 } from "../../lib/editorial3DMotion.js";
@@ -339,53 +337,33 @@ export default function EditorialShowcase3DSection() {
 
   const { width: viewportWidth, tier: viewportTier } = viewportMetrics;
 
-  // MotionValue driven directly by section-scoped GSAP ScrollTrigger pin across desktop, tablet & mobile
+  // Direct MotionValue driven by section-scoped ScrollTrigger synced to CSS sticky bounds
+  // so reverse/fast scrolling never lags behind or animates past section seams.
   const rawProgressMV = useMotionValue(0);
-  const springProgress = useSpring(rawProgressMV, EDITORIAL_SPRING);
-  const motionProgress = shouldReduceMotion ? rawProgressMV : springProgress;
+  const motionProgress = rawProgressMV;
 
   useEffect(() => {
     if (typeof window === "undefined" || !trackRef.current || !stageRef.current) return undefined;
 
     const ctx = gsap.context(() => {
-      const scrubState = { progress: 0 };
-      let tween = null;
-
-      tween = gsap.fromTo(
-        scrubState,
-        { progress: 0 },
-        {
-          progress: 1,
-          ease: "none",
-          scrollTrigger: {
-            id: "creators-orbit-pin",
-            trigger: stageRef.current,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            refreshPriority: 30,
-            invalidateOnRefresh: true,
-            start: () => computePinStartTop(stageRef.current),
-            end: () => `+=${Math.round(getStableViewportHeight() * 2.2)}`,
-            scrub: shouldReduceMotion ? true : 0.35,
-            onRefresh: (self) => {
-              rawProgressMV.set(self.progress);
-            },
-            onUpdate: (self) => {
-              if (!tween || !tween.isActive()) {
-                rawProgressMV.set(self.progress);
-              }
-            }
-          },
-          onUpdate: () => {
-            rawProgressMV.set(scrubState.progress);
-          }
+      const st = ScrollTrigger.create({
+        id: "creators-orbit-pin",
+        trigger: trackRef.current,
+        refreshPriority: 30,
+        invalidateOnRefresh: true,
+        start: () => computeStickyStartTop(),
+        end: () => computeStickyEndBottom(stageRef.current),
+        onRefresh: (self) => {
+          rawProgressMV.set(self.progress);
+        },
+        onUpdate: (self) => {
+          rawProgressMV.set(self.progress);
         }
-      );
+      });
 
-      stRef.current = tween.scrollTrigger;
+      stRef.current = st;
       scheduleScrollTriggerRefresh();
-      rawProgressMV.set(tween.scrollTrigger ? tween.scrollTrigger.progress : 0);
+      rawProgressMV.set(st.progress);
     }, trackRef);
 
     return () => {
@@ -435,14 +413,14 @@ export default function EditorialShowcase3DSection() {
       ref={trackRef}
       id="creators-chronicle"
       aria-label="The Creators — The People Behind Our Creative Edge"
-      className="relative z-10 bg-[#F7F4EC] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] overflow-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Background fills content and stays full-viewport pinned within section bounds across every device */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="creators"
             targetRef={trackRef}
@@ -451,11 +429,14 @@ export default function EditorialShowcase3DSection() {
         </div>
       </div>
 
-      {/* Unified pinned stage guaranteeing complete 10-card 3D orbit progression on desktop, tablet & mobile */}
+      {/* Unified sticky stage guaranteeing complete 10-card 3D orbit progression on desktop, tablet & mobile */}
       <div
         ref={stageRef}
-        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
-        className={`relative z-10 w-full overflow-x-clip flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
+        style={{
+          top: "var(--pin-nav-h, 72px)",
+          minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))"
+        }}
+        className={`sticky z-10 w-full overflow-x-clip flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10 flex flex-col items-center justify-center">
           {/* Editorial Section Header Matching Reference Typography & Hierarchy */}
@@ -538,6 +519,11 @@ export default function EditorialShowcase3DSection() {
           </div>
         </Container>
       </div>
+      <div
+        aria-hidden="true"
+        style={{ height: "calc(var(--pin-vh, 100svh) * 2.2)" }}
+        className="pointer-events-none w-full"
+      />
     </section>
   );
 }

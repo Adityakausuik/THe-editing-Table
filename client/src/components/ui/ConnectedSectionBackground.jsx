@@ -132,7 +132,7 @@ export default function ConnectedSectionBackground({
               trigger: triggerEl,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.9,
+              scrub: true,
               invalidateOnRefresh: true
             }
           }
@@ -150,7 +150,7 @@ export default function ConnectedSectionBackground({
               trigger: triggerEl,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.9,
+              scrub: true,
               invalidateOnRefresh: true
             }
           }
@@ -169,7 +169,7 @@ export default function ConnectedSectionBackground({
               trigger: triggerEl,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.9,
+              scrub: true,
               invalidateOnRefresh: true
             }
           }

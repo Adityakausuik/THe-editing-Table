@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, m, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -11,8 +11,8 @@ import {
   X
 } from "lucide-react";
 import {
-  computePinStartTop,
-  getStableViewportHeight,
+  computeStickyEndBottom,
+  computeStickyStartTop,
   scheduleScrollTriggerRefresh
 } from "../../lib/scrollCoordinator.js";
 import Container, { STICKY_STAGE_PAD_CLASS } from "../ui/Container.jsx";
@@ -309,47 +309,26 @@ export default function ColourShowcaseSection() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const ctx = gsap.context(() => {
-      const scrubState = { progress: 0 };
-      let tween = null;
-
-      tween = gsap.fromTo(
-        scrubState,
-        { progress: 0 },
-        {
-          progress: 1,
-          ease: "none",
-          scrollTrigger: {
-            id: "colour-showcase-pin",
-            trigger: stageRef.current,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            refreshPriority: 20,
-            invalidateOnRefresh: true,
-            start: () => computePinStartTop(stageRef.current),
-            end: () => `+=${Math.round(getStableViewportHeight() * 2.0)}`,
-            scrub: reduced ? true : 0.4,
-            onRefresh: (self) => {
-              lastProgressRef.current = self.progress;
-              applyReelProgressRef.current?.(self.progress, reduced);
-            },
-            onUpdate: (self) => {
-              if (!tween || !tween.isActive()) {
-                lastProgressRef.current = self.progress;
-                applyReelProgressRef.current?.(self.progress, reduced);
-              }
-            }
-          },
-          onUpdate: () => {
-            lastProgressRef.current = scrubState.progress;
-            applyReelProgressRef.current?.(scrubState.progress, reduced);
-          }
+      const st = ScrollTrigger.create({
+        id: "colour-showcase-pin",
+        trigger: trackRef.current,
+        refreshPriority: 20,
+        invalidateOnRefresh: true,
+        start: () => computeStickyStartTop(),
+        end: () => computeStickyEndBottom(stageRef.current),
+        onRefresh: (self) => {
+          lastProgressRef.current = self.progress;
+          applyReelProgressRef.current?.(self.progress, reduced);
+        },
+        onUpdate: (self) => {
+          lastProgressRef.current = self.progress;
+          applyReelProgressRef.current?.(self.progress, reduced);
         }
-      );
+      });
 
-      stRef.current = tween.scrollTrigger;
+      stRef.current = st;
       scheduleScrollTriggerRefresh();
-      const initialProg = tween.scrollTrigger ? tween.scrollTrigger.progress : 0;
+      const initialProg = st.progress;
       lastProgressRef.current = initialProg;
       applyReelProgressRef.current?.(initialProg, reduced);
     }, trackRef);
@@ -414,14 +393,14 @@ export default function ColourShowcaseSection() {
       data-section="colour-grading"
       data-active-scene={activeScene.id}
       aria-label="Colour Science & Signature Grading"
-      className="relative z-10 bg-[#F7F4EC] text-[#1D2B1F] overflow-x-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
+      className="relative z-10 bg-[#F7F4EC] text-[#1D2B1F] overflow-clip select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
       {/* Background fills content and pins cleanly within section bounds across desktop, tablet & mobile */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="colour"
             targetRef={trackRef}
@@ -430,11 +409,14 @@ export default function ColourShowcaseSection() {
         </div>
       </div>
 
-      {/* Unified Pinned Two-Column Stage Across Desktop, Tablet & Mobile */}
+      {/* Unified Sticky Two-Column Stage Across Desktop, Tablet & Mobile */}
       <div
         ref={stageRef}
-        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
-        className={`relative z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
+        style={{
+          top: "var(--pin-nav-h, 72px)",
+          minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))"
+        }}
+        className={`sticky z-10 w-full overflow-x-clip flex items-center ${STICKY_STAGE_PAD_CLASS}`}
       >
         <Container className="relative z-10">
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] items-center gap-3.5 sm:gap-7 lg:gap-12">
@@ -614,17 +596,15 @@ export default function ColourShowcaseSection() {
               </div>
 
               {/* Interactive Draggable RAW vs GRADED Comparison Slider */}
-              <AnimatePresence mode="wait">
-                <m.div
-                  key={activeScene.id}
-                  data-testid="active-scene-content"
-                  data-active-scene-panel={activeScene.id}
-                  initial={shouldReduceMotion ? false : { opacity: 0.72 }}
-                  animate={{ opacity: 1 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0.72 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="min-w-0"
-                >
+              <m.div
+                key={activeScene.id}
+                data-testid="active-scene-content"
+                data-active-scene-panel={activeScene.id}
+                initial={shouldReduceMotion ? false : { opacity: 0.82 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="min-w-0"
+              >
                   <div
                     className="relative w-full h-[168px] sm:h-[185px] md:h-[206px] lg:h-[234px] xl:h-[268px] rounded-[14px] sm:rounded-[18px] overflow-hidden border-[2.5px] sm:border-[3px] border-[#FCFBF7] ring-1 ring-[#263D2D]/10 bg-[#EAE6DC] select-none shadow-[0_18px_42px_-12px_rgba(24,36,24,0.22)]"
                     onPointerDown={(e) => {
@@ -717,11 +697,15 @@ export default function ColourShowcaseSection() {
                     />
                   </div>
                 </m.div>
-              </AnimatePresence>
             </m.div>
           </div>
         </Container>
       </div>
+      <div
+        aria-hidden="true"
+        style={{ height: "calc(var(--pin-vh, 100svh) * 2.0)" }}
+        className="pointer-events-none w-full"
+      />
 
       {/* High-Resolution Photograph Inspection Lightbox Modal */}
       {typeof document !== "undefined" &&

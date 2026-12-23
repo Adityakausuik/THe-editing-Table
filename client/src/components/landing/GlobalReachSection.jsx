@@ -6,8 +6,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Clapperboard, MapPin } from "lucide-react";
 import { apiFetch, isDemoContentItem, subscribeToCmsChanges } from "../../lib/api.js";
 import {
-  computePinStartTop,
-  getStableViewportHeight,
+  computeStickyEndBottom,
+  computeStickyStartTop,
   scheduleScrollTriggerRefresh
 } from "../../lib/scrollCoordinator.js";
 import ConnectedSectionBackground from "../ui/ConnectedSectionBackground.jsx";
@@ -234,6 +234,7 @@ export default function GlobalReachSection() {
   const activeScrollCodeRef = useRef(null);
   const scrollVisibleRef = useRef(true);
   const lastOrbitProgressRef = useRef(0);
+  const stRef = useRef(null);
   const manualAnchorProgressRef = useRef(null);
 
   const shouldReduceMotion = useReducedMotion();
@@ -859,50 +860,30 @@ export default function GlobalReachSection() {
     }
 
     const ctx = gsap.context(() => {
-      const scrubState = { progress: 0 };
-      let tween = null;
-
-      tween = gsap.fromTo(
-        scrubState,
-        { progress: 0 },
-        {
-          progress: 1,
-          ease: "none",
-          scrollTrigger: {
-            id: "global-reach-pin",
-            trigger: stageRef.current,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            refreshPriority: 40,
-            invalidateOnRefresh: true,
-            start: () => computePinStartTop(stageRef.current),
-            end: () => `+=${Math.round(getStableViewportHeight() * 1.65)}`,
-            // Keep the rendered state exactly synchronized with scroll position. Time-based
-            // scrub can continue updating this pinned stage after the trigger has reversed
-            // across a section boundary.
-            scrub: true,
-            onRefresh: (self) => {
-              applyOrbitProgressRef.current?.(self.progress, false);
-            },
-            onUpdate: (self) => {
-              if (!tween || !tween.isActive()) {
-                applyOrbitProgressRef.current?.(self.progress, false);
-              }
-            }
-          },
-          onUpdate: () => {
-            applyOrbitProgressRef.current?.(scrubState.progress, false);
-          }
+      const st = ScrollTrigger.create({
+        id: "global-reach-pin",
+        trigger: sectionTrackRef.current,
+        refreshPriority: 40,
+        invalidateOnRefresh: true,
+        start: () => computeStickyStartTop(),
+        end: () => computeStickyEndBottom(stageRef.current),
+        onRefresh: (self) => {
+          applyOrbitProgressRef.current?.(self.progress, false);
+        },
+        onUpdate: (self) => {
+          applyOrbitProgressRef.current?.(self.progress, false);
         }
-      );
+      });
 
+      stRef.current = st;
       scheduleScrollTriggerRefresh();
-      const initialProg = tween?.scrollTrigger ? tween.scrollTrigger.progress : 0;
-      applyOrbitProgressRef.current?.(initialProg, false);
+      applyOrbitProgressRef.current?.(st.progress, false);
     }, sectionTrackRef);
 
-    return () => ctx.revert();
+    return () => {
+      stRef.current = null;
+      ctx.revert();
+    };
   }, [isEnabled]);
 
   if (!isEnabled) {
@@ -914,10 +895,10 @@ export default function GlobalReachSection() {
       id="global-reach"
       ref={sectionTrackRef}
       aria-label="Why we're the smart choice for growth"
-      className="relative z-10 bg-[#F7F4EC] overflow-x-clip scroll-mt-16 sm:scroll-mt-[72px] transition-colors duration-500"
+      className="relative z-10 bg-[#F7F4EC] overflow-clip scroll-mt-16 sm:scroll-mt-[72px] transition-colors duration-500"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-        <div className="relative sticky top-0 h-[100svh] w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           <ConnectedSectionBackground
             variant="global-reach"
             targetRef={sectionTrackRef}
@@ -928,8 +909,11 @@ export default function GlobalReachSection() {
 
       <div
         ref={stageRef}
-        style={{ minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))" }}
-        className={`relative z-10 w-full flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
+        style={{
+          top: "var(--pin-nav-h, 72px)",
+          minHeight: "var(--pin-stage-min-h, calc(100svh - 64px))"
+        }}
+        className={`sticky z-10 w-full overflow-x-clip flex flex-col justify-center ${STICKY_STAGE_PAD_CLASS}`}
       >
       <Container className="relative z-10">
         {/* ================= 1. TOP CENTERED EDITORIAL HEADING ================= */}
@@ -1255,6 +1239,13 @@ export default function GlobalReachSection() {
         </div>
       </Container>
       </div>
+      {!shouldReduceMotion && (
+        <div
+          aria-hidden="true"
+          style={{ height: "calc(var(--pin-vh, 100svh) * 1.65)" }}
+          className="pointer-events-none w-full"
+        />
+      )}
     </section>
   );
 }
