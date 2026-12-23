@@ -4,6 +4,7 @@ import ErrorBoundary from "../layouts/ErrorLayout.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import ScrollToTop from "./ScrollToTop.jsx";
 import { AdminProvider } from "../admin/AdminContext.jsx";
+import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 
 function AdminScope() {
   return (
@@ -50,14 +51,7 @@ const TwoFactorAdmin = lazy(() => import("../admin/modules/TwoFactorAdmin.jsx"))
 const SecurityPolicyCMS = lazy(() => import("../admin/modules/SecurityPolicyCMS.jsx"));
 
 function LoadingFallback() {
-  return (
-    <div className="min-h-svh flex items-center justify-center bg-[#F7F4EC] text-site font-serif text-2xl">
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[rgb(72,125,72)] border-t-transparent" />
-        <span className="text-xs uppercase tracking-widest text-sage-muted">Loading Suite...</span>
-      </div>
-    </div>
-  );
+  return <LoadingScreen />;
 }
 
 export default function AppRoutes() {
