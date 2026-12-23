@@ -10,7 +10,7 @@ import {
 } from "../db/neonMediaStorage.js";
 import { isPostgresMediaReferenced } from "../db/mediaRepository.js";
 import PortfolioItem from "../models/PortfolioItem.model.js";
-import { createPostgresCmsRecord, getPostgresCmsRecord, deletePostgresCmsRecord } from "../db/cmsRepository.js";
+import { createPostgresCmsRecord, deletePostgresCmsRecord } from "../db/cmsRepository.js";
 
 async function run() {
   console.log("=== SHOWCASE MEDIA UPLOAD E2E TEST ===");

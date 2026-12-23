@@ -2,8 +2,8 @@ import http from "node:http";
 import crypto from "node:crypto";
 import { createApp } from "../src/app.js";
 import { getPostgresPool, closePostgresPool } from "../src/db/postgres.js";
-import { getMediaMetadata, streamMediaFromNeon } from "../src/db/neonMediaStorage.js";
-import { getCache, setCache, deleteCache } from "../src/config/redis.js";
+import { getMediaMetadata } from "../src/db/neonMediaStorage.js";
+import { deleteCache } from "../src/config/redis.js";
 
 async function runVerification() {
   console.log("==================================================================");

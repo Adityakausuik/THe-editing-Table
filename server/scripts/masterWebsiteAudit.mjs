@@ -4,10 +4,10 @@ import crypto from "node:crypto";
 import express from "express";
 import { chromium } from "playwright";
 import { createApp } from "../src/app.js";
-import { getPostgresPool, closePostgresPool } from "../src/db/postgres.js";
+import { closePostgresPool } from "../src/db/postgres.js";
 import { createPostgresMediaUploadSession, savePostgresMediaUploadPart } from "../src/db/mediaUploadRepository.js";
 import { commitChunkedUploadToNeon, deleteMediaFromNeon } from "../src/db/neonMediaStorage.js";
-import { getCache, setCache } from "../src/config/redis.js";
+import { getCache } from "../src/config/redis.js";
 
 const clientDist = path.resolve(process.cwd(), "client/dist");
 const artifactDir = "C:/Users/adity/.gemini/antigravity/brain/25bb5bba-abf8-423d-abfb-3bf7dca867bc";

@@ -11,7 +11,7 @@ async function applyMigration() {
   );
 
   try {
-    const result = await pool.query(sql);
+    await pool.query(sql);
     console.log("Migration executed successfully!");
 
     // Verify media columns

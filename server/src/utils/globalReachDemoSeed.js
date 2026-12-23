@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import sharp from "sharp";
 import BrandCollaboration from "../models/BrandCollaboration.model.js";
-import { ensureBrandCollaborationsSchema, getPostgresPool } from "../db/postgres.js";
+import { getPostgresPool } from "../db/postgres.js";
 import { listPostgresCmsRecords } from "../db/cmsRepository.js";
 import { listPostgresSiteSettings, savePostgresSiteSetting } from "../db/siteSettingsRepository.js";
 import { isPostgresMediaReferenced } from "../db/mediaRepository.js";
@@ -479,8 +479,6 @@ async function ensureDemoMediaAssets(specs, userId) {
 }
 
 export async function seedGlobalReachDemoData(userId = null) {
-  await ensureBrandCollaborationsSchema();
-
   const existingSettingsRows = await listPostgresSiteSettings(["globalReach"]);
   const existingGlobalReach = existingSettingsRows?.[0]?.value || {};
 
@@ -660,7 +658,6 @@ export async function seedGlobalReachDemoData(userId = null) {
 }
 
 export async function clearGlobalReachDemoData(userId = null) {
-  await ensureBrandCollaborationsSchema();
   const pool = getPostgresPool();
 
   const deletedRowsRes = await pool.query(

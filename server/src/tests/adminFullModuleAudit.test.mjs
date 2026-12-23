@@ -118,7 +118,9 @@ async function runAudit() {
     let json = null;
     try {
       json = JSON.parse(text);
-    } catch {}
+    } catch {
+      // The audit continues to verify that auth failures do not expose data.
+    }
     return { status: res.status, headers: res.headers, data: json, text };
   }
 

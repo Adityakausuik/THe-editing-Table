@@ -10,20 +10,37 @@ export function buildHealthReadiness({
   postgresStatus = "connected",
   schemaStatus = "ready",
   postgresAuthEnabled = true,
-  mediaStorageReady = true,
   cronConfigured = true
 } = {}) {
   const services = {
     database: postgresStatus === "connected",
     schema: schemaStatus === "ready",
     authentication: Boolean(postgresAuthEnabled),
-    publicMediaStorage: Boolean(mediaStorageReady),
-    privateResumeStorage: Boolean(mediaStorageReady),
     scheduledMaintenance: Boolean(cronConfigured)
   };
+  const databaseReady = services.database && services.schema;
+  const applicationReady = databaseReady && services.authentication;
+  const maintenanceReady = services.scheduledMaintenance;
+
   return {
-    status: Object.values(services).every(Boolean) ? "ok" : "degraded",
-    services
+    status: applicationReady && maintenanceReady ? "ok" : "degraded",
+    services,
+    database: {
+      status: databaseReady ? "ready" : "unavailable",
+      ready: databaseReady,
+      connection: services.database,
+      schema: services.schema
+    },
+    application: {
+      status: applicationReady ? "ready" : "unavailable",
+      ready: applicationReady,
+      authentication: services.authentication
+    },
+    scheduledMaintenance: {
+      status: maintenanceReady ? "ready" : "not_configured",
+      ready: maintenanceReady,
+      requiredForTraffic: false
+    }
   };
 }
 
@@ -43,13 +60,10 @@ router.get("/", async (req, res) => {
     }
   }
 
-  const mediaStorageReady = postgresStatus === "connected" && schemaStatus === "ready";
-
   const readiness = buildHealthReadiness({
     postgresStatus,
     schemaStatus,
     postgresAuthEnabled: isPostgresAuthEnabled(),
-    mediaStorageReady,
     cronConfigured: Boolean(env.CRON_SECRET)
   });
 
@@ -59,6 +73,10 @@ router.get("/", async (req, res) => {
     data: {
       status: readiness.status,
       readiness: readiness.services,
+      databaseReadiness: readiness.database,
+      applicationReadiness: readiness.application,
+      scheduledMaintenanceReadiness: readiness.scheduledMaintenance,
+      mediaStorageReadiness: { status: "not_checked", ready: null },
       activeDatabase: {
         engine: "postgresql",
         status: postgresStatus
@@ -67,8 +85,7 @@ router.get("/", async (req, res) => {
         status: postgresStatus,
         schemaStatus,
         configured: Boolean(env.DATABASE_URL),
-        readyForTraffic: readiness.status === "ok",
-        neonMediaStorageConfigured: Boolean(env.DATABASE_URL)
+        readyForTraffic: readiness.application.ready
       },
       redis: await checkRedisHealth(),
       timestamp: new Date().toISOString()

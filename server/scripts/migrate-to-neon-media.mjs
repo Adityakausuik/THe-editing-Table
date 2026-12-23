@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getPostgresPool } from "../src/db/postgres.js";
 import { saveMediaBufferToNeon, getMediaMetadata } from "../src/db/neonMediaStorage.js";
 
 const UPLOADS_DIR = path.resolve("./server/uploads");

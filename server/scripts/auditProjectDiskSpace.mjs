@@ -16,7 +16,7 @@ async function getDirStats(dirPath, fileList = [], dirMap = new Map()) {
   let entries;
   try {
     entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  } catch (err) {
+  } catch {
     return { totalBytes: 0 };
   }
 

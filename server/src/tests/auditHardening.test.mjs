@@ -1,4 +1,3 @@
-/* global fetch, FormData, Blob */
 import assert from "node:assert/strict";
 import test from "node:test";
 

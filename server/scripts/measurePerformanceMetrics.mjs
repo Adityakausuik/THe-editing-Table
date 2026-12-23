@@ -47,7 +47,6 @@ async function runBenchmark() {
     const resMiss = await fetch(url);
     await resMiss.json();
     const missDuration = performance.now() - t0;
-    const missCacheHeader = resMiss.headers.get("X-Cache") || "MISS";
 
     // Second request: Cache HIT (Served from Redis / In-Memory cache)
     const t1 = performance.now();

@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import http from "node:http";
-import path from "node:path";
 import sharp from "sharp";
 import { createApp } from "../app.js";
 import { getYouTubeId, isValidYouTubeUrl, getYouTubeEmbedUrl, getYouTubeThumbnail } from "../../../client/src/utils/youtube.js";
@@ -160,10 +158,6 @@ async function runTests() {
   const validPngBuffer = await sharp({
     create: { width: 100, height: 100, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } }
   }).png().toBuffer();
-
-  const validWebpBuffer = await sharp({
-    create: { width: 80, height: 80, channels: 3, background: { r: 72, g: 125, b: 72 } }
-  }).webp().toBuffer();
 
   const validGifBuffer = await sharp({
     create: { width: 60, height: 60, channels: 3, background: { r: 180, g: 120, b: 60 } }

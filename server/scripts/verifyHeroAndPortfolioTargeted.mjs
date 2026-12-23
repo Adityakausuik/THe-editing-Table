@@ -6,7 +6,6 @@ import {
   createPostgresCmsRecord,
   getPostgresCmsRecord,
   listPostgresCmsRecords,
-  updatePostgresCmsRecord,
   deletePostgresCmsRecord
 } from '../src/db/cmsRepository.js';
 import PortfolioItem from '../src/models/PortfolioItem.model.js';

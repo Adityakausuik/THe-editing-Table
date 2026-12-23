@@ -17,5 +17,22 @@ export default [
         URL: "readonly"
       }
     }
+  },
+  {
+    files: ["scripts/**/*.mjs", "src/tests/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        fetch: "readonly",
+        FormData: "readonly",
+        Blob: "readonly",
+        performance: "readonly"
+      }
+    }
+  },
+  {
+    files: ["scripts/verifyWhyChooseUsResponsive.mjs"],
+    languageOptions: {
+      globals: { document: "readonly" }
+    }
   }
 ];
