@@ -19,12 +19,9 @@
       <stop offset="68%" stop-color="#F3EFE6" />
       <stop offset="100%" stop-color="#DBD4C7" />
     </radialGradient>
-    <filter id="hatDrop" x="-14%" y="-14%" width="132%" height="136%">
-      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#221712" flood-opacity="0.24" />
-    </filter>
   </defs>
 
-  <g filter="url(#hatDrop)">
+  <g>
     <!-- Velvet Crimson Cap -->
     <path
       d="M44 96 C46 58 67 27 104 20 C128 16 146 29 147 50 C148 64 139 75 129 84 C118 93 116 99 124 103 L50 105 Z"

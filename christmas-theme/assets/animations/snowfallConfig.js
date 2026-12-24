@@ -5,7 +5,7 @@
  * remain clearly visible over both cream (#F7F4EC) and dark (#1A241A) sections.
  */
 export const SNOWFALL_CONFIG = {
-  maxDpr: 2,
+  maxDpr: 1.5,
   desktop: {
     flakeCount: 52,
     tiers: [

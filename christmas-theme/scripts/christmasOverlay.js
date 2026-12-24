@@ -9,10 +9,16 @@ import { mountAnimatedSvg } from "./svgInjector.js";
 const OVERLAY_ROOT_ID = "tet-xmas-overlay-root";
 const STYLESHEET_ID = "tet-xmas-stylesheet";
 
+function isPineAssetUrl(url) {
+  return typeof url === "string" && (url.includes("pine-") || url.length > 10000);
+}
+
 /**
- * Helper to create a declarative decorative slot inside a section band
+ * Helper to create a declarative decorative slot inside a section band.
+ * Large dense pine-branch SVGs mount as GPU-cached <img> elements (`staticImage: true`)
+ * so their outer slot sways smoothly via CSS transform without spawning thousands of inline paths.
  */
-function createSvgSlot(doc, { className = "", layer = "cornerPineBranches", sublayer = "", style = {}, url, preserveAspectRatio }) {
+function createSvgSlot(doc, { className = "", layer = "cornerPineBranches", sublayer = "", style = {}, url, preserveAspectRatio, staticImage = false }) {
   const el = doc.createElement("div");
   el.className = `tet-xmas-slot ${className}`.trim();
   if (layer) el.setAttribute("data-tet-xmas-layer", layer);
@@ -20,7 +26,20 @@ function createSvgSlot(doc, { className = "", layer = "cornerPineBranches", subl
   Object.entries(style).forEach(([k, v]) => {
     el.style[k] = v;
   });
-  mountAnimatedSvg(el, url, { className: "tet-xmas-svg-block", preserveAspectRatio });
+  const useImg = staticImage || isPineAssetUrl(url);
+  if (useImg) {
+    const img = doc.createElement("img");
+    img.src = url;
+    img.alt = "";
+    img.decoding = "async";
+    img.draggable = false;
+    img.className = "tet-xmas-img-block";
+    img.setAttribute("aria-hidden", "true");
+    img.setAttribute("data-tet-xmas-svg-media", "true");
+    el.appendChild(img);
+  } else {
+    mountAnimatedSvg(el, url, { className: "tet-xmas-svg-block", preserveAspectRatio });
+  }
   return el;
 }
 
@@ -89,15 +108,46 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
   const registeredBands = [];
 
   function registerBand(id, resolveEl, buildSlots, { stickyClamp = false, topPaddingPx = 0 } = {}) {
-    const bandEl = targetDoc.createElement("div");
-    bandEl.className = "tet-xmas-band";
-    bandEl.setAttribute("data-tet-xmas-band", id);
-    bandEl.style.visibility = "hidden";
-    const builtSlots = buildSlots(bandEl);
-    bandsContainer.appendChild(bandEl);
-    const entry = { id, bandEl, resolveEl, stickyClamp, topPaddingPx, slots: builtSlots };
+    const entry = {
+      id,
+      bandEl: null,
+      cachedEl: null,
+      resolveEl,
+      buildSlots,
+      built: false,
+      stickyClamp,
+      topPaddingPx,
+      slots: [],
+      lastVisible: false,
+      lastTop: null,
+      lastHeight: null
+    };
     registeredBands.push(entry);
     return entry;
+  }
+
+  function ensureBandBuilt(band) {
+    if (band.built) return;
+    band.built = true;
+    const bandEl = targetDoc.createElement("div");
+    bandEl.className = "tet-xmas-band";
+    bandEl.setAttribute("data-tet-xmas-band", band.id);
+    bandEl.style.visibility = "hidden";
+    band.bandEl = bandEl;
+    const builtSlots = band.buildSlots(bandEl);
+    band.slots = builtSlots;
+    // Apply current layer visibility flags immediately to freshly built band
+    const L = state.layers;
+    bandEl.querySelectorAll('[data-tet-xmas-layer="cornerPineBranches"]').forEach((el) => {
+      el.style.display = L.cornerPineBranches ? "block" : "none";
+    });
+    bandEl.querySelectorAll('[data-tet-xmas-layer="hangingLightsAndOrnaments"]').forEach((el) => {
+      el.style.display = L.hangingLightsAndOrnaments ? "block" : "none";
+    });
+    bandEl.querySelectorAll('[data-tet-xmas-layer="giftAccent"]').forEach((el) => {
+      el.style.display = L.giftAccent ? "block" : "none";
+    });
+    bandsContainer.appendChild(bandEl);
   }
 
   // Band A: Loading Screen
@@ -717,6 +767,10 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
 
   let stopSnowfall = null;
   let syncScheduled = false;
+  let domDirty = true;
+  let cachedHasNavbar = false;
+  let cachedLogoImgs = [];
+  let lastPathname = win.location?.pathname || "/";
 
   const ensureSnowfallState = () => {
     if (state.layers.snowfall && !stopSnowfall) {
@@ -727,11 +781,26 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     }
   };
 
-  // Batched DOM reads before DOM writes so scroll performance stays completely jitter-free
+  // Batched DOM reads before DOM writes with cached queries and dirty-checked style writes
   const syncTrackedDecorations = () => {
     syncScheduled = false;
 
-    const hasNavbar = Boolean(targetDoc.querySelector("header.liquid-header"));
+    const currentPathname = win.location?.pathname || "/";
+    if (currentPathname !== lastPathname) {
+      lastPathname = currentPathname;
+      domDirty = true;
+    }
+
+    if (domDirty) {
+      domDirty = false;
+      cachedHasNavbar = Boolean(targetDoc.querySelector("header.liquid-header"));
+      cachedLogoImgs = Array.from(targetDoc.querySelectorAll('img[alt="The Editing Table"]'));
+      for (const band of registeredBands) {
+        band.cachedEl = band.resolveEl();
+      }
+    }
+
+    const hasNavbar = cachedHasNavbar;
     const menuOpen = targetDoc.body.classList.contains("menu-open");
     root.classList.toggle("tet-xmas-hidden-menu", menuOpen);
 
@@ -741,19 +810,33 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     const vh = win.innerHeight || 900;
     const navOffset = hasNavbar ? (vw < 640 ? 54 : 62) : 0;
 
-    // 1. Read all section rects in one batch
-    const bandMeasures = registeredBands.map((band) => {
-      const targetEl = band.resolveEl();
-      if (!targetEl) return { band, visible: false };
+    // 1. Read all active section rects in one batch (lazy-builds bands only when their DOM exists)
+    const bandMeasures = [];
+    for (const band of registeredBands) {
+      let targetEl = band.cachedEl;
+      if (targetEl && !targetEl.isConnected) {
+        targetEl = band.resolveEl();
+        band.cachedEl = targetEl;
+      }
+      if (!targetEl) {
+        if (band.built && band.lastVisible) {
+          band.lastVisible = false;
+          band.bandEl.style.visibility = "hidden";
+        }
+        continue;
+      }
       const rect = targetEl.getBoundingClientRect();
       const visible = rect.bottom > -100 && rect.top < vh + 100 && rect.height > 20;
-      return { band, visible, rect };
-    });
+      bandMeasures.push({ band, visible, rect });
+    }
 
-    // 2. Apply GPU translate3d transforms in one write batch
+    // 2. Apply GPU translate3d transforms in one write batch, skipping unchanged properties
     for (const m of bandMeasures) {
       if (!m.visible) {
-        m.band.bandEl.style.visibility = "hidden";
+        if (m.band.built && m.band.lastVisible) {
+          m.band.lastVisible = false;
+          m.band.bandEl.style.visibility = "hidden";
+        }
         continue;
       }
 
@@ -770,35 +853,46 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
         const maxBottom = m.rect.bottom;
         const viewSpan = Math.min(vh - clampedTop, maxBottom - clampedTop);
         if (viewSpan < 140) {
-          m.band.bandEl.style.visibility = "hidden";
+          if (m.band.built && m.band.lastVisible) {
+            m.band.lastVisible = false;
+            m.band.bandEl.style.visibility = "hidden";
+          }
           continue;
         }
         bandTop = clampedTop;
         bandHeight = Math.max(140, viewSpan);
       }
 
-      m.band.bandEl.style.visibility = "visible";
-      m.band.bandEl.style.height = `${Math.round(bandHeight)}px`;
-      m.band.bandEl.style.transform = `translate3d(0, ${Math.round(bandTop)}px, 0)`;
+      ensureBandBuilt(m.band);
+
+      const roundedTop = Math.round(bandTop);
+      const roundedHeight = Math.round(bandHeight);
+      if (!m.band.lastVisible) {
+        m.band.lastVisible = true;
+        m.band.bandEl.style.visibility = "visible";
+      }
+      if (m.band.lastHeight !== roundedHeight) {
+        m.band.lastHeight = roundedHeight;
+        m.band.bandEl.style.height = `${roundedHeight}px`;
+      }
+      if (m.band.lastTop !== roundedTop) {
+        m.band.lastTop = roundedTop;
+        m.band.bandEl.style.transform = `translate3d(0, ${roundedTop}px, 0)`;
+      }
     }
 
-    // 3. Track Santa Hats on all visible original BrandLogo <img> elements
+    // 3. Track Santa Hats on all visible original BrandLogo <img> elements (using cached list)
     if (!state.layers.santaHatLogo || menuOpen) {
-      hatLayer.innerHTML = "";
+      if (hatLayer.children.length > 0) hatLayer.innerHTML = "";
       return;
     }
 
-    const logoImgs = Array.from(targetDoc.querySelectorAll('img[alt="The Editing Table"]'));
     const validTargets = [];
-
-    for (const img of logoImgs) {
+    for (const img of cachedLogoImgs) {
+      if (!img.isConnected) continue;
       const rect = img.getBoundingClientRect();
       if (rect.width < 40 || rect.height < 12) continue;
       if (rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw) continue;
-      const computed = win.getComputedStyle(img);
-      if (computed.display === "none" || computed.visibility === "hidden" || Number(computed.opacity) < 0.08) {
-        continue;
-      }
       validTargets.push({ rect, isHeaderLogo: Boolean(img.closest("header.liquid-header")) });
     }
 
@@ -822,10 +916,22 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       const hatHeight = hatWidth * (145 / 180);
       const rawLeft = rect.left - hatWidth * (isHeaderLogo ? 0.22 : 0.18);
       const rawTop = rect.top - hatHeight * (isHeaderLogo ? 0.48 : 0.42);
+      const wVal = Math.round(hatWidth * 10) / 10;
+      const lVal = Math.max(2, Math.round(rawLeft * 10) / 10);
+      const tVal = Math.max(2, Math.round(rawTop * 10) / 10);
 
-      hatEl.style.width = `${Math.round(hatWidth * 10) / 10}px`;
-      hatEl.style.left = `${Math.max(2, Math.round(rawLeft * 10) / 10)}px`;
-      hatEl.style.top = `${Math.max(2, Math.round(rawTop * 10) / 10)}px`;
+      if (hatEl.dataset.w !== String(wVal)) {
+        hatEl.dataset.w = String(wVal);
+        hatEl.style.width = `${wVal}px`;
+      }
+      if (hatEl.dataset.l !== String(lVal)) {
+        hatEl.dataset.l = String(lVal);
+        hatEl.style.left = `${lVal}px`;
+      }
+      if (hatEl.dataset.t !== String(tVal)) {
+        hatEl.dataset.t = String(tVal);
+        hatEl.style.top = `${tVal}px`;
+      }
     });
   };
 
@@ -862,8 +968,19 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
 
   // Track route switches, Suspense loading transitions & mobile nav toggles without feedback loops
   const mutationObserver = new win.MutationObserver((mutations) => {
-    const isExternal = mutations.some((m) => !root.contains(m.target));
-    if (isExternal) scheduleSync();
+    let sawChildChange = false;
+    let sawExternal = false;
+    for (const m of mutations) {
+      if (root.contains(m.target)) continue;
+      if (m.type === "childList") {
+        sawChildChange = true;
+        sawExternal = true;
+      } else if (m.target === targetDoc.body) {
+        sawExternal = true;
+      }
+    }
+    if (sawChildChange) domDirty = true;
+    if (sawExternal) scheduleSync();
   });
   mutationObserver.observe(targetDoc.body, {
     childList: true,
@@ -872,8 +989,12 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     attributeFilter: ["class"]
   });
 
+  const onResize = () => {
+    domDirty = true;
+    scheduleSync();
+  };
   win.addEventListener("scroll", scheduleSync, { passive: true });
-  win.addEventListener("resize", scheduleSync, { passive: true });
+  win.addEventListener("resize", onResize, { passive: true });
 
   const resizeObserver =
     typeof win.ResizeObserver !== "undefined"
@@ -904,7 +1025,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     unmount() {
       win.clearTimeout(initTimer);
       win.removeEventListener("scroll", scheduleSync);
-      win.removeEventListener("resize", scheduleSync);
+      win.removeEventListener("resize", onResize);
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
       if (stopSnowfall) {

@@ -806,7 +806,6 @@ export default function GlobalReachSection() {
         node.el.style.transform = `translate3d(calc(-50% + ${node.x.toFixed(1)}px), calc(-50% + ${node.y.toFixed(1)}px), 0px)`;
         node.el.style.opacity = (node.finalAlphaBase * node.depthOpacityMod).toFixed(3);
         node.el.style.zIndex = String(node.depth > 0.1 ? 32 : 21);
-        node.el.style.pointerEvents = "auto";
       }
 
       if (manualAnchorProgressRef.current !== null && Math.abs(p - manualAnchorProgressRef.current) >= 0.08) {
@@ -1213,11 +1212,10 @@ export default function GlobalReachSection() {
                     data-country-name={country.name}
                     aria-label={`Select ${country.name}`}
                     aria-pressed={isSelected}
-                    className="global-reach-orbit-country group absolute left-1/2 top-1/2 inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer transition-opacity duration-200"
+                    className="global-reach-orbit-country group absolute left-1/2 top-1/2 inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer pointer-events-auto transition-opacity duration-200"
                     style={{
                       opacity: 0.86,
                       transform: "translate3d(-50%, -50%, 0px)",
-                      willChange: "transform, opacity",
                       boxShadow: "none"
                     }}
                   >

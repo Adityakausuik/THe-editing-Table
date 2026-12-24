@@ -263,23 +263,33 @@ export function startSnowfallEngine(canvas, options = {}) {
       }
 
       const drawSize = f.r * 2.4;
-      ctx.save();
+      const cosR = Math.cos(f.rotation) * dpr;
+      const sinR = Math.sin(f.rotation) * dpr;
       ctx.globalAlpha = f.opacity;
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.rotation);
+      ctx.setTransform(cosR, sinR, -sinR, cosR, f.x * dpr, f.y * dpr);
       ctx.drawImage(f.sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-      ctx.restore();
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  };
+
+  const stopLoop = () => {
+    if (rafId) {
+      win.cancelAnimationFrame(rafId);
+      rafId = 0;
     }
   };
 
+  const startLoop = () => {
+    if (stopped || prefersReducedMotion || doc.hidden || rafId) return;
+    lastTime = 0;
+    lastScrollY = win.scrollY || 0;
+    rafId = win.requestAnimationFrame(tick);
+  };
+
   const tick = (now) => {
-    if (stopped || prefersReducedMotion) return;
-    if (doc.hidden) {
-      lastTime = now;
-      lastScrollY = win.scrollY || 0;
-      rafId = win.requestAnimationFrame(tick);
-      return;
-    }
+    rafId = 0;
+    if (stopped || prefersReducedMotion || doc.hidden) return;
 
     const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
     lastTime = now;
@@ -287,17 +297,21 @@ export function startSnowfallEngine(canvas, options = {}) {
     rafId = win.requestAnimationFrame(tick);
   };
 
+  const onVisibilityChange = () => {
+    if (doc.hidden) {
+      stopLoop();
+    } else {
+      startLoop();
+    }
+  };
+
   const onReducedMotionChange = () => {
     prefersReducedMotion = Boolean(reducedMotionQuery?.matches);
     if (prefersReducedMotion) {
-      if (rafId) {
-        win.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
+      stopLoop();
       renderFrame(0);
-    } else if (!rafId && !stopped) {
-      lastTime = 0;
-      rafId = win.requestAnimationFrame(tick);
+    } else {
+      startLoop();
     }
   };
 
@@ -305,19 +319,22 @@ export function startSnowfallEngine(canvas, options = {}) {
 
   const onResize = () => resize();
   win.addEventListener("resize", onResize, { passive: true });
+  doc.addEventListener("visibilitychange", onVisibilityChange);
   reducedMotionQuery?.addEventListener?.("change", onReducedMotionChange);
 
   if (prefersReducedMotion) {
     renderFrame(0);
   } else {
-    rafId = win.requestAnimationFrame(tick);
+    startLoop();
   }
 
   return () => {
     stopped = true;
-    if (rafId) win.cancelAnimationFrame(rafId);
+    stopLoop();
     win.removeEventListener("resize", onResize);
+    doc.removeEventListener("visibilitychange", onVisibilityChange);
     reducedMotionQuery?.removeEventListener?.("change", onReducedMotionChange);
-    ctx.clearRect(0, 0, width, height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 }

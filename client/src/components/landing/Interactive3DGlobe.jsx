@@ -335,7 +335,7 @@ export default function Interactive3DGlobe({
       powerPreference: "high-performance"
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.5 : 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
@@ -370,7 +370,7 @@ export default function Interactive3DGlobe({
 
     // 5. High-Resolution Local Satellite Earth Textures with cold-load fallback readiness
     const textureLoader = new THREE.TextureLoader();
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     let earthMatRef = null;
 
     const dayMap = textureLoader.load("/assets/earth_atmos_2048.jpg", () => {
@@ -396,7 +396,7 @@ export default function Interactive3DGlobe({
 
     // 6. Realistic Planetary Earth Surface Shader
     const sunDirection = new THREE.Vector3(-0.46, 0.38, 0.80).normalize();
-    const sphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64);
+    const sphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 48, 48);
     const earthMat = new THREE.ShaderMaterial({
       uniforms: {
         uDayMap: { value: dayMap },
@@ -508,7 +508,7 @@ export default function Interactive3DGlobe({
     globeGroup.add(earthMesh);
 
     // 7. Soft Feathered Swirling Cloud Layer hovering above continents
-    const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 64, 64);
+    const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 48, 48);
     const cloudMat = new THREE.ShaderMaterial({
       uniforms: {
         uCloudMap: { value: cloudMap },
@@ -550,7 +550,7 @@ export default function Interactive3DGlobe({
     globeGroup.add(cloudMesh);
 
     // 8. Thin Feathered Sapphire Atmospheric Limb Glow
-    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.042, 64, 64);
+    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.042, 48, 48);
     const atmoMat = new THREE.ShaderMaterial({
       transparent: true,
       side: THREE.BackSide,
@@ -817,18 +817,38 @@ export default function Interactive3DGlobe({
     });
     resizeObserver.observe(container);
 
-    // 12. 60fps Render & GPU-Accelerated Projection Loop (zero per-frame React re-renders)
-    const clock = new THREE.Clock();
+    // 12. 60fps Render & GPU-Accelerated Projection Loop (pauses automatically offscreen / hidden)
+    let isDisposed = false;
+    let isInViewport = true;
+    let lastFrameNow = performance.now();
+    let elapsedTime = 0;
     const tmpLocalPos = new THREE.Vector3();
     const tmpWorldPos = new THREE.Vector3();
     const tmpNormal = new THREE.Vector3();
     const camDir = new THREE.Vector3();
 
-    const animate = () => {
+    const stopLoop = () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (isDisposed || animationFrameId || !isInViewport || document.hidden) return;
+      lastFrameNow = performance.now();
       animationFrameId = requestAnimationFrame(animate);
-      const rawDelta = clock.getDelta();
-      const delta = Math.min(rawDelta, 0.1);
-      const time = clock.getElapsedTime();
+    };
+
+    const animate = (now = performance.now()) => {
+      animationFrameId = 0;
+      if (isDisposed || !isInViewport || document.hidden) return;
+      animationFrameId = requestAnimationFrame(animate);
+      const rawDelta = Math.max(0, (now - lastFrameNow) / 1000);
+      lastFrameNow = now;
+      const delta = Math.min(rawDelta, 0.05);
+      elapsedTime += delta;
+      const time = elapsedTime;
 
       if (isDragging.current) {
         const dragEase = 1 - Math.exp(-delta * 18.0);
@@ -969,13 +989,43 @@ export default function Interactive3DGlobe({
       renderer.render(scene, camera);
     };
 
+    // Pause WebGL rendering whenever the globe leaves the viewport or tab is hidden
+    let visObserver = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      visObserver = new IntersectionObserver(
+        (entries) => {
+          isInViewport = Boolean(entries[0]?.isIntersecting);
+          if (isInViewport) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { threshold: 0, rootMargin: "200px 0px" }
+      );
+      visObserver.observe(container);
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Render one initial frame immediately, then run loop while visible
     animate();
 
     return () => {
+      isDisposed = true;
       rebuildMarkersRef.current = null;
       rebuildArcsRef.current = null;
       rebuildCompanyLinksRef.current = null;
-      cancelAnimationFrame(animationFrameId);
+      stopLoop();
+      visObserver?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       resizeObserver.disconnect();
       if (idleTimer.current) clearTimeout(idleTimer.current);
 

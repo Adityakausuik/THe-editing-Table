@@ -36,30 +36,35 @@ export default function ContactSection() {
     video.defaultMuted = true;
     video.playsInline = true;
 
-    const playVideo = () => {
-      if (video && video.paused) {
+    let hasTriggeredLoad = false;
+    const ensureVideoLoadedAndPlaying = () => {
+      if (!hasTriggeredLoad) {
+        hasTriggeredLoad = true;
+        video.preload = "auto";
+        video.load();
+      }
+      if (video.paused) {
         video.play().catch(() => {});
       }
     };
 
-    // Play immediately on mount
-    playVideo();
-
-    // IntersectionObserver to pause when offscreen and resume when near viewport
+    // Defer 10 MB background video download until user nears the Contact section
     let observer;
     if (typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver(
         (entries) => {
           const entry = entries[0];
           if (entry.isIntersecting) {
-            playVideo();
+            ensureVideoLoadedAndPlaying();
           } else {
             video.pause();
           }
         },
-        { threshold: 0.05, rootMargin: "250px 0px" }
+        { threshold: 0.01, rootMargin: "600px 0px" }
       );
       observer.observe(video);
+    } else {
+      ensureVideoLoadedAndPlaying();
     }
 
     return () => {
@@ -75,15 +80,17 @@ export default function ContactSection() {
       aria-label="Inquiry Hero Section"
       className="relative z-10 w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] flex items-center justify-center overflow-hidden py-14 sm:py-16 lg:py-20 select-none scroll-mt-16 sm:scroll-mt-[72px]"
     >
-      {/* 1. Full-Width Edge-to-Edge Background Video */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+      {/* 1. Full-Width Edge-to-Edge Background Video (poster displays immediately; video loads near viewport) */}
+      <div
+        className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none bg-cover bg-center"
+        style={{ backgroundImage: "url('/videos/inquiry-poster.jpg')" }}
+      >
         <video
           ref={videoRef}
-          autoPlay
           muted
           loop
           playsInline
-          preload="auto"
+          preload="none"
           poster="/videos/inquiry-poster.jpg"
           className="w-full h-full object-cover object-center"
         >

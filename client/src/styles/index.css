@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -613,38 +612,36 @@ svg.text-terracotta {
 .global-background__orb {
   position: absolute;
   border-radius: 999px;
-  filter: blur(80px);
-  opacity: 0.55;
-  mix-blend-mode: multiply;
+  opacity: 0.7;
   pointer-events: none;
   transform: translate3d(0, 0, 0);
 }
 
 .global-background__orb--one {
-  top: -10vh;
-  left: -10vw;
-  width: 50vw;
-  height: 50vw;
-  background: radial-gradient(circle, rgba(143, 174, 123, 0.45) 0%, rgba(200, 216, 190, 0.20) 45%, transparent 70%);
-  animation: orbFloat1 24s ease-in-out infinite alternate;
+  top: -12vh;
+  left: -12vw;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(circle, rgba(143, 174, 123, 0.36) 0%, rgba(200, 216, 190, 0.16) 42%, transparent 72%);
+  animation: orbFloat1 26s ease-in-out infinite alternate;
 }
 
 .global-background__orb--two {
-  bottom: -15vh;
-  right: -10vw;
-  width: 55vw;
-  height: 55vw;
-  background: radial-gradient(circle, rgba(72, 125, 72, 0.38) 0%, rgba(143, 174, 123, 0.18) 48%, transparent 70%);
-  animation: orbFloat2 28s ease-in-out infinite alternate;
+  bottom: -16vh;
+  right: -12vw;
+  width: 62vw;
+  height: 62vw;
+  background: radial-gradient(circle, rgba(72, 125, 72, 0.30) 0%, rgba(143, 174, 123, 0.14) 44%, transparent 72%);
+  animation: orbFloat2 30s ease-in-out infinite alternate;
 }
 
 .global-background__orb--three {
-  top: 40vh;
-  left: 30vw;
-  width: 35vw;
-  height: 35vw;
-  background: radial-gradient(circle, rgba(200, 216, 190, 0.50) 0%, rgba(143, 174, 123, 0.20) 45%, transparent 70%);
-  animation: orbFloat3 20s ease-in-out infinite alternate;
+  top: 36vh;
+  left: 26vw;
+  width: 44vw;
+  height: 44vw;
+  background: radial-gradient(circle, rgba(200, 216, 190, 0.40) 0%, rgba(143, 174, 123, 0.16) 44%, transparent 72%);
+  animation: orbFloat3 22s ease-in-out infinite alternate;
 }
 
 .global-background__grain {

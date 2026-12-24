@@ -16,12 +16,9 @@
       <stop offset="75%" stop-color="#961117" />
       <stop offset="100%" stop-color="#58060A" />
     </radialGradient>
-    <filter id="hollyDrop" x="-10%" y="-15%" width="120%" height="135%">
-      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#1C281A" flood-opacity="0.18" />
-    </filter>
   </defs>
 
-  <g filter="url(#hollyDrop)">
+  <g>
     <!-- Left Spiky Holly Leaf (Independent Gentle Motion) -->
     <g class="tet-xmas-anim-holly-left">
       <path

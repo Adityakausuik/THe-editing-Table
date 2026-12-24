@@ -507,7 +507,7 @@ export default function ColourShowcaseSection() {
                             e.currentTarget.src = scene.mainFallback;
                           }
                         }}
-                        className={`w-full h-full object-cover ${scene.cardObjectPos || "object-[50%_24%]"} transition-[filter] duration-500 ease-out`}
+                        className={`w-full h-full object-cover ${scene.cardObjectPos || "object-[50%_24%]"}`}
                       />
 
                       {/* Subtle recessed depth veil only for inactive stack cards */}

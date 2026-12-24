@@ -99,7 +99,8 @@ export default function ConnectedSectionBackground({
   variant = "hero",
   targetRef = null,
   grainId = "connected-plaster-grain",
-  showGrain = true
+  showGrain = true,
+  parallax = true
 }) {
   const layerRootRef = useRef(null);
   const primaryLayerRef = useRef(null);
@@ -110,9 +111,9 @@ export default function ConnectedSectionBackground({
   const comp = SECTION_COMPOSITIONS[variant] || SECTION_COMPOSITIONS.hero;
   const isContact = variant === "contact";
 
-  // Smooth, reversible scroll-linked motion scoped strictly to this background layer
+  // Single consolidated reversible ScrollTrigger driving all parallax layers via translate3d
   useEffect(() => {
-    if (typeof window === "undefined" || !layerRootRef.current) return undefined;
+    if (!parallax || typeof window === "undefined" || !layerRootRef.current) return undefined;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) return undefined;
@@ -120,65 +121,36 @@ export default function ConnectedSectionBackground({
     const triggerEl = targetRef?.current || layerRootRef.current.parentElement;
     if (!triggerEl) return undefined;
 
-    const ctx = gsap.context(() => {
+    const applyParallax = (progress) => {
+      const t = progress < 0 ? 0 : progress > 1 ? 1 : progress;
+      const priY = -1.4 + 2.8 * t;
+      const secY = 1.4 - 2.8 * t;
       if (primaryLayerRef.current) {
-        gsap.fromTo(
-          primaryLayerRef.current,
-          { yPercent: -1.4 },
-          {
-            yPercent: 1.4,
-            ease: "none",
-            scrollTrigger: {
-              trigger: triggerEl,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-              invalidateOnRefresh: true
-            }
-          }
-        );
+        primaryLayerRef.current.style.transform = `translate3d(0, ${priY.toFixed(3)}%, 0)`;
       }
-
       if (secondaryLayerRef.current) {
-        gsap.fromTo(
-          secondaryLayerRef.current,
-          { yPercent: 1.4 },
-          {
-            yPercent: -1.4,
-            ease: "none",
-            scrollTrigger: {
-              trigger: triggerEl,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-              invalidateOnRefresh: true
-            }
-          }
-        );
+        secondaryLayerRef.current.style.transform = `translate3d(0, ${secY.toFixed(3)}%, 0)`;
       }
-
       if (highlightLayerRef.current) {
-        gsap.fromTo(
-          highlightLayerRef.current,
-          { yPercent: 1.8, opacity: 0.85 },
-          {
-            yPercent: -1.6,
-            opacity: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: triggerEl,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-              invalidateOnRefresh: true
-            }
-          }
-        );
+        const hlY = 1.8 - 3.4 * t;
+        highlightLayerRef.current.style.transform = `translate3d(0, ${hlY.toFixed(3)}%, 0)`;
+        highlightLayerRef.current.style.opacity = (0.85 + 0.15 * t).toFixed(3);
       }
-    }, layerRootRef);
+    };
 
-    return () => ctx.revert();
-  }, [targetRef, variant]);
+    const st = ScrollTrigger.create({
+      trigger: triggerEl,
+      start: "top bottom",
+      end: "bottom top",
+      invalidateOnRefresh: true,
+      onRefresh: (self) => applyParallax(self.progress),
+      onUpdate: (self) => applyParallax(self.progress)
+    });
+
+    applyParallax(st.progress);
+
+    return () => st.kill();
+  }, [parallax, targetRef, variant]);
 
   return (
     <div
@@ -196,7 +168,7 @@ export default function ConnectedSectionBackground({
       {!isContact && comp.highlightPath && (
         <div
           ref={highlightLayerRef}
-          className="absolute inset-x-0 -inset-y-12 will-change-transform opacity-85 sm:opacity-100"
+          className="absolute inset-x-0 -inset-y-12 opacity-85 sm:opacity-100"
         >
           <svg
             className="h-full w-full"
@@ -226,7 +198,7 @@ export default function ConnectedSectionBackground({
       {/* Primary Edge Curve Layer (Subtle Deep Forest Green, ~22-26% outer perimeter prominence) */}
       <div
         ref={primaryLayerRef}
-        className="absolute inset-x-0 -inset-y-12 will-change-transform opacity-85 sm:opacity-100"
+        className="absolute inset-x-0 -inset-y-12 opacity-85 sm:opacity-100"
       >
         <svg
           className="h-full w-full"
@@ -266,7 +238,7 @@ export default function ConnectedSectionBackground({
       {/* Secondary Edge Curve Layer (Muted Sage Green balancing opposite side margin) */}
       <div
         ref={secondaryLayerRef}
-        className="absolute inset-x-0 -inset-y-12 will-change-transform opacity-85 sm:opacity-100"
+        className="absolute inset-x-0 -inset-y-12 opacity-85 sm:opacity-100"
       >
         <svg
           className="h-full w-full"
@@ -391,6 +363,7 @@ export function ConnectedPageBackground({ containerRef }) {
               <ConnectedSectionBackground
                 variant={variant}
                 showGrain={false}
+                parallax={false}
                 grainId={`page-plaster-grain-${idx}`}
               />
             </div>

@@ -39,6 +39,7 @@
   pointer-events: none;
   overflow: visible;
   z-index: 4;
+  contain: layout style;
   will-change: transform;
 }
 
@@ -96,7 +97,6 @@
 .tet-xmas-root .tet-xmas-anim-bulb {
   transform-box: fill-box;
   transform-origin: center;
-  will-change: opacity, transform;
 }
 
 .tet-xmas-root .tet-xmas-anim-bulb--1 {
@@ -167,30 +167,15 @@
   transform: scaleX(-1);
 }
 
-/* Sub-twig Breeze Sway inside Every Pine SVG */
+/* Sub-twig Breeze Sway disabled — outer pine wrapper animates the cached bitmap smoothly on GPU */
 .tet-xmas-root .tet-xmas-anim-twig {
-  transform-box: fill-box;
-  transform-origin: 18% 22%;
-  will-change: transform;
-}
-
-.tet-xmas-root .tet-xmas-anim-twig--1 {
-  animation: tetXmasTwigBreezeA 6.4s ease-in-out -0.8s infinite alternate;
-}
-.tet-xmas-root .tet-xmas-anim-twig--2 {
-  transform-origin: 50% 45%;
-  animation: tetXmasTwigBreezeB 7.9s ease-in-out -2.7s infinite alternate;
-}
-.tet-xmas-root .tet-xmas-anim-twig--3 {
-  transform-origin: 82% 72%;
-  animation: tetXmasTwigBreezeC 9.1s ease-in-out -4.3s infinite alternate;
+  animation: none;
 }
 
 /* Subtle Berry Shimmer & Micro-Pulse */
 .tet-xmas-root .tet-xmas-anim-berry {
   transform-box: fill-box;
   transform-origin: center;
-  will-change: transform;
 }
 .tet-xmas-root .tet-xmas-anim-berry--1 {
   animation: tetXmasBerryBob 4.6s ease-in-out -0.5s infinite alternate;
@@ -228,7 +213,6 @@
   width: clamp(20px, 2.8vw, 42px);
   transform-origin: top center;
   pointer-events: none;
-  will-change: transform;
   animation: tetXmasOrnamentPendulum 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
 }
 
@@ -248,9 +232,7 @@
    -------------------------------------------------------------------------- */
 .tet-xmas-gift-slot {
   width: clamp(40px, 5.2vw, 80px);
-  filter: drop-shadow(0 6px 10px rgba(26, 36, 26, 0.16));
   transform-origin: center bottom;
-  will-change: transform;
 }
 
 .tet-xmas-gift-slot--rhythm-1 {
@@ -274,7 +256,6 @@
 .tet-xmas-star-slot {
   width: clamp(16px, 2.1vw, 30px);
   transform-origin: center;
-  will-change: transform, opacity;
 }
 
 .tet-xmas-star-slot--a {
@@ -312,8 +293,6 @@
   position: fixed;
   pointer-events: none;
   transform-origin: 48% 82%;
-  filter: drop-shadow(0 3px 6px rgba(26, 20, 14, 0.22));
-  will-change: transform;
   animation: tetXmasHatRockBounce 4.8s ease-in-out infinite;
 }
 

@@ -73,6 +73,8 @@ export default function HeroSectionVideo({
       (entries) => {
         if (entries[0]?.isIntersecting) {
           attemptPlay();
+        } else {
+          el.pause();
         }
       },
       { threshold: 0.05, rootMargin: "160px 0px" }

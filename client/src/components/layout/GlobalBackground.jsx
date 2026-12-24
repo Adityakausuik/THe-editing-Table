@@ -1,5 +1,6 @@
 /* global MutationObserver */
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { gsap } from "gsap";
 
 const SECTION_THEMES = {
@@ -72,11 +73,17 @@ function setThemeVariables(themeName, prefersReducedMotion) {
 }
 
 export default function GlobalBackground() {
+  const { pathname } = useLocation();
+  const isHomePage = pathname === "/";
   const backgroundRef = useRef(null);
   const activeThemeRef = useRef(DEFAULT_THEME);
   const rafRef = useRef(0);
 
   useEffect(() => {
+    // Every section on "/" renders an opaque full-bleed background above z-index -10,
+    // so skip running background observers and hidden orb animations on the homepage.
+    if (isHomePage) return undefined;
+
     const root = document.documentElement;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -139,7 +146,9 @@ export default function GlobalBackground() {
       observer.disconnect();
       gsap.killTweensOf([root, document.body]);
     };
-  }, []);
+  }, [isHomePage]);
+
+  if (isHomePage) return null;
 
   return (
     <div ref={backgroundRef} className="global-background" aria-hidden="true">

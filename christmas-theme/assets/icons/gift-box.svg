@@ -17,12 +17,9 @@
       <stop offset="48%" stop-color="#CFA44B" />
       <stop offset="100%" stop-color="#8B631E" />
     </linearGradient>
-    <filter id="giftDrop" x="-14%" y="-12%" width="130%" height="132%">
-      <feDropShadow dx="0" dy="6" stdDeviation="4.5" flood-color="#1E281C" flood-opacity="0.22" />
-    </filter>
   </defs>
 
-  <g class="tet-xmas-anim-gift-inner" filter="url(#giftDrop)">
+  <g class="tet-xmas-anim-gift-inner">
     <polygon points="24,57 70,69 70,115 24,101" fill="url(#boxFront)" />
     <polygon points="70,69 110,56 110,101 70,115" fill="url(#boxSide)" />
 

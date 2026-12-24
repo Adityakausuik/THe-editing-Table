@@ -105,9 +105,9 @@ export default function StatsSection() {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const yShift = reducedMotion ? 0 : 16;
-    const blurInOut = reducedMotion ? "blur(0px)" : "blur(3px)";
 
     // Build a unified scroll-scrubbed sequential timeline scoped to #achievements across desktop, tablet & mobile
+    // Avoids GPU-heavy per-frame CSS filter: blur() while preserving smooth cross-fade depth
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true });
       const items = itemRefs.current;
@@ -117,7 +117,7 @@ export default function StatsSection() {
         gsap.set(el, {
           autoAlpha: idx === 0 ? 1 : 0,
           y: idx === 0 ? 0 : yShift,
-          filter: idx === 0 ? "blur(0px)" : blurInOut
+          scale: idx === 0 ? 1 : reducedMotion ? 1 : 0.985
         });
       });
 
@@ -133,7 +133,7 @@ export default function StatsSection() {
             {
               autoAlpha: 0,
               y: -yShift,
-              filter: blurInOut,
+              scale: reducedMotion ? 1 : 0.985,
               duration: 0.28,
               ease: "power2.inOut"
             },
@@ -147,7 +147,7 @@ export default function StatsSection() {
             {
               autoAlpha: 1,
               y: 0,
-              filter: "blur(0px)",
+              scale: 1,
               duration: 0.28,
               ease: "power2.inOut"
             },
@@ -265,7 +265,7 @@ export default function StatsSection() {
                   style={{
                     opacity: idx === 0 ? 1 : 0,
                     visibility: idx === 0 ? "visible" : "hidden",
-                    willChange: "transform, opacity, filter"
+                    willChange: "transform, opacity"
                   }}
                   className="absolute inset-0 flex flex-col items-center justify-center text-center"
                 >
