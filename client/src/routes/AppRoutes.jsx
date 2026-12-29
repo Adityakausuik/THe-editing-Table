@@ -5,7 +5,7 @@ import PublicLayout from "../layouts/PublicLayout.jsx";
 import ScrollToTop from "./ScrollToTop.jsx";
 import { AdminProvider } from "../admin/AdminContext.jsx";
 import LoadingScreen from "../components/ui/LoadingScreen.jsx";
-import ChristmasThemeProvider from "../../../christmas-theme/components/ChristmasThemeProvider.jsx";
+const ChristmasThemeProvider = lazy(() => import("../../../christmas-theme/components/ChristmasThemeProvider.jsx"));
 
 const CHRISTMAS_THEME_ENABLED = import.meta.env.VITE_CHRISTMAS_THEME !== "false";
 
@@ -64,7 +64,11 @@ export default function AppRoutes() {
   return (
     <ErrorBoundary>
       <ScrollToTop />
-      <ChristmasThemeProvider enabled={isChristmasEnabled} />
+      {isChristmasEnabled && (
+        <Suspense fallback={null}>
+          <ChristmasThemeProvider enabled />
+        </Suspense>
+      )}
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
             {/* Public Layout & Routes */}

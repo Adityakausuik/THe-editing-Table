@@ -228,6 +228,7 @@ export default function GlobalReachSection() {
   const sectionTrackRef = useRef(null);
   const stageRef = useRef(null);
   const orbitStageRef = useRef(null);
+  const [globeRequested, setGlobeRequested] = useState(false);
   const applyOrbitProgressRef = useRef(null);
   const countryItemRefs = useRef([]);
   const growthBarsRef = useRef([]);
@@ -294,9 +295,10 @@ export default function GlobalReachSection() {
     }
   }, []);
 
+  const isEnabled = cmsConfig?.enabled !== false;
+
   useEffect(() => {
     loadCmsData();
-    import("./Interactive3DGlobe.jsx").catch(() => {});
 
     const unsub = typeof subscribeToCmsChanges === "function"
       ? subscribeToCmsChanges((eventPayload) => {
@@ -336,7 +338,23 @@ export default function GlobalReachSection() {
     };
   }, [loadCmsData]);
 
-  const isEnabled = cmsConfig?.enabled !== false;
+  // Do not download or initialize Three.js during the hero's initial render.
+  useEffect(() => {
+    const stage = orbitStageRef.current;
+    if (!stage) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setGlobeRequested(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setGlobeRequested(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "240px 0px" });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [isEnabled]);
 
   // Measure actual orbital stage area safely across desktop/laptop/tablet/mobile
   useEffect(() => {
@@ -1176,13 +1194,13 @@ export default function GlobalReachSection() {
                   </div>
                 }
               >
-                <Interactive3DGlobe
+                {globeRequested && <Interactive3DGlobe
                   activeLocation={globeActiveLocation}
                   locations={allHubLocations}
                   collaborations={collaborations}
                   onSelectLocation={handleGlobeSelectLocation}
                   fillContainer={true}
-                />
+                />}
               </Suspense>
             </div>
 
