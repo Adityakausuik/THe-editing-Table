@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import ErrorBoundary from "../layouts/ErrorLayout.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
@@ -8,6 +8,27 @@ import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 const ChristmasThemeProvider = lazy(() => import("../../../christmas-theme/components/ChristmasThemeProvider.jsx"));
 
 const CHRISTMAS_THEME_ENABLED = import.meta.env.VITE_CHRISTMAS_THEME !== "false";
+
+function DeferredChristmasTheme() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // Festive decoration is non-critical. Yield to initial content and input
+    // before mounting its SVG layers and canvas.
+    let idleId;
+    const timer = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) {
+        idleId = window.requestIdleCallback(() => setReady(true), { timeout: 2000 });
+      } else {
+        setReady(true);
+      }
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+    };
+  }, []);
+  return ready ? <ChristmasThemeProvider enabled /> : null;
+}
 
 function AdminScope() {
   return (
@@ -66,7 +87,7 @@ export default function AppRoutes() {
       <ScrollToTop />
       {isChristmasEnabled && (
         <Suspense fallback={null}>
-          <ChristmasThemeProvider enabled />
+          <DeferredChristmasTheme />
         </Suspense>
       )}
       <Suspense fallback={<LoadingFallback />}>

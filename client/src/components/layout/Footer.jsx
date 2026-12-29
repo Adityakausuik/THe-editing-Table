@@ -188,7 +188,7 @@ function formatNavLabel(label, href = "") {
           {/* Column 1: Brand Information */}
           <div className="space-y-3.5 w-full">
             <BrandLogo imageClassName="h-8 sm:h-9" />
-            <p className="text-xs sm:text-sm leading-relaxed text-sage-muted max-w-sm [overflow-wrap:anywhere] break-words">
+            <p className="text-xs sm:text-sm leading-relaxed text-forest max-w-sm [overflow-wrap:anywhere] break-words">
               {description}
             </p>
             <div className="pt-1.5 flex items-center gap-2.5">
@@ -222,7 +222,7 @@ function formatNavLabel(label, href = "") {
               {siteLinks.map((link) => (
                 <li key={link.href}>
                   <Link
-                    className="inline-block text-xs sm:text-sm font-medium text-sage-muted transition-colors duration-200 hover:text-forest"
+                    className="inline-block py-1 text-xs sm:text-sm font-medium text-forest transition-colors duration-200 hover:text-site"
                     to={link.href}
                   >
                     {formatNavLabel(link.label, link.href)}
@@ -241,7 +241,7 @@ function formatNavLabel(label, href = "") {
               {displayServices.map((service) => (
                 <li key={service._id || service.slug}>
                   <Link
-                    className="inline-block text-xs sm:text-sm font-medium text-sage-muted transition-colors duration-200 hover:text-forest truncate max-w-full"
+                    className="inline-block py-1 text-xs sm:text-sm font-medium text-forest transition-colors duration-200 hover:text-site truncate max-w-full"
                     to={`/servicesdetails/${service.slug}`}
                   >
                     {service.title}
@@ -278,7 +278,7 @@ function formatNavLabel(label, href = "") {
                               <a
                                 key={p._id || p.phone || idx}
                                 href={`tel:${cleanTel}`}
-                                className="flex items-center gap-1.5 font-medium text-forest hover:text-site transition-colors text-xs sm:text-sm"
+                                className="flex min-h-6 items-center gap-1.5 font-medium text-forest hover:text-site transition-colors text-xs sm:text-sm"
                               >
                                 {flag && <span>{flag}</span>}
                                 <span>{phoneText}</span>

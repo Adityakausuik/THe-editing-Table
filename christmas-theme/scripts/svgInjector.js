@@ -4,6 +4,7 @@
  * gift ribbons, bauble reflections, and stars) animates independently via CSS.
  */
 const svgTextCache = new Map();
+const svgTemplateCache = new Map();
 let uniqueIdCounter = 0;
 
 function decodeDataUriSvg(url) {
@@ -43,26 +44,6 @@ async function loadSvgText(url) {
   return resolved;
 }
 
-function namespaceSvgIds(svgMarkup, suffix) {
-  const ids = [];
-  const withIds = svgMarkup.replace(/\bid="([^"]+)"/g, (_, id) => {
-    ids.push(id);
-    return `id="${id}-${suffix}"`;
-  });
-
-  if (ids.length === 0) return withIds;
-
-  let out = withIds;
-  for (const id of ids) {
-    const esc = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    out = out
-      .replace(new RegExp(`url\\(#${esc}\\)`, "g"), `url(#${id}-${suffix})`)
-      .replace(new RegExp(`href="#${esc}"`, "g"), `href="#${id}-${suffix}"`)
-      .replace(new RegExp(`xlink:href="#${esc}"`, "g"), `xlink:href="#${id}-${suffix}"`);
-  }
-  return out;
-}
-
 /**
  * Populates `containerEl` cleanly with an animated inline SVG matching `url`,
  * preserving any child ornament slots (`replaceWith` instead of `replaceChildren`)
@@ -87,11 +68,30 @@ export function mountAnimatedSvg(containerEl, url, { className = "tet-xmas-svg-b
 
   loadSvgText(url).then((rawMarkup) => {
     if (!rawMarkup || !containerEl.isConnected || containerEl.dataset.tetSvgTarget !== url) return;
-    const DocWindow = containerEl.ownerDocument.defaultView || window;
-    const parser = new DocWindow.DOMParser();
-    const namespaced = namespaceSvgIds(rawMarkup, instanceId);
-    const parsed = parser.parseFromString(namespaced, "image/svg+xml");
-    const svgEl = parsed?.documentElement;
+    const doc = containerEl.ownerDocument;
+    let template = svgTemplateCache.get(url);
+    if (!template) {
+      const DocWindow = doc.defaultView || window;
+      template = new DocWindow.DOMParser().parseFromString(rawMarkup, "image/svg+xml").documentElement;
+      if (template?.tagName.toLowerCase() !== "svg") return;
+      svgTemplateCache.set(url, template);
+    }
+    const svgEl = template.cloneNode(true);
+    // Namespace only attributes in this clone; avoid reparsing the asset.
+    const ids = new Set([svgEl, ...svgEl.querySelectorAll("[id]")].map((el) => el.id).filter(Boolean));
+    for (const el of [svgEl, ...svgEl.querySelectorAll("*")]) {
+      for (const attr of Array.from(el.attributes)) {
+        if (attr.name === "id" && ids.has(attr.value)) {
+          el.setAttribute("id", `${attr.value}-${instanceId}`);
+        } else if (attr.value.includes("url(#") || attr.value.startsWith("#")) {
+          const value = attr.value.replace(/url\(#([^)]+)\)|^#(.+)$/g, (match, urlId, hrefId) => {
+            const id = urlId || hrefId;
+            return ids.has(id) ? (urlId ? `url(#${id}-${instanceId})` : `#${id}-${instanceId}`) : match;
+          });
+          if (value !== attr.value) el.setAttributeNS(attr.namespaceURI, attr.name, value);
+        }
+      }
+    }
     if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") return;
 
     svgEl.classList.add(...className.split(" ").filter(Boolean));

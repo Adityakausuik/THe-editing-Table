@@ -15,6 +15,7 @@
     "dev:server": "npm run dev -w server",
     "kill:ports": "node scripts/kill-ports.mjs 5000 5173 5174",
     "build": "npm --prefix client run build",
+    "check:performance-budget": "node scripts/check-performance-budget.mjs",
     "start": "npm run start -w server",
     "db:seed": "npm run db:seed -w server",
     "db:create": "npm run db:create -w server",

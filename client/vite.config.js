@@ -50,7 +50,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           "vendor-framework": ["react", "react-dom", "react-router-dom"],
-          "vendor-animation": ["framer-motion", "gsap"],
+          "vendor-animation": ["framer-motion"],
+          "vendor-gsap": ["gsap"],
           "vendor-three": ["three"],
           "vendor-icons": ["lucide-react"]
         }

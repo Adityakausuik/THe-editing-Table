@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export default function HeroSectionVideo({
   primarySrc,
+  mobileSrc,
+  poster,
   fallbackSrc,
   title = "Hero editorial reel",
   preload = "auto",
@@ -17,12 +19,15 @@ export default function HeroSectionVideo({
   const videoRef = useRef(null);
   const visibleRef = useRef(false);
   const appliedOffsetRef = useRef(false);
-  const [currentSrc, setCurrentSrc] = useState(primarySrc);
+  const [currentSrc, setCurrentSrc] = useState(null);
+  const selectedSrc = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
+    ? mobileSrc || primarySrc
+    : primarySrc;
 
   useEffect(() => {
-    setCurrentSrc(primarySrc);
+    setCurrentSrc(null);
     appliedOffsetRef.current = false;
-  }, [primarySrc]);
+  }, [selectedSrc]);
 
   const attemptPlay = useCallback(() => {
     const el = videoRef.current;
@@ -69,6 +74,7 @@ export default function HeroSectionVideo({
 
     if (typeof IntersectionObserver === "undefined") {
       visibleRef.current = true;
+      setCurrentSrc((src) => src || selectedSrc);
       attemptPlay();
       return () => { visibleRef.current = false; el.pause(); };
     }
@@ -76,6 +82,7 @@ export default function HeroSectionVideo({
       (entries) => {
         visibleRef.current = Boolean(entries[0]?.isIntersecting);
         if (visibleRef.current) {
+          setCurrentSrc((src) => src || selectedSrc);
           attemptPlay();
         } else {
           el.pause();
@@ -90,12 +97,17 @@ export default function HeroSectionVideo({
       observer.disconnect();
       el.pause();
     };
-  }, [attemptPlay, currentSrc]);
+  }, [attemptPlay, selectedSrc]);
+
+  useEffect(() => {
+    if (currentSrc) attemptPlay();
+  }, [currentSrc, attemptPlay]);
 
   return (
     <div
       data-testid={frameId ? `hero-video-wrapper-${frameId}` : "hero-video-wrapper"}
       className={`relative w-full h-full overflow-hidden bg-[#18241A] ${className}`}
+      role="group"
       aria-label={title}
     >
       <video
@@ -103,6 +115,7 @@ export default function HeroSectionVideo({
         data-testid={frameId ? `hero-video-el-${frameId}` : "hero-video-el"}
         data-primary-src={primarySrc}
         src={currentSrc}
+        poster={poster}
         loop
         muted
         playsInline

@@ -1,7 +1,6 @@
 /* global MutationObserver */
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { gsap } from "gsap";
 
 const SECTION_THEMES = {
   hero: {
@@ -50,7 +49,7 @@ function getSectionVisibility(section) {
   return visibleHeight / Math.min(rect.height, viewportHeight);
 }
 
-function setThemeVariables(themeName, prefersReducedMotion) {
+function setThemeVariables(gsap, themeName, prefersReducedMotion) {
   const theme = SECTION_THEMES[themeName] ?? SECTION_THEMES[DEFAULT_THEME];
   const root = document.documentElement;
 
@@ -86,6 +85,14 @@ export default function GlobalBackground() {
 
     const root = document.documentElement;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let cancelled = false;
+    let observerCleanup;
+    import("gsap").then(({ gsap }) => {
+      if (cancelled) return;
+      observerCleanup = setupObservers(gsap);
+    }).catch(() => {});
+
+    function setupObservers(gsap) {
 
     const updateActiveTheme = () => {
       const sections = Array.from(document.querySelectorAll("section[data-theme]"));
@@ -104,7 +111,7 @@ export default function GlobalBackground() {
       if (themeName && themeName !== activeThemeRef.current) {
         activeThemeRef.current = themeName;
         root.dataset.activeTheme = themeName;
-        setThemeVariables(themeName, motionQuery.matches);
+        setThemeVariables(gsap, themeName, motionQuery.matches);
       }
     };
 
@@ -145,6 +152,11 @@ export default function GlobalBackground() {
       mutationObserver.disconnect();
       observer.disconnect();
       gsap.killTweensOf([root, document.body]);
+    };
+    }
+    return () => {
+      cancelled = true;
+      observerCleanup?.();
     };
   }, [isHomePage]);
 

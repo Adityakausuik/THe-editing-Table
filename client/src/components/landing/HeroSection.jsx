@@ -21,8 +21,10 @@ const HERO_VIDEO_FRAMES = [
     id: "frame-1",
     label: "Hero Showcase Film 1",
     primarySrc: HERO_VIDEO_1.primarySrc,
+    mobileSrc: "/hero-section-video/hero-video-1-mobile.mp4",
+    poster: "/hero-section-video/hero-video-1-poster-0.webp",
     fallbackSrc: HERO_VIDEO_1.fallbackSrc,
-    preload: "metadata",
+    preload: "none",
     startOffsetSeconds: 0,
     layoutClass:
       "w-[104px] sm:w-[184px] md:w-[206px] lg:w-[258px] xl:w-[308px] -rotate-[4deg] md:-rotate-[3.5deg] translate-y-2 md:translate-y-3 z-10",
@@ -32,8 +34,10 @@ const HERO_VIDEO_FRAMES = [
     id: "frame-2",
     label: "Hero Showcase Film 2",
     primarySrc: HERO_VIDEO_2.primarySrc,
+    mobileSrc: "/hero-section-video/hero-video-2-mobile.mp4",
+    poster: "/hero-section-video/hero-video-2-poster-0.webp",
     fallbackSrc: HERO_VIDEO_2.fallbackSrc,
-    preload: "metadata",
+    preload: "none",
     startOffsetSeconds: 0,
     layoutClass:
       "w-[122px] sm:w-[206px] md:w-[224px] lg:w-[278px] xl:w-[330px] rotate-0 -translate-y-1.5 md:-translate-y-2 z-20",
@@ -43,8 +47,10 @@ const HERO_VIDEO_FRAMES = [
     id: "frame-3",
     label: "Hero Showcase Film 3",
     primarySrc: HERO_VIDEO_1.primarySrc,
+    mobileSrc: "/hero-section-video/hero-video-1-mobile.mp4",
+    poster: "/hero-section-video/hero-video-1-poster-10.webp",
     fallbackSrc: HERO_VIDEO_1.fallbackSrc,
-    preload: "metadata",
+    preload: "none",
     startOffsetSeconds: 10,
     layoutClass:
       "w-[104px] sm:w-[184px] md:w-[206px] lg:w-[258px] xl:w-[308px] rotate-[4deg] md:rotate-[3.5deg] translate-y-2 md:translate-y-3 z-10",
@@ -125,6 +131,8 @@ export default function HeroSection() {
                 <HeroSectionVideo
                   frameId={frame.id}
                   primarySrc={frame.primarySrc}
+                  mobileSrc={frame.mobileSrc}
+                  poster={frame.poster}
                   fallbackSrc={frame.fallbackSrc}
                   preload={frame.preload}
                   startOffsetSeconds={frame.startOffsetSeconds}

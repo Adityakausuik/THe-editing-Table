@@ -1,12 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { getStableViewportHeight } from "../../lib/scrollCoordinator.js";
 import EditorialPaperGrain from "./EditorialPaperGrain.jsx";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 /**
  * Curated per-section background curve compositions calibrated strictly to ~20–30%
@@ -138,18 +131,33 @@ export default function ConnectedSectionBackground({
       }
     };
 
-    const st = ScrollTrigger.create({
-      trigger: triggerEl,
-      start: "top bottom",
-      end: "bottom top",
-      invalidateOnRefresh: true,
-      onRefresh: (self) => applyParallax(self.progress),
-      onUpdate: (self) => applyParallax(self.progress)
-    });
-
-    applyParallax(st.progress);
-
-    return () => st.kill();
+    let cancelled = false;
+    let st;
+    // Background parallax is non-critical; don't put GSAP on the hero's
+    // initial rendering path.
+    const start = () => {
+      import("gsap").then(async ({ default: gsap }) => {
+        const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        st = ScrollTrigger.create({
+          trigger: triggerEl,
+          start: "top bottom",
+          end: "bottom top",
+          invalidateOnRefresh: true,
+          onRefresh: (self) => applyParallax(self.progress),
+          onUpdate: (self) => applyParallax(self.progress)
+        });
+        applyParallax(st.progress);
+      }).catch(() => {});
+    };
+    const onScroll = () => start();
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("scroll", onScroll);
+      st?.kill();
+    };
   }, [parallax, targetRef, variant]);
 
   return (
@@ -315,7 +323,7 @@ export function ConnectedPageBackground({ containerRef }) {
     if (typeof window === "undefined") return undefined;
 
     const measure = () => {
-      const bandHeight = Math.min(1080, Math.max(680, getStableViewportHeight()));
+      const bandHeight = Math.min(1080, Math.max(680, document.documentElement.clientHeight || window.innerHeight || 800));
       const pageHeight = containerRef?.current?.scrollHeight || bandHeight;
       const bandCount = Math.max(1, Math.min(24, Math.ceil(pageHeight / bandHeight)));
       setLayoutMetrics((prev) =>
