@@ -3,6 +3,7 @@
 import fallbackMedia from "../assets/the-editing-table-logo.png";
 import { sanitizeStudio } from "./sanitizeStudio.js";
 import { getApiConfigurationError } from "./apiConfiguration.js";
+import { createInFlightRequests } from "./inFlightRequests.js";
 
 const isVercelPreview = import.meta.env.VERCEL_ENV === "preview";
 const previewApiUrl = typeof import.meta.env.VITE_PREVIEW_API_URL === "string"
@@ -71,6 +72,7 @@ export const API_ORIGIN = (() => {
   return "";
 })();
 const cmsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("editing-table-cms") : null;
+const sharePublicRead = createInFlightRequests();
 export const AUTH_SESSION_EXPIRED_EVENT = "auth:session-expired";
 export const FALLBACK_MEDIA_URL = fallbackMedia;
 
@@ -138,7 +140,18 @@ export function mediaUrl(src) {
   return `${API_ORIGIN}${path}`;
 }
 
-export async function apiFetch(path, options = {}) {
+export function apiFetch(path, options = {}) {
+  // Only share identical, unauthenticated public reads with no custom options.
+  // Requests with credentials, signals or custom headers retain independent lifecycles.
+  const isPublicRead = /^(?:\/api)?\/v1\/(?:cms\/(?:settings|collaborations(?:\/global-reach)?)|reviews(?:\?limit=100)?)$/.test(path);
+  if (isPublicRead && Object.keys(options).length === 0 &&
+      typeof sessionStorage !== "undefined" && !sessionStorage.getItem("accessToken")) {
+    return sharePublicRead(path, () => executeApiFetch(path, options));
+  }
+  return executeApiFetch(path, options);
+}
+
+async function executeApiFetch(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

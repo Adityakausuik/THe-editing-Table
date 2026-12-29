@@ -8,31 +8,39 @@ export default function DashboardOverview() {
     totalEnquiries: 0,
     newEnquiries: 0,
     totalBlogPosts: 0,
-    totalPortfolioItems: 0
+    totalPortfolioItems: 0,
+    totalCollaborations: 0
   });
 
   const [recentLogs, setRecentLogs] = useState([]);
   const [recentEnquiries, setRecentEnquiries] = useState([]);
-  const [, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
     apiFetch("/api/v1/cms/stats")
       .then((data) => {
-        if (data && data.success) {
+        if (active && data && data.success) {
           const statsObj = data.data?.stats || {};
           setStats({
             totalEnquiries: statsObj.totalEnquiries || 0,
             newEnquiries: statsObj.newEnquiries || 0,
             totalBlogPosts: statsObj.totalBlogPosts || 0,
-            totalPortfolioItems: statsObj.totalPortfolioItems || 0
+            totalPortfolioItems: statsObj.totalPortfolioItems || 0,
+            totalCollaborations: statsObj.totalCollaborations || 0
           });
           setRecentLogs(data.data?.recentLogs || []);
           setRecentEnquiries(data.data?.recentEnquiries || []);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((err) => { if (active) setError(err.message || "Dashboard could not be loaded."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [attempt]);
 
   return (
     <div className="space-y-8">
@@ -61,6 +69,10 @@ export default function DashboardOverview() {
         </div>
       </div>
 
+      {error && <div role="alert" className="rounded-2xl border border-sage-border p-4">
+        {error} <button type="button" className="ml-2 underline" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+      </div>}
+      {loading && <p role="status">Loading dashboard…</p>}
       {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -85,7 +97,7 @@ export default function DashboardOverview() {
         <StatCard
           icon={Briefcase}
           label="Collaborations"
-          value={4}
+          value={stats.totalCollaborations}
           color="bg-[rgb(72,125,72)]/15 text-site"
         />
       </div>

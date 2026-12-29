@@ -44,7 +44,7 @@ export default function PublicLayout() {
         <Navbar />
         <m.main
           ref={mainRef}
-          initial={{ opacity: 0 }}
+          initial={isHomePage ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.35 }}
           id="main-content"

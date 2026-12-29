@@ -249,23 +249,28 @@ for (const c of WORLD_COUNTRIES) {
   NAME_TO_ISO_CACHE[normalizeGeoKey(c.name)] = c.code;
 }
 
-try {
-  const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
-  const skipCodes = new Set(["EU", "UN", "EZ", "ZZ", "QO", "XA", "XB", "UK", "FX", "SU", "AC", "CP", "DG", "EA", "IC", "TA"]);
-  for (let i = 65; i <= 90; i += 1) {
-    for (let j = 65; j <= 90; j += 1) {
-      const code = String.fromCharCode(i, j);
-      if (skipCodes.has(code)) continue;
-      const name = displayNames.of(code);
-      if (name && name !== code && !/unknown region/i.test(name)) {
-        if (!ISO_NAME_CACHE[code]) ISO_NAME_CACHE[code] = name;
-        const key = normalizeGeoKey(name);
-        if (!NAME_TO_ISO_CACHE[key]) NAME_TO_ISO_CACHE[key] = code;
+let extendedNamesLoaded = false;
+function ensureExtendedNames() {
+  if (extendedNamesLoaded) return;
+  extendedNamesLoaded = true;
+  try {
+    const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+    const skipCodes = new Set(["EU", "UN", "EZ", "ZZ", "QO", "XA", "XB", "UK", "FX", "SU", "AC", "CP", "DG", "EA", "IC", "TA"]);
+    for (let i = 65; i <= 90; i += 1) {
+      for (let j = 65; j <= 90; j += 1) {
+        const code = String.fromCharCode(i, j);
+        if (skipCodes.has(code)) continue;
+        const name = displayNames.of(code);
+        if (name && name !== code && !/unknown region/i.test(name)) {
+          if (!ISO_NAME_CACHE[code]) ISO_NAME_CACHE[code] = name;
+          const key = normalizeGeoKey(name);
+          if (!NAME_TO_ISO_CACHE[key]) NAME_TO_ISO_CACHE[key] = code;
+        }
       }
     }
+  } catch {
+    // Safe fallback if Intl.DisplayNames is unsupported
   }
-} catch {
-  // Safe fallback if Intl.DisplayNames is unsupported
 }
 
 export function resolveCountryIsoCode(rawCode, rawCountryName, rawCity) {
@@ -273,6 +278,10 @@ export function resolveCountryIsoCode(rawCode, rawCountryName, rawCity) {
   if (/^[A-Z]{2}$/.test(code)) {
     return code === "UK" ? "GB" : code;
   }
+
+  // Most globe records already have ISO codes; avoid building the full locale
+  // lookup during startup unless a name actually needs resolving.
+  ensureExtendedNames();
 
   const countrySegments = String(rawCountryName || "")
     .split(",")
@@ -301,6 +310,7 @@ export function getCountryNameByCode(code) {
   const norm = String(code || "").trim().toUpperCase();
   if (!norm) return "";
   const canonical = norm === "UK" ? "GB" : norm;
+  if (!ISO_NAME_CACHE[canonical]) ensureExtendedNames();
   return ISO_NAME_CACHE[canonical] || "";
 }
 
