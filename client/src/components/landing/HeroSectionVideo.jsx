@@ -31,7 +31,7 @@ export default function HeroSectionVideo({
 
   const attemptPlay = useCallback(() => {
     const el = videoRef.current;
-    if (!el || !visibleRef.current) return;
+    if (!el || !visibleRef.current || !el.getAttribute("src")) return;
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       el.pause();
       return;
@@ -72,19 +72,49 @@ export default function HeroSectionVideo({
     const el = videoRef.current;
     if (!el) return undefined;
 
+    let idleId;
+    let timer;
+    let disposed = false;
+    const cancelScheduled = () => {
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      window.clearTimeout(timer);
+      idleId = undefined;
+    };
+    const activate = () => {
+      if (disposed || !visibleRef.current ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          window.navigator.connection?.saveData) return;
+      const start = () => {
+        idleId = undefined;
+        if (!disposed && visibleRef.current) setCurrentSrc((src) => src || selectedSrc);
+      };
+      // Posters can paint without competing with the video downloads. Wait for
+      // the document, then let the browser schedule decorative playback.
+      if (document.readyState !== "complete") return;
+      cancelScheduled();
+      if ("requestIdleCallback" in window) idleId = window.requestIdleCallback(start, { timeout: 1500 });
+      else timer = window.setTimeout(start, 0);
+    };
+    window.addEventListener("load", activate);
     if (typeof IntersectionObserver === "undefined") {
       visibleRef.current = true;
-      setCurrentSrc((src) => src || selectedSrc);
-      attemptPlay();
-      return () => { visibleRef.current = false; el.pause(); };
+      activate();
+      return () => {
+        disposed = true;
+        visibleRef.current = false;
+        cancelScheduled();
+        window.removeEventListener("load", activate);
+        el.pause();
+      };
     }
     const observer = new IntersectionObserver(
       (entries) => {
         visibleRef.current = Boolean(entries[0]?.isIntersecting);
         if (visibleRef.current) {
-          setCurrentSrc((src) => src || selectedSrc);
+          activate();
           attemptPlay();
         } else {
+          cancelScheduled();
           el.pause();
         }
       },
@@ -93,7 +123,10 @@ export default function HeroSectionVideo({
     observer.observe(el);
 
     return () => {
+      disposed = true;
       visibleRef.current = false;
+      cancelScheduled();
+      window.removeEventListener("load", activate);
       observer.disconnect();
       el.pause();
     };

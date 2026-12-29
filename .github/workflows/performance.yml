@@ -1,0 +1,23 @@
+name: Performance and regression checks
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:postgres-migration -w server
+      - run: npm run test:security -w server
+      - run: npm run build
+      - run: npm run check:performance-budget
+      - name: Lighthouse desktop
+        run: npx --yes @lhci/cli@0.15.1 autorun
+      - name: Lighthouse mobile
+        run: npx --yes @lhci/cli@0.15.1 autorun --config=./lighthouserc-mobile.cjs

@@ -1,5 +1,5 @@
-import lightGrain from "../../assets/plaster-grain-light.png";
-import darkGrain from "../../assets/plaster-grain-dark.png";
+import lightGrain from "../../assets/plaster-grain-light.webp";
+import darkGrain from "../../assets/plaster-grain-dark.webp";
 
 // Pre-rendered deterministic tiles avoid canvas generation during first paint.
 export default function EditorialPaperGrain({ id = "editorial-gallery-grain", variant = "light" }) {

@@ -1,0 +1,12 @@
+# The Editing Table
+
+> The Editing Table provides professional photo and video post-production, including wedding editing, color grading and retouching.
+
+## Public pages
+
+- [Home](https://t-he-editing-table-client.vercel.app/)
+- [Services](https://t-he-editing-table-client.vercel.app/services)
+- [Portfolio](https://t-he-editing-table-client.vercel.app/portfolio)
+- [About](https://t-he-editing-table-client.vercel.app/about)
+- [Contact](https://t-he-editing-table-client.vercel.app/contactus)
+- [Blog](https://t-he-editing-table-client.vercel.app/blog)

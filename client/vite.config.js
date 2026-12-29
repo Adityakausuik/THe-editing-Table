@@ -42,6 +42,7 @@ export default defineConfig({
     strictPort: true
   },
   build: {
+    manifest: true,
     target: "es2020",
     minify: "esbuild",
     cssCodeSplit: true,

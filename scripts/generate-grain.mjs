@@ -21,5 +21,5 @@ for (const variant of ["light", "dark"]) {
       : [shade, shade - 4, shade - 18, Math.round(Math.abs(n - 0.5) * 2 * 38)], i);
   }
   await sharp(pixels, { raw: { width: 256, height: 256, channels: 4 } })
-    .png().toFile(`client/src/assets/plaster-grain-${variant}.png`);
+    .webp({ lossless: true, effort: 6 }).toFile(`client/src/assets/plaster-grain-${variant}.webp`);
 }
