@@ -21,6 +21,22 @@
   opacity: 0;
 }
 
+/* Hidden menus and background tabs must not keep decorative timelines alive. */
+.tet-xmas-root.tet-xmas-hidden-menu *,
+.tet-xmas-root.tet-xmas-tab-hidden *,
+.tet-xmas-band--paused,
+.tet-xmas-band--paused *,
+.tet-xmas-band--paused *::before,
+.tet-xmas-band--paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* A loading screen may be retained by a transition after it is hidden. */
+[data-testid="site-loading-screen"][hidden] *,
+[data-testid="site-loading-screen"][aria-hidden="true"] * {
+  animation-play-state: paused !important;
+}
+
 .tet-xmas-snow-canvas {
   position: fixed;
   inset: 0;

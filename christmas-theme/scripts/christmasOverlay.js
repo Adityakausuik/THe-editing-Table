@@ -8,6 +8,7 @@ import { mountAnimatedSvg } from "./svgInjector.js";
 
 const OVERLAY_ROOT_ID = "tet-xmas-overlay-root";
 const STYLESHEET_ID = "tet-xmas-stylesheet";
+const controllers = new WeakMap();
 
 function isPineAssetUrl(url) {
   return typeof url === "string" && (url.includes("pine-") || url.length > 10000);
@@ -58,6 +59,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
     };
   }
 
+  controllers.get(targetDoc)?.unmount();
   unmountChristmasTheme(targetDoc);
 
   const win = targetDoc.defaultView || window;
@@ -767,10 +769,22 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
 
   let stopSnowfall = null;
   let syncScheduled = false;
+  let syncFrame = 0;
+  let disposed = false;
   let domDirty = true;
   let cachedHasNavbar = false;
   let cachedLogoImgs = [];
   let lastPathname = win.location?.pathname || "/";
+
+  function releaseBand(band) {
+    band.bandEl?.remove();
+    band.bandEl = null;
+    band.slots = [];
+    band.built = false;
+    band.lastVisible = false;
+    band.lastTop = null;
+    band.lastHeight = null;
+  }
 
   const ensureSnowfallState = () => {
     if (state.layers.snowfall && !stopSnowfall) {
@@ -784,11 +798,14 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
   // Batched DOM reads before DOM writes with cached queries and dirty-checked style writes
   const syncTrackedDecorations = () => {
     syncScheduled = false;
+    syncFrame = 0;
+    if (disposed) return;
 
     const currentPathname = win.location?.pathname || "/";
     if (currentPathname !== lastPathname) {
       lastPathname = currentPathname;
       domDirty = true;
+      for (const band of registeredBands) releaseBand(band);
     }
 
     if (domDirty) {
@@ -796,13 +813,16 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       cachedHasNavbar = Boolean(targetDoc.querySelector("header.liquid-header"));
       cachedLogoImgs = Array.from(targetDoc.querySelectorAll('img[alt="The Editing Table"]'));
       for (const band of registeredBands) {
-        band.cachedEl = band.resolveEl();
+        const next = band.resolveEl();
+        if (next !== band.cachedEl) releaseBand(band);
+        band.cachedEl = next;
       }
     }
 
     const hasNavbar = cachedHasNavbar;
     const menuOpen = targetDoc.body.classList.contains("menu-open");
     root.classList.toggle("tet-xmas-hidden-menu", menuOpen);
+    stopSnowfall?.setPaused?.(menuOpen);
 
     topGarlandWrap.classList.toggle("tet-xmas-top-garland--with-navbar", hasNavbar);
 
@@ -819,10 +839,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
         band.cachedEl = targetEl;
       }
       if (!targetEl) {
-        if (band.built && band.lastVisible) {
-          band.lastVisible = false;
-          band.bandEl.style.visibility = "hidden";
-        }
+        releaseBand(band);
         continue;
       }
       const rect = targetEl.getBoundingClientRect();
@@ -835,6 +852,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       if (!m.visible) {
         if (m.band.built && m.band.lastVisible) {
           m.band.lastVisible = false;
+          m.band.bandEl.classList.add("tet-xmas-band--paused");
           m.band.bandEl.style.visibility = "hidden";
         }
         continue;
@@ -853,8 +871,9 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
         const maxBottom = m.rect.bottom;
         const viewSpan = Math.min(vh - clampedTop, maxBottom - clampedTop);
         if (viewSpan < 140) {
-          if (m.band.built && m.band.lastVisible) {
+          if (m.band.built) {
             m.band.lastVisible = false;
+            m.band.bandEl.classList.add("tet-xmas-band--paused");
             m.band.bandEl.style.visibility = "hidden";
           }
           continue;
@@ -869,6 +888,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       const roundedHeight = Math.round(bandHeight);
       if (!m.band.lastVisible) {
         m.band.lastVisible = true;
+        m.band.bandEl.classList.remove("tet-xmas-band--paused");
         m.band.bandEl.style.visibility = "visible";
       }
       if (m.band.lastHeight !== roundedHeight) {
@@ -936,9 +956,9 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
   };
 
   const scheduleSync = () => {
-    if (syncScheduled) return;
+    if (syncScheduled || disposed || targetDoc.hidden) return;
     syncScheduled = true;
-    win.requestAnimationFrame(syncTrackedDecorations);
+    syncFrame = win.requestAnimationFrame(syncTrackedDecorations);
   };
 
   const syncLayerVisibility = () => {
@@ -995,6 +1015,18 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
   };
   win.addEventListener("scroll", scheduleSync, { passive: true });
   win.addEventListener("resize", onResize, { passive: true });
+  const onVisibilityChange = () => {
+    root.classList.toggle("tet-xmas-tab-hidden", targetDoc.hidden);
+    if (targetDoc.hidden) {
+      if (syncFrame) win.cancelAnimationFrame(syncFrame);
+      syncFrame = 0;
+      syncScheduled = false;
+    } else {
+      scheduleSync();
+    }
+  };
+  targetDoc.addEventListener("visibilitychange", onVisibilityChange);
+  onVisibilityChange();
 
   const resizeObserver =
     typeof win.ResizeObserver !== "undefined"
@@ -1007,7 +1039,7 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
   // Re-sync shortly after initial render for late-mounted async fonts/images
   const initTimer = win.setTimeout(scheduleSync, 180);
 
-  return {
+  const controller = {
     updateLayers(partial = {}) {
       if (partial.welcomeBadge === true) {
         state.welcomeDismissed = false;
@@ -1023,7 +1055,12 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       return { layers: { ...state.layers }, welcomeDismissed: state.welcomeDismissed };
     },
     unmount() {
+      if (disposed) return;
+      disposed = true;
+      if (controllers.get(targetDoc) === controller) controllers.delete(targetDoc);
+      if (syncFrame) win.cancelAnimationFrame(syncFrame);
       win.clearTimeout(initTimer);
+      targetDoc.removeEventListener("visibilitychange", onVisibilityChange);
       win.removeEventListener("scroll", scheduleSync);
       win.removeEventListener("resize", onResize);
       resizeObserver?.disconnect();
@@ -1035,6 +1072,8 @@ export function mountChristmasTheme(targetDoc = document, initialOptions = {}) {
       unmountChristmasTheme(targetDoc);
     }
   };
+  controllers.set(targetDoc, controller);
+  return controller;
 }
 
 /**

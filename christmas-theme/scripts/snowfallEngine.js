@@ -1,5 +1,7 @@
 import { SNOWFALL_CONFIG } from "../assets/animations/snowfallConfig.js";
 
+const activeCanvases = new WeakMap();
+
 /**
  * Draws one soft white crystalline snowflake onto an offscreen sprite canvas
  * using a two-pass stroke (subtle winter-sage halo rim + luminous pure-white core)
@@ -125,6 +127,7 @@ export function startSnowfallEngine(canvas, options = {}) {
   }
 
   const doc = canvas.ownerDocument || document;
+  if (activeCanvases.has(doc)) return () => {};
   const win = doc.defaultView || window;
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
@@ -144,9 +147,12 @@ export function startSnowfallEngine(canvas, options = {}) {
   let flakes = [];
   let rafId = 0;
   let lastTime = 0;
-  let lastScrollY = win.scrollY || 0;
+  let accumulatedTime = 0;
+  let slowFrames = 0;
+  let frameInterval = (win.navigator.hardwareConcurrency || 8) <= 4 ? 1000 / 30 : 0;
   let globalWindPhase = Math.random() * Math.PI * 2;
   let stopped = false;
+  let paused = false;
 
   const pickPreset = () => {
     const w = win.innerWidth || canvas.clientWidth || 1280;
@@ -205,9 +211,17 @@ export function startSnowfallEngine(canvas, options = {}) {
   };
 
   const resize = () => {
+    const oldWidth = width;
+    const oldHeight = height;
     width = win.innerWidth || canvas.clientWidth || 1280;
     height = win.innerHeight || canvas.clientHeight || 800;
     dpr = Math.min(SNOWFALL_CONFIG.maxDpr, win.devicePixelRatio || 1);
+    if (oldWidth && oldHeight) {
+      for (const flake of flakes) {
+        flake.x *= width / oldWidth;
+        flake.y *= height / oldHeight;
+      }
+    }
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     canvas.style.width = `${width}px`;
@@ -229,10 +243,6 @@ export function startSnowfallEngine(canvas, options = {}) {
   const renderFrame = (dtSec) => {
     ctx.clearRect(0, 0, width, height);
 
-    const curScrollY = win.scrollY || 0;
-    const scrollDelta = curScrollY - lastScrollY;
-    lastScrollY = curScrollY;
-
     if (dtSec > 0) {
       globalWindPhase += dtSec * 0.25;
     }
@@ -242,7 +252,7 @@ export function startSnowfallEngine(canvas, options = {}) {
       const f = flakes[i];
       if (dtSec > 0) {
         // Vertical gravity + gentle parallax scroll continuity across sections
-        f.y += f.speedY * dtSec - scrollDelta * (0.06 + f.depth * 0.09);
+        f.y += f.speedY * dtSec;
         f.phase += f.phaseSpeed * dtSec;
         f.x += (breezeBias + Math.sin(f.phase) * f.driftAmp) * dtSec;
         f.rotation += f.rotSpeed * dtSec;
@@ -281,19 +291,26 @@ export function startSnowfallEngine(canvas, options = {}) {
   };
 
   const startLoop = () => {
-    if (stopped || prefersReducedMotion || doc.hidden || rafId) return;
+    if (stopped || paused || prefersReducedMotion || doc.hidden || rafId) return;
     lastTime = 0;
-    lastScrollY = win.scrollY || 0;
+    accumulatedTime = 0;
     rafId = win.requestAnimationFrame(tick);
   };
 
   const tick = (now) => {
     rafId = 0;
-    if (stopped || prefersReducedMotion || doc.hidden) return;
+    if (stopped || paused || prefersReducedMotion || doc.hidden) return;
 
-    const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
+    const elapsed = lastTime ? Math.min(50, now - lastTime) : 16;
     lastTime = now;
-    renderFrame(dt);
+    // Limit raster work on slower devices, while keeping velocity time-based.
+    slowFrames = elapsed > 25 ? Math.min(60, slowFrames + 1) : Math.max(0, slowFrames - 1);
+    if (slowFrames >= 30) frameInterval = 1000 / 30;
+    accumulatedTime += elapsed;
+    if (!frameInterval || accumulatedTime >= frameInterval) {
+      renderFrame(accumulatedTime / 1000);
+      accumulatedTime = 0;
+    }
     rafId = win.requestAnimationFrame(tick);
   };
 
@@ -316,6 +333,7 @@ export function startSnowfallEngine(canvas, options = {}) {
   };
 
   resize();
+  activeCanvases.set(doc, canvas);
 
   const onResize = () => resize();
   win.addEventListener("resize", onResize, { passive: true });
@@ -328,8 +346,9 @@ export function startSnowfallEngine(canvas, options = {}) {
     startLoop();
   }
 
-  return () => {
+  const stop = () => {
     stopped = true;
+    if (activeCanvases.get(doc) === canvas) activeCanvases.delete(doc);
     stopLoop();
     win.removeEventListener("resize", onResize);
     doc.removeEventListener("visibilitychange", onVisibilityChange);
@@ -337,4 +356,10 @@ export function startSnowfallEngine(canvas, options = {}) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
+  stop.setPaused = (value) => {
+    paused = Boolean(value);
+    if (paused) stopLoop();
+    else startLoop();
+  };
+  return stop;
 }
