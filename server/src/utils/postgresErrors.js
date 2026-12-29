@@ -9,6 +9,8 @@ const DB_UNAVAILABLE_CODES = new Set([
   "57P01",
   "57P02",
   "57P03",
+  "28P01",
+  "28000",
   "08000",
   "08001",
   "08003",
@@ -18,7 +20,7 @@ const DB_UNAVAILABLE_CODES = new Set([
 ]);
 
 const DB_UNAVAILABLE_MESSAGE_RE =
-  /DATABASE_URL is required|Error connecting to database|fetch failed|connection terminated|timeout expired|the database system is starting up|Connection terminated unexpectedly/i;
+  /DATABASE_URL is required|Error connecting to database|fetch failed|connection terminated|timeout expired|the database system is starting up|Connection terminated unexpectedly|password authentication failed for user/i;
 
 /** Returns true when running in a production deployment runtime. */
 export function isProductionEnvironment() {
