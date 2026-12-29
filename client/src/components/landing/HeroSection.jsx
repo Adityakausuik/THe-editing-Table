@@ -22,7 +22,7 @@ const HERO_VIDEO_FRAMES = [
     label: "Hero Showcase Film 1",
     primarySrc: HERO_VIDEO_1.primarySrc,
     fallbackSrc: HERO_VIDEO_1.fallbackSrc,
-    preload: "auto",
+    preload: "metadata",
     startOffsetSeconds: 0,
     layoutClass:
       "w-[104px] sm:w-[184px] md:w-[206px] lg:w-[258px] xl:w-[308px] -rotate-[4deg] md:-rotate-[3.5deg] translate-y-2 md:translate-y-3 z-10",
@@ -33,7 +33,7 @@ const HERO_VIDEO_FRAMES = [
     label: "Hero Showcase Film 2",
     primarySrc: HERO_VIDEO_2.primarySrc,
     fallbackSrc: HERO_VIDEO_2.fallbackSrc,
-    preload: "auto",
+    preload: "metadata",
     startOffsetSeconds: 0,
     layoutClass:
       "w-[122px] sm:w-[206px] md:w-[224px] lg:w-[278px] xl:w-[330px] rotate-0 -translate-y-1.5 md:-translate-y-2 z-20",
@@ -44,7 +44,7 @@ const HERO_VIDEO_FRAMES = [
     label: "Hero Showcase Film 3",
     primarySrc: HERO_VIDEO_1.primarySrc,
     fallbackSrc: HERO_VIDEO_1.fallbackSrc,
-    preload: "auto",
+    preload: "metadata",
     startOffsetSeconds: 10,
     layoutClass:
       "w-[104px] sm:w-[184px] md:w-[206px] lg:w-[258px] xl:w-[308px] rotate-[4deg] md:rotate-[3.5deg] translate-y-2 md:translate-y-3 z-10",
@@ -72,7 +72,7 @@ export default function HeroSection() {
       <Container className="relative z-10">
         {/* Centered Editorial Headline, Approved Brand Copy & Primary CTA */}
         <m.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+          initial={shouldReduceMotion ? false : { y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-3xl mx-auto text-center"

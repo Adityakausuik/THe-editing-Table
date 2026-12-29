@@ -15,6 +15,7 @@ export default function HeroSectionVideo({
   className = ""
 }) {
   const videoRef = useRef(null);
+  const visibleRef = useRef(false);
   const appliedOffsetRef = useRef(false);
   const [currentSrc, setCurrentSrc] = useState(primarySrc);
 
@@ -25,7 +26,7 @@ export default function HeroSectionVideo({
 
   const attemptPlay = useCallback(() => {
     const el = videoRef.current;
-    if (!el) return;
+    if (!el || !visibleRef.current) return;
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       el.pause();
       return;
@@ -66,12 +67,15 @@ export default function HeroSectionVideo({
     const el = videoRef.current;
     if (!el) return undefined;
 
-    attemptPlay();
-
-    if (typeof IntersectionObserver === "undefined") return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      visibleRef.current = true;
+      attemptPlay();
+      return () => { visibleRef.current = false; el.pause(); };
+    }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
+        visibleRef.current = Boolean(entries[0]?.isIntersecting);
+        if (visibleRef.current) {
           attemptPlay();
         } else {
           el.pause();
@@ -81,7 +85,11 @@ export default function HeroSectionVideo({
     );
     observer.observe(el);
 
-    return () => observer.disconnect();
+    return () => {
+      visibleRef.current = false;
+      observer.disconnect();
+      el.pause();
+    };
   }, [attemptPlay, currentSrc]);
 
   return (
@@ -95,7 +103,6 @@ export default function HeroSectionVideo({
         data-testid={frameId ? `hero-video-el-${frameId}` : "hero-video-el"}
         data-primary-src={primarySrc}
         src={currentSrc}
-        autoPlay
         loop
         muted
         playsInline
